@@ -352,13 +352,13 @@ pi.events.on("guard:event", (payload: Record<string, unknown>) => {
 
 ## 테스트 가능한 9대 위험 명령 규칙 엔진 & `audit` → `enforce` 점진 도입 (`PI-28`)
 
-보안 가드를 운영 팀에 배포할 때 처음부터 무조건 차단하면 오탐으로 작업이 멈춥니다. [PI-28](../../../examples/pi/28-extension-danger-rules-and-testing/)은 **순수 ESM 규칙 모듈(`rules.mjs`) + `node --test` 200+ 케이스(차단 135 + 오탐 방지 73 + 옵션·한도 7) + `--guard-mode enforce|audit` 플래그**의 프로덕션 표준 패턴을 보여 줍니다.
+보안 가드를 운영 팀에 배포할 때 처음부터 무조건 차단하면 오탐으로 작업이 멈춥니다. [PI-28](../../../examples/pi/28-extension-danger-rules-and-testing/)은 **순수 ESM 규칙 모듈(`rules.mjs`) + `node --test` 200+ 케이스(차단 170 + 오탐 방지 94 + 옵션·한도 7) + `--guard-mode enforce|audit` 플래그**의 프로덕션 표준 패턴을 보여 줍니다.
 
 ### 9대 위험 명령 카테고리 (`rules.mjs`)
 
 | # | 규칙 ID | 차단 대상 예시 | 오탐 방지(허용) 예시 |
 |---|---|---|---|
-| 1 | `rm-recursive-root` | `rm -rf /`, `/*`, `~`, `$HOME`, `*`, `.` | `rm -rf ./dist`, `echo "rm -rf /"` |
+| 1 | `rm-recursive-root` | `rm -rf /`, `~`, `/home/이름`, `/etc`, `/usr/local`, `..`, `*`, `.`, `$PWD` | `rm -rf ./dist`, `echo "rm -rf /"` |
 | 2 | `git-push-force` | `git push --force`, `-f`, `+branch` | `git push --force-with-lease` |
 | 3 | `git-reset-hard` | `git reset --hard` | `grep "git reset --hard" README.md` |
 | 4 | `pipe-to-shell` | `curl ... \| sh`, `wget ... \| sudo bash`, `bash <(curl ...)`, `curl ... \| python3 -` | `curl -s https://... \| jq .` |

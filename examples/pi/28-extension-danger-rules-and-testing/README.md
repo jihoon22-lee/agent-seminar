@@ -7,7 +7,7 @@
 보안 가드 확장을 **테스트 가능한 순수 모듈(`rules.mjs`)** 과 **Pi 런타임 어댑터(`index.ts`)** 로 분리해 설계하고, `pi.registerFlag("guard-mode", ...)`로 배포 단계에 맞춰 **감사 전용(`audit`) → 차단 강제(`enforce`)** 전환이 가능하도록 만든 실전 예제입니다.
 
 1. **9개 위험 명령 카테고리 (`rules.mjs`)**:
-   - `rm-recursive-root`: `rm -rf /`, `/*`, `~`, `$HOME`, `*`, `.`
+   - `rm-recursive-root`: `rm -rf /`, `~`, `/home/이름`, `/etc`, `/usr/local`, `..`, `*`, `.`, `$PWD` (`/etc`처럼 운영체제가 쓰는 폴더는 그 아래까지, 나머지는 폴더 자체만)
    - `git-push-force`: `git push --force` / `-f` / `+branch` (`--force-with-lease`는 기본 허용)
    - `git-reset-hard`: `git reset --hard`
    - `pipe-to-shell`: `curl | sh`, `wget | sudo bash`, `bash <(curl …)`, `sh -c "$(curl …)"`, `curl … | python3 -` 등
@@ -23,7 +23,7 @@
    - 반면 `echo "$(rm -rf /)"` (명령 치환)이나 `echo "rm -rf /" | sh` (셸 파이프) 같은 우회는 차단합니다.
    - 표기만 바꾼 명령도 같은 규칙에 걸립니다: `echo x & rm -rf /`, `git -C repo reset --hard`, 줄 끝 `\`로 이어 쓴 명령, `curl … | sudo -E bash`.
    - 16KB보다 긴 명령은 검사하지 못하므로 `uninspectable-command`로 차단합니다.
-   - **막지 못하는 것**: `X=rm; $X -rf /`나 `v=$(curl …); eval "$v"`처럼 변수에 담아 실행하는 명령, `bash cleanup.sh`처럼 파일 안에 있는 명령, `python3 -c`나 `perl -e`에 적은 코드가 받은 내용을 실행하는 경우(`exec`, `eval`처럼 흔한 이름만 찾아냅니다), Python 등 다른 언어로 지우는 코드. 이 가드는 실수를 줄이는 장치이지 샌드박스가 아닙니다.
+   - **막지 못하는 것**: `X=rm; $X -rf /`나 `v=$(curl …); eval "$v"`처럼 변수에 담아 실행하는 명령, `cd /etc && rm -rf nginx`나 `rm -rf build/../..`처럼 위치를 옮겨 가며 지우는 명령, `bash cleanup.sh`처럼 파일 안에 있는 명령, `python3 -c`나 `perl -e`에 적은 코드가 받은 내용을 실행하는 경우(`exec`, `eval`처럼 흔한 이름만 찾아냅니다), Python 등 다른 언어로 지우는 코드. 이 가드는 실수를 줄이는 장치이지 샌드박스가 아닙니다.
 3. **디렉터리 확장 구조 & `pi.registerFlag()`**:
    - `.pi/extensions/danger-guard/index.ts`를 확장 진입점으로 두어 `rules.mjs`가 별도 확장으로 오인 로드되지 않게 분리합니다.
    - `pi.registerFlag("guard-mode", { type: "string", default: "enforce" })`를 등록해 `pi --help`에도 노출되며, `session_start` 이후 `pi.getFlag("guard-mode")`로 파싱된 CLI 값을 읽습니다.
@@ -40,7 +40,7 @@
 │           ├── index.ts                           # pi.registerFlag("guard-mode") + tool_call 가드
 │           └── rules.mjs                          # 9개 카테고리 순수 ESM 규칙 엔진
 └── tests/
-    └── rules.test.mjs                             # node --test 단위 테스트 (차단 135 + 허용 73 + 옵션·한도 7)
+    └── rules.test.mjs                             # node --test 단위 테스트 (차단 170 + 허용 94 + 옵션·한도 7)
 ```
 
 ## 실행 방법

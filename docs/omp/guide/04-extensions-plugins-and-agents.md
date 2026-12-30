@@ -252,7 +252,7 @@ pi.events.on("guard:event", (payload: Record<string, unknown>) => { … });
 .omp/extensions/danger-guard/
 ├── index.ts      # OMP와 연결: 플래그, tool_call, 감사 로그
 └── rules.mjs     # 판정만: 문자열을 받아 { blocked, ruleId, … }를 돌려줌
-tests/rules.test.mjs   # rules.mjs를 직접 검사 (208건)
+tests/rules.test.mjs   # rules.mjs를 직접 검사 (264건)
 ```
 
 `rules.mjs`는 OMP를 모르는 순수 함수이므로 모델 없이 `node --test tests/rules.test.mjs`로 바로 검사할 수 있습니다.
@@ -267,6 +267,7 @@ tests/rules.test.mjs   # rules.mjs를 직접 검사 (208건)
 | `echo "rm -rf /" \| sh` | 차단 | 셸로 넘기면 실행됩니다 |
 | `git push --force-with-lease` | 허용 | 남의 커밋을 덮어쓰지 않도록 확인하는 방식입니다 |
 | `rm -rf ./dist` | 허용 | 대상이 구체적인 하위 폴더입니다 |
+| `rm -rf ..`, `rm -rf /home/이름`, `rm -rf /etc/nginx` | 차단 | 상위·홈·시스템 폴더입니다 |
 | `echo x & rm -rf /` | 차단 | `&` 하나도 명령을 나눕니다 |
 | `git -C repo reset --hard` | 차단 | git 전역 옵션이 끼어도 같은 명령입니다 |
 | `bash <(curl …)` | 차단 | 파이프가 없어도 내려받은 코드를 실행합니다 |

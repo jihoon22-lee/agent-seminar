@@ -2,8 +2,24 @@
 // OMP 확장(.omp/extensions/danger-guard/index.ts)과 단위 테스트(tests/rules.test.mjs)가 동일 모듈을 import합니다.
 
 const SEG = "[^;&|\\n]*";
-const DANGEROUS_ROOT_TARGET =
-  "[\\\\\"']*(?:\\/\\*?|~\\/?\\*?|\\$HOME\\/?\\*?|\\$\\{HOME\\}\\/?\\*?|\\*|\\.(?:\\/\\*?)?)[\\\\\"']*";
+// 재귀 삭제를 막을 대상. 폴더 자체와 그 안 전체(/*)만 막고, 구체적인 하위 폴더는 허용합니다.
+const PROTECTED_PATHS = [
+  "\\/[\"']?\\.{0,2}|\\*|\\.\\.?", // 루트·현재·상위 폴더
+  "\\$(?:HOME|PWD)|\\$\\{(?:HOME|PWD)(?::[^}\\s]*)?\\}|(?:\\$\\(|`)\\s*pwd(?:\\s+-[LP])?\\s*(?:\\)|`)",
+  "~[\\w.+-]*|(?:\\/mnt\\/[a-z])?\\/(?:home|Users)(?:[\"']?\\/(?:\\$\\(\\w+\\)|[^\\s;&|)<>`\\\\/])+)?", // /home/이름, WSL의 /mnt/c/Users/이름
+  "\\/{1,4}(?:Applications|dev|Library|media|mnt(?:\\/[a-z])?|opt|private|root|run|srv|Volumes)",
+  "\\/{1,4}(?:usr(?:\\/(?:include|libexec|local|share))?|var(?:\\/lib)?)",
+].join("|");
+// 운영체제가 쓰는 폴더는 그 아래까지 막습니다.
+const SYSTEM_PATHS = "\\/{1,4}(?:bin|boot|etc|lib(?:32|64|x32)?|proc|sbin|sys|System|usr\\/(?:s?bin|lib(?:32|64|x32)?))";
+const QUOTES = "[\\\\\"']*(?![\\\\\"'])";
+// 끝에 붙은 /, /*, /.. 까지 같은 대상으로 봅니다. "$HOME"/work 처럼 경로가 더 이어지면 하위 폴더입니다.
+const PROTECTED_TARGET =
+  `${QUOTES}(?:${SYSTEM_PATHS}(?=[\\s;&|)}<>\`"'\\\\/*]|$)` +
+  `|(?:${PROTECTED_PATHS})(?:${QUOTES}\\/(?:\\.{1,2}|\\*)?)*${QUOTES}(?:\\*${QUOTES})?` +
+  "(?:(?<=[\"'])(?![\\w./~-])|(?=\\s|$|[;&|<>]|[)}`](?![\\\\\"']*\\/))))";
+// 명령 조각마다 첫 번째 rm에서만 검사합니다. rm이 수천 번 반복된 입력에서도 느려지지 않습니다. docker run --rm은 제외합니다.
+const RM = `(?:^|[;&|\\n])(?=(${SEG}?(?<!-)\\brm\\b))\\1`;
 // git과 하위 명령 사이에 전역 옵션(-C <경로>, -c <설정> 등)이 있으면 옵션을 해석하지 않고 뒤에서 하위 명령을 찾습니다.
 // (?=(…))\1 은 첫 번째 위치에 고정해 같은 구간을 여러 번 훑지 않게 합니다.
 const GIT = "(?:\\bgit\\s+|^(?=([^]*?\\bgit\\s+-))\\1[^]*?\\s)";
@@ -117,11 +133,11 @@ export function buildBuiltinRules(opts = {}) {
       id: "rm-recursive-root",
       category: "filesystem-destruction",
       pattern: new RegExp(
-        `\\brm\\b(?=${SEG}\\s(?:-[A-Za-z]*[rR][A-Za-z]*|--recursive)\\b)${SEG}\\s${DANGEROUS_ROOT_TARGET}${BOUNDARY}`,
+        `${RM}(?=${SEG}\\s(?:-[A-Za-z]*[rR][A-Za-z]*|--recursive)\\b)${SEG}\\s${PROTECTED_TARGET}`,
         "i",
       ),
       message:
-        "루트(/)·홈(~/$HOME)·현재 경로 전체(*, .) 재귀 삭제는 차단됩니다. rm -rf ./dist 처럼 구체적인 하위 경로를 지정하세요.",
+        "루트(/)·시스템 폴더(/etc 등)·홈(~, /home/이름)·상위 폴더(..)·현재 폴더 전체(*, ., $PWD) 재귀 삭제는 차단됩니다. rm -rf ./dist 처럼 구체적인 하위 경로를 지정하세요.",
     },
     {
       id: "git-push-force",

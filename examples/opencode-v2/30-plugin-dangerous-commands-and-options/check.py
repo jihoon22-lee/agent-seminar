@@ -27,7 +27,7 @@ try:
             timeout=30,
         )
         check(
-            "node --test 단위 테스트(차단 136건 + 허용 67건 + 옵션·한도 6종) 전부 통과",
+            "node --test 단위 테스트(차단 171건 + 허용 88건 + 옵션·한도 6종) 전부 통과",
             unit.returncode == 0,
             (unit.stdout + "\n" + unit.stderr)[-600:],
         )
