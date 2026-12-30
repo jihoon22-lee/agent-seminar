@@ -1,0 +1,6 @@
+# OMP-18 프로젝트 설정: 상태 유지형 Python + Bun JS eval 커널 활성화
+eval:
+  py: true
+  js: true
+browser:
+  enabled: false

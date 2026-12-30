@@ -1,0 +1,62 @@
+# OMP-28: 9대 위험 명령 규칙 엔진 (`node --test` 80+ 케이스), `--guard-mode` 플래그 & 확장 로딩 경계 검증
+
+- **난이도**: ★★☆ · **모델**: 불필요 (`node --test` + `FakeLLM` 자동 검증) · **기준**: `omp/19.8.11`
+
+## 목적
+
+셸 보안 가드를 **테스트 가능한 순수 ESM 규칙 엔진**(`rules.mjs`)과 **OMP 런타임 어댑터**(`index.ts`)로 분리하고, CI 단위 테스트(`node --test`) + 점진적 배포 플래그(`--guard-mode audit|enforce`) + **`omp`의 확장 신뢰·로딩 경계 4종**을 함께 검증합니다.
+
+1. **9대 위험 명령 카테고리 (`rules.mjs`)**:
+   - `rm-recursive-root`: `rm -rf /`, `/*`, `~`, `$HOME`, `*`, `.`
+   - `git-push-force`: `git push --force` / `-f` / `+branch` (`--force-with-lease`는 기본 허용)
+   - `git-reset-hard`: `git reset --hard`
+   - `pipe-to-shell`: `curl | sh`, `wget | sudo bash`, `echo "..." | sh` 등
+   - `chmod-recursive-777`: `chmod -R 777`, `chmod -R a+rwx`, `chmod 777 /...`
+   - `sql-drop`: `DROP TABLE` / `DROP DATABASE` / `DROP SCHEMA`
+   - `disk-wipe-mkfs-dd`: `mkfs.*`, `dd ... of=/dev/sd*|nvme*|disk*`
+   - `docker-system-prune-all`: `docker system prune -a` / `--all` / `-af`
+   - `fork-bomb-or-env-exfil`: `:(){ :|:& };:`, `env | curl`, `printenv | nc`, `curl -F file=@.env`
+2. **따옴표·명령 치환 인식 오탐 방지**:
+   - `echo "rm -rf /"`, `printf "%s\n" "DROP TABLE users;"`, `grep "git reset --hard" README.md`, `echo '$(rm -rf /)'`(단일 따옴표), `git push --force-with-lease`, `rm -rf ./dist`, `dd if=/dev/zero of=./test.img`는 안전하게 허용합니다.
+   - 반면 `echo "$(rm -rf /)"`, ``echo `git reset --hard` ``, `echo "rm -rf /" | sh` 같은 우회는 놓치지 않고 차단합니다.
+3. **`pi.registerFlag("guard-mode")` 점진적 롤아웃**:
+   - `--guard-mode audit`: 위험 명령을 차단하지 않고 `OMP_GUARD_AUDIT` JSONL에 `event: "audit_hit"`만 기록해 오탐을 관찰합니다.
+   - `--guard-mode enforce` (기본값): `[danger-guard:<ruleId>]` 메시지로 즉시 차단하고 `event: "blocked"`를 기록합니다.
+4. **`omp/19.8.11` 확장 로딩·신뢰 경계 매트릭스**:
+   - 기본 실행: `.omp/extensions/danger-guard/index.ts` 자동 탐지 (`rules.mjs`는 보조 모듈로 별도 로드되지 않음)
+   - `--no-extensions`: 자동 탐지 전체 비활성화
+   - `--no-extensions -e <path>`: 자동 탐지를 끄고 명시된 경로만 로드
+   - `--trusted-extension <abs-path>`: **엄격한 절대 경로 allowlist 모드** — 프로젝트 `.omp/extensions/`의 미신뢰 확장을 차단하고 허용 목록 모듈만 로드(상대 경로 지정 및 `-e` 병용 시 즉시 exit 2 거부)
+
+## 파일 구성
+
+```text
+28-extension-danger-rules-and-testing/
+├── README.md
+├── check.py                                       # node --test + enforce/audit + 4종 로딩 경계 10개 검증
+├── .omp/
+│   └── extensions/
+│       └── danger-guard/
+│           ├── index.ts                           # pi.registerFlag("guard-mode") + tool_call 어댑터
+│           └── rules.mjs                          # 9대 카테고리 순수 ESM 규칙 엔진
+└── tests/
+    └── rules.test.mjs                             # node --test 단위 테스트 (80+ 케이스)
+```
+
+## 실행 방법
+
+```bash
+cd examples/omp/28-extension-danger-rules-and-testing
+
+# 1) 모델 없이 규칙 엔진 80+ 케이스 초고속 단위 테스트
+node --test tests/rules.test.mjs
+
+# 2) 실제 omp/19.8.11 바이너리로 enforce/audit 및 확장 로딩 경계 전체 검증
+python3 check.py
+```
+
+## `omp/19.8.11` 실전 주의사항
+
+- `pi.getFlag("guard-mode")`는 확장 팩토리 본문 실행 시점이 아니라 `session_start`나 `tool_call` 핸들러 안에서 읽어야 CLI 인자가 정상 반영됩니다.
+- `omp --help`는 정적 도움말을 출력하므로 확장 등록 플래그는 표시되지 않지만, 런타임 CLI 파서는 `pi.registerFlag()`로 선언된 플래그를 정상 수용합니다.
+- CI·보안 환경에서 미신뢰 저장소의 `.omp/extensions/`가 자동 실행되는 것을 막고 사내 승인 가드만 강제하려면 `--trusted-extension /abs/path/to/guard/index.ts`를 사용하세요.

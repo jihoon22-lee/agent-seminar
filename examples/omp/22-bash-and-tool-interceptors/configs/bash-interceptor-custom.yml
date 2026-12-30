@@ -1,0 +1,13 @@
+# 커스텀 bashInterceptor.patterns 예시
+# 참고(omp 19.8.11):
+#  - `--config` 오버레이로 넘기면 기본 패턴 배열 앞에 병합(prepend)되어 기본 규칙(grep 등)도 함께 유지됩니다.
+#  - `~/.omp/agent/config.yml`에 직접 지정하면 기본 패턴 배열을 대체(replace)합니다.
+bashInterceptor:
+  enabled: true
+  patterns:
+    - pattern: '^\s*curl\s+.*\|\s*(?:ba)?sh'
+      tool: read
+      message: "BLOCKED_CURL_PIPE: 원격 스크립트를 파이프로 직접 실행하지 마세요. 먼저 다운로드 후 내용을 검토하세요."
+    - pattern: '^\s*cat\s+'
+      tool: read
+      message: "CUSTOM_CAT_STEER: cat 대신 내장 read 도구를 사용하세요."

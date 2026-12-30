@@ -9,7 +9,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 SCHEMA = HERE / "report.schema.json"
 
 with OmpSandbox("omp-09") as sb:
-    # 1. 스키마에 맞는 데이터 제출 -> 성공 (rc=0, yielded=True)
+    # 1. 스키마에 맞는 데이터 제출 -> 성공 (rc=0)
     proc_ok, events_ok, llm_ok = sb.run_scripted(
         [("tool", "yield", {"data": {"status": "pass", "issues": 0, "summary": "all clean"}}), "DONE"],
         "감사 결과를 JSON으로 제출해줘",
@@ -21,9 +21,11 @@ with OmpSandbox("omp-09") as sb:
     check("--no-tools에서도 yield 도구가 자동 주입됨",
           bool(main_reqs) and "yield" in llm_ok.tool_names(main_reqs[0]),
           str(llm_ok.tool_names(main_reqs[0]) if main_reqs else []))
-    yielded_ev = [e for e in events_ok if e.get("yielded") is True]
-    check("JSONL 출력에 yielded:true 및 제출 데이터(all clean) 포함",
-          bool(yielded_ev) and "all clean" in str(yielded_ev[0]),
+    # agent_end의 yielded:true는 exit 4로 끝난 실행에도 붙으므로, 제출된 값 자체를 확인한다.
+    submitted = [m["details"].get("data") for e in events_ok if e.get("type") == "agent_end"
+                 for m in e.get("messages", []) if m.get("toolName") == "yield" and m.get("details")]
+    check("JSONL의 agent_end에서 제출한 데이터(all clean)를 꺼낼 수 있음",
+          submitted == [{"status": "pass", "issues": 0, "summary": "all clean"}],
           proc_ok.stdout[-400:])
 
     # 2. 스키마 위반(status가 enum 밖 값, 필수 키 누락) -> yield 없이 종료 시 strict 모드 exit 4

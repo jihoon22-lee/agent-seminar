@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "tickets": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["tickets_mcp.py"]
+    },
+    "lintcli": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["lint_cli_mcp.py"]
+    }
+  }
+}

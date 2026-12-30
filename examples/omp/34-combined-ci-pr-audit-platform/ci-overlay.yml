@@ -1,0 +1,6 @@
+bashInterceptor:
+  enabled: true
+bash:
+  gitGuard: true
+task:
+  maxConcurrency: 4

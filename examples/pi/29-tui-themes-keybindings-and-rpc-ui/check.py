@@ -13,12 +13,13 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "tools"))
 from fake_llm import FakeLLM  # noqa: E402
-from harness_test import PiSandbox, check, finish, strip_ansi  # noqa: E402
+from harness_test import PiSandbox, _find_bin, check, finish, strip_ansi  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 THEME_PATH = HERE / ".pi" / "themes" / "seminar-paper.json"
 KEYBINDINGS_PATH = HERE / "keybindings.json"
-BUILTIN_LIGHT = pathlib.Path("/home/jihoon/.local/lib/pi-1.11.0/theme/light.json")
+# 내장 테마는 설치된 pi 실행 파일 옆의 theme/ 폴더에 있다.
+BUILTIN_LIGHT = pathlib.Path(_find_bin("pi", "PI_BIN")).resolve().parent / "theme" / "light.json"
 
 
 def run_rpc_turn(
@@ -62,8 +63,8 @@ def run_rpc_turn(
     return records
 
 
-def probe_tui_theme(sb: PiSandbox, extra_args: list[str], cwd: pathlib.Path, duration: float = 1.6) -> str:
-    """Brief PTY boot check so Pi's interactive theme schema validator actually runs."""
+def probe_tui_theme(sb: PiSandbox, extra_args: list[str], cwd: pathlib.Path, until: str, timeout: float = 15) -> str:
+    """Boot Pi in a PTY so its interactive theme validator runs; read until `until` shows up, then drain briefly."""
     import pty
 
     master, slave = pty.openpty()
@@ -86,7 +87,8 @@ def probe_tui_theme(sb: PiSandbox, extra_args: list[str], cwd: pathlib.Path, dur
     )
     os.close(slave)
     chunks: list[bytes] = []
-    deadline = time.time() + duration
+    deadline = time.time() + timeout
+    seen = False
     try:
         while time.time() < deadline:
             r, _, _ = select.select([master], [], [], 0.15)
@@ -98,6 +100,9 @@ def probe_tui_theme(sb: PiSandbox, extra_args: list[str], cwd: pathlib.Path, dur
                     chunks.append(data)
                 except OSError:
                     break
+                if not seen and until in strip_ansi(b"".join(chunks).decode("utf-8", errors="replace")):
+                    seen = True
+                    deadline = time.time() + 0.5
     finally:
         proc.terminate()
         try:
@@ -152,10 +157,11 @@ with PiSandbox("pi-29") as sb:
                 sb,
                 ["--theme", str(THEME_PATH), "--use-theme", "seminar-paper"],
                 HERE,
+                until="[Extensions]",
             )
             check(
                 "대화형 TUI 부팅에서 seminar-paper 테마가 스키마 오류·폴백 없이 정상 로드됨",
-                len(tui_ok) > 0
+                "[Extensions]" in tui_ok
                 and "Fell back to the system theme" not in tui_ok
                 and "must not have additional properties" not in tui_ok,
                 tui_ok[:500],
@@ -170,6 +176,7 @@ with PiSandbox("pi-29") as sb:
                 sb,
                 ["--theme", str(bad_theme), "--use-theme", "broken-theme"],
                 HERE,
+                until="must not have additional properties",
             )
             check(
                 "음수 검증: 스키마에 없는 토큰을 넣은 테마는 Pi 엄격 검증에 걸려 system 테마로 폴백함",

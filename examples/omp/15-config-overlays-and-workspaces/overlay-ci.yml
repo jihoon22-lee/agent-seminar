@@ -1,0 +1,7 @@
+# 첫 번째 CLI 오버레이 (--config overlay-ci.yml)
+# CI/헤드리스 환경용 정적 출력 및 검색 컨텍스트 확대 설정
+tui:
+  motion: none
+  tight: true
+grep:
+  contextBefore: 3

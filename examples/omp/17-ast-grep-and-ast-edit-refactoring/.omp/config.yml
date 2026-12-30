@@ -1,0 +1,6 @@
+# OMP-17 프로젝트 설정: 구조적 AST 검색(ast_grep)과 AST 리팩터링(ast_edit) 모두 활성화
+# 참고: astEdit.enabled는 기본 true지만 astGrep.enabled는 기본 false이므로 명시적으로 켭니다.
+astGrep:
+  enabled: true
+astEdit:
+  enabled: true

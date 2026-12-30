@@ -9,10 +9,9 @@ function scrub(text: string): string {
   return out;
 }
 
-// 주의: OMP ExtensionAPI 메서드는 구조분해 금지 — 반드시 pi.on(...)으로 호출
 export default function contextAndRedaction(pi: any) {
   pi.on("before_agent_start", async (ev: any) => ({
-    systemPrompt: `${ev.systemPrompt || ""}\n\n[OMP-RUNTIME-CTX] cluster=${process.env.OMP_DEMO_CLUSTER || "dev"}`,
+    systemPrompt: [...ev.systemPrompt, `[OMP-RUNTIME-CTX] cluster=${process.env.OMP_DEMO_CLUSTER || "dev"}`],
   }));
 
   pi.on("tool_result", async (ev: any) => ({

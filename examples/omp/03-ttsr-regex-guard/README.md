@@ -4,7 +4,7 @@
 
 ## 무엇을 보여 주나
 
-**TTSR(Time-Traveling Stream Rules)**는 OMP의 대표 기능입니다.
+**TTSR**(Time-Traveling Stream Rules)는 OMP의 대표 기능입니다.
 긴 규칙을 처음에 시스템 프롬프트에 다 넣어 두면 모델이 잊어버리지만, TTSR은 **모델의 스트림이나 도구 인자에 금지 패턴이 나타나는 순간 실시간으로 가로채 스트림을 되감고 해당 규칙을 주입**합니다.
 
 - `condition`: 트리거 정규식 목록

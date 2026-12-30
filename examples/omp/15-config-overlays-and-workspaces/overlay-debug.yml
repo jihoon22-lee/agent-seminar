@@ -1,0 +1,5 @@
+# 두 번째 CLI 오버레이 (--config overlay-debug.yml)
+# 반복 --config 플래그에서 뒤쪽 오버레이가 앞쪽 오버레이의 동일 키를 덮어씁니다.
+tui:
+  motion: full
+  titlePrefix: "[debug] "

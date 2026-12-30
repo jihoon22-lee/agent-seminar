@@ -1,0 +1,6 @@
+tui:
+  motion: reduced
+bash:
+  gitGuard: true
+bashInterceptor:
+  enabled: false

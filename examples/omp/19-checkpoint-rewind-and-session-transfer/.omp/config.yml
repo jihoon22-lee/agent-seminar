@@ -1,0 +1,4 @@
+# OMP-19 프로젝트 설정: 컨텍스트 체크포인트(checkpoint / rewind) 도구 활성화
+# 참고: checkpoint.enabled는 기본 false이므로 명시적으로 켭니다.
+checkpoint:
+  enabled: true

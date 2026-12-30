@@ -1,0 +1,7 @@
+task:
+  disabledAgents:
+    - sonic
+  maxConcurrency: 4
+  agentModelOverrides:
+    scout: fake/fast-scout
+    compliance-auditor: fake/audit-model

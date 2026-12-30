@@ -3,90 +3,330 @@
     <div>
       <p class="tiny" style="margin-bottom:16px"><span class="tag ttsr">omp/19.8.11</span></p>
       <h1>Oh-My-Pi (omp)<br>엔지니어링 확장</h1>
-      <p class="lead" style="margin-top:26px">IDE급 내장 도구, 멀티모델 라우팅,<br>TTSR 스트림 가드레일과 워크트리 오케스트레이션</p>
+      <p class="lead" style="margin-top:26px">IDE급 내장 도구, 역할별 모델 라우팅,<br>TTSR 스트림 규칙과 서브에이전트 협업</p>
       <p class="tiny muted" style="margin-top:28px"><a href="../index.html">← 하네스 포털</a> · <a href="../pi/index.html">pi 덱과 비교하기 →</a></p>
     </div>
     <x-diagram></x-diagram>
   </div>
-  <aside class="notes"><p>Oh-My-Pi(omp)는 Pi에서 갈라져 나와 "배터리 포함 엔지니어링 메타 하네스"로 진화한 도구입니다. 모든 내용은 omp/19.8.11에서 직접 검증했습니다.</p></aside>
+  <aside class="notes"><p>Oh-My-Pi(omp)는 Pi에서 갈라져 나와 IDE 도구와 오케스트레이션을 기본으로 담은 하네스입니다. 오늘 보는 명령과 출력은 모두 omp/19.8.11에서 실행한 결과입니다.</p><p>오른쪽 그림은 오늘 다룰 확장 지점입니다. 장이 바뀔 때마다 같은 그림에서 해당 부분만 밝아진다고 알려 주세요.</p></aside>
 </section>
 
 <section class="slide" data-chapter="intro" data-title="오늘의 순서">
   <h2>오늘의 순서 (60분)</h2>
   <div class="cols c64">
     <ol class="steps small">
-      <li><strong>Pi에서 왜 OMP로?</strong> <span class="muted">IDE급 내장 도구와 render-system 투명성, 6분</span></li>
-      <li><strong><code>config.yml</code> &amp; 멀티모델 라우팅</strong> <span class="muted">프로필, smol/slow/plan, 비용 가드, 10분</span></li>
-      <li><strong>Rules &amp; TTSR</strong> <span class="muted">실시간 스트림 되감기, regex/AST, ttsr test·scan, 12분</span></li>
-      <li><strong>스킬, Skillshare &amp; MCP</strong> <span class="muted">skill://, --skills, --only-mcp, 8분</span></li>
-      <li><strong>Extensions &amp; Plugin 마켓플레이스</strong> <span class="muted">ExtensionAPI, omp plugin doctor, 10분</span></li>
-      <li><strong>서브에이전트 · Worktree · 보안 · CI</strong> <span class="muted">agents unpack, auth-broker, --output-schema, 9분</span></li>
-      <li><strong>종합 &amp; 질문</strong> <span class="muted">OMP-10 종합 팀 셋업, 5분</span></li>
+      <li><strong>OMP에 들어 있는 것</strong> <span class="muted">AST 도구, eval, checkpoint, render-system · 6분</span></li>
+      <li><strong><code>config.yml</code>과 모델 역할</strong> <span class="muted">설정 계층, 프리셋, 비용 상한 · 10분</span></li>
+      <li><strong>Rules와 TTSR</strong> <span class="muted">정규식·AST 조건, 테스트와 스캔 · 12분</span></li>
+      <li><strong>스킬과 MCP</strong> <span class="muted">도메인 스킬 팩, 이중 서버, 장애 격리 · 8분</span></li>
+      <li><strong>Extension과 플러그인</strong> <span class="muted">ExtensionAPI, 커스텀 도구, 배포 · 10분</span></li>
+      <li><strong>서브에이전트·보안·자동화</strong> <span class="muted">task, worktree, RPC · 9분</span></li>
+      <li><strong>종합과 질문</strong> <span class="muted">세 방식 비교, CI 감사 플랫폼 · 5분</span></li>
     </ol>
     <div class="callout small">
-      <p><strong>검증 예제 14개 (OMP-01 ~ OMP-14)</strong></p>
-      <p>실제 <code>omp/19.8.11</code>에서 <code>PI_CODING_AGENT_DIR</code> 격리 샌드박스로 자동 검증을 통과했습니다.</p>
+      <p><strong>실행 예제 34개 (OMP-01 ~ OMP-34)</strong></p>
+      <p>체크 279개가 격리된 샌드박스에서 실제 <code>omp</code> 바이너리로 통과했습니다. 모델 응답은 로컬 가짜 LLM이 대신하므로 API 키가 필요 없습니다.</p>
       <p><code>python3 tools/run_checks.py omp</code></p>
     </div>
   </div>
   <div class="ref">examples/omp/README.md</div>
-  <aside class="notes"><p>OMP만의 독보적 무기인 TTSR, render-system, 멀티모델 라우팅, --output-schema에 충분한 시간을 배분했습니다.</p></aside>
+  <aside class="notes"><p>본편은 이 순서대로 가고, "심화" 슬라이드는 질문이 나올 때만 엽니다. 시간이 모자라면 3번 TTSR과 7번을 지키고 나머지를 줄이세요.</p><p>자주 나오는 질문: "모델 없이 어떻게 검증했나요?" 정해진 응답을 돌려주는 로컬 서버를 모델 자리에 두고, omp가 보낸 요청과 도구 실행 결과를 확인했습니다. 모델의 판단력은 검증 대상이 아닙니다.</p></aside>
 </section>
 
 <section class="slide statement" data-chapter="intro" data-title="Pi vs OMP 철학">
-  <div class="big">Pi는 최소 코어입니다.<br>OMP는 <em>IDE와 오케스트레이터</em>를 내장합니다.</div>
-  <p>LSP · Tree-sitter AST · DAP 디버거 · Python/JS Eval · 장기 기억 · TTSR이 처음부터 들어 있습니다.</p>
-  <aside class="notes"><p>둘 다 훌륭한 도구이며 취향과 팀 상황에 따라 선택합니다. 직접 조립을 원하면 Pi, 엔지니어링 풀세트를 원하면 OMP입니다.</p></aside>
+  <div class="big">Pi는 작은 코어를 줍니다.<br>OMP는 <em>IDE 도구와 오케스트레이터</em>를 함께 줍니다.</div>
+  <p>LSP · Tree-sitter AST · DAP 디버거 · Python/JS eval · 서브에이전트 · TTSR이 한 바이너리에 들어 있습니다. 대신 켜고 끌 것도 많습니다.</p>
+  <aside class="notes"><p>어느 쪽이 더 낫다는 이야기가 아닙니다. 필요한 것만 직접 조립하고 싶으면 Pi, 엔지니어링 도구를 처음부터 갖추고 싶으면 OMP가 맞습니다.</p><p>OMP의 설정 키는 721개입니다. 그래서 다음 장부터는 "무엇이 기본으로 켜져 있는가"를 계속 짚습니다.</p></aside>
 </section>
 
 <section class="slide" data-chapter="intro" data-title="OMP-02 내장 도구와 render-system">
-  <h2><span class="tag config">OMP-02</span>IDE급 내장 도구와 <code>omp render-system</code> 투명성</h2>
+  <h2><span class="tag config">OMP-02</span><code>render-system</code>은 모델이 볼 내용을 미리 보여 줍니다</h2>
   <div class="cols">
     <div>
       <table class="compact">
         <tr><th>영역</th><th>내장 도구</th></tr>
-        <tr><td><strong>코드 인텔리전스</strong></td><td><code>lsp</code>, <code>ast_edit</code>, <code>ast_grep</code>, <code>debug</code>(DAP), <code>find</code></td></tr>
-        <tr><td><strong>실행·브라우저</strong></td><td><code>eval</code> (Python/JS + Browser/Computer Use + <code>judge()</code>)</td></tr>
-        <tr><td><strong>오케스트레이션</strong></td><td><code>task</code>, <code>wait</code>, <code>todo</code>, <code>checkpoint</code>/<code>rewind</code></td></tr>
-        <tr><td><strong>장기 기억</strong></td><td><code>retain</code>, <code>recall</code>, <code>reflect</code>, <code>learn</code>, <code>manage_skill</code></td></tr>
+        <tr><td><strong>코드 이해·수정</strong></td><td><code>lsp</code>, <code>ast_grep</code>, <code>ast_edit</code>, <code>debug</code>(DAP)</td></tr>
+        <tr><td><strong>실행</strong></td><td><code>bash</code>, <code>eval</code>(Python/JS), 브라우저</td></tr>
+        <tr><td><strong>작업 관리</strong></td><td><code>task</code>, <code>wait</code>, <code>todo</code>, <code>checkpoint</code>/<code>rewind</code></td></tr>
+        <tr><td><strong>장기 기억</strong></td><td><code>retain</code>, <code>recall</code>, <code>reflect</code></td></tr>
       </table>
+      <p class="tiny muted" style="margin-top:14px"><code>ast_grep</code>, <code>checkpoint</code>, 장기 기억(<code>memory.backend</code>)은 기본으로 꺼져 있습니다.</p>
     </div>
     <div>
-      <script type="text/x-code" data-lang="bash" class="term sm" data-title="모델 없이 프롬프트와 토큰 즉시 계측">
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="모델 호출 없이 확인">
+      # 실제로 보낼 시스템 프롬프트
       $ omp render-system -p | head -n 20
-      # skill://<name>, agent://<id>, AGENTS.md 확인
-      $ omp render-system --no-project --no-skills
+
+      # AGENTS.md 등 프로젝트 문맥을 뺀 모습
+      $ omp render-system --no-project
+
+      # 도구 하나의 설명만
       $ omp render-system --tool bash
-      $ omp toks AGENTS.md     # 내장 오프라인 토크나이저
+
+      # 오프라인 토큰 계산
+      $ omp toks AGENTS.md
       </script>
-      <p class="small muted">모델을 한 번도 부르지 않고 "지금 컨텍스트에 무엇이 몇 토큰 들어가나"를 바로 볼 수 있습니다.</p>
+      <p class="small muted">"규칙이 왜 안 먹히지?"라는 질문은 대개 이 출력에 답이 있습니다.</p>
     </div>
   </div>
   <div class="ref">examples/omp/02-render-system-toks</div>
-  <aside class="notes"><p>프롬프트 엔지니어링과 스킬 디버깅에서 omp render-system은 압도적으로 편리합니다.</p></aside>
+  <aside class="notes"><p>render-system은 모델에 보낼 시스템 프롬프트를 그대로 출력합니다. AGENTS.md가 들어갔는지, 스킬 설명이 보이는지 추측하지 말고 여기서 확인하라고 안내하세요.</p><p>자주 나오는 질문: "토큰 수가 청구서와 같나요?" toks는 오프라인 토크나이저의 계산값입니다. 모델별 차이는 2장 심화 슬라이드에 있습니다.</p></aside>
 </section>
 
-<section class="slide" data-optional data-chapter="intro" data-title="OMP-14 IDE 도구 & --no-tools 표면 잠금">
-  <h2><span class="tag config">OMP-14</span>IDE급 내장 도구(<code>ast_edit</code>·<code>eval</code>)와 <code>--no-tools</code> 표면 잠금</h2>
+<section class="slide" data-optional data-chapter="intro" data-title="내장 문서 omp://">
+  <h2>문서 136개가 바이너리 안에 있습니다</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="설치된 버전과 항상 일치하는 문서">
+    $ omp read omp://
+    # Documentation
+
+    136 files available:
+
+    - [advisor-watchdog.md](omp://advisor-watchdog.md)
+    - [approval-mode.md](omp://approval-mode.md)
+    …
+
+    # 필요한 줄만 읽기
+    $ omp read omp://approval-mode.md:20-40
+    </script>
+    <div>
+      <ul class="small">
+        <li>웹 문서는 최신판 기준이지만 <code>omp://</code>는 <strong>지금 설치된 버전</strong>의 문서입니다.</li>
+        <li>에이전트도 읽을 수 있지만 요청할 때만 엽니다. "<code>omp://skills.md</code>를 읽고 설정해 줘"처럼 주소를 적어 주세요.</li>
+        <li>설정 이름이 궁금하면 <code>omp config list --json</code>이 721개 키의 현재 값과 설명을 보여 줍니다.</li>
+      </ul>
+      <div class="callout small"><p>오늘 "공식 문서 기준"이라고 말하는 내용은 모두 이 내장 문서에서 확인한 것입니다.</p></div>
+    </div>
+  </div>
+  <div class="ref">omp read omp:// · omp config list --json</div>
+  <aside class="notes"><p>발표가 끝난 뒤 하나만 기억한다면 이 명령을 권합니다. 블로그 글이나 오래된 답변보다 설치된 버전의 내장 문서가 정확합니다.</p><p>시연한다면 omp read omp:// 를 먼저 치고, 목록에서 청중이 고른 문서를 하나 열어 보세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="OMP-14 --no-tools 표면 잠금">
+  <h2><span class="tag config">OMP-14</span>읽기 전용 작업은 도구 두 개만 남깁니다</h2>
+  <div class="flow sm" style="margin:6px 0 28px">
+    <div class="node"><b>평소</b>내장 도구, 확장 도구,<br>MCP 도구가 모두 후보</div>
+    <div class="arrow">›</div>
+    <div class="node config"><b><code>--no-tools</code></b>전부 비웁니다</div>
+    <div class="arrow">›</div>
+    <div class="node config fill"><b><code>--tools read,grep</code></b>이름을 적은 것만<br>다시 엽니다</div>
+    <div class="arrow">›</div>
+    <div class="node"><b>모델이 본 목록</b><code>["grep", "read"]</code></div>
+  </div>
+  <div class="cols">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="CI 감사 실행">
+    $ omp -p --mode json \
+        --no-tools --tools read,grep \
+        "보안 설정을 감사해줘"
+    </script>
+    <ul class="small">
+      <li>"수정하지 마세요"라고 부탁하는 대신 수정할 도구를 없앱니다.</li>
+      <li><code>tools.approval.bash: deny</code>만으로는 부족합니다. <code>eval</code> 안에서 실행한 셸 명령은 막지 못하므로 <code>eval</code>까지 함께 빼야 합니다.</li>
+    </ul>
+  </div>
+  <div class="ref">examples/omp/14-tools-and-approval-controls</div>
+  <aside class="notes"><p>체크는 가짜 LLM이 받은 요청의 tools 배열을 열어 정확히 grep과 read 두 개인지 확인합니다.</p><p>왜 하나씩 막지 않고 허용 목록을 쓰는지 물으면 eval 이야기를 하세요. bash를 거부해도 eval이 남아 있으면 셸 명령을 실행할 길이 있습니다.</p><p>자주 나오는 질문: "read만 있으면 안전한가요?" 파일 내용은 여전히 모델로 전송됩니다. 비밀 파일 보호는 5장의 확장 가드와 6장의 승인 정책에서 따로 다룹니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="OMP-17 AST 리팩터링 흐름">
+  <h2><span class="tag config">OMP-17</span><code>ast_edit</code>는 바로 쓰지 않고 제안부터 만듭니다</h2>
+  <div class="flow" style="margin:8px 0 28px">
+    <div class="node"><b>1. 찾기</b><code>ast_grep</code>으로<br>호출 위치 확인</div>
+    <div class="arrow">›</div>
+    <div class="node config fill"><b>2. 제안</b><code>ast_edit</code><br>파일은 아직 그대로</div>
+    <div class="arrow">›</div>
+    <div class="node config"><b>3a. <code>resolve</code></b>이유를 적고<br>파일에 적용</div>
+    <div class="arrow">/</div>
+    <div class="node"><b>3b. <code>reject</code></b>폐기, 파일은<br>바이트까지 동일</div>
+  </div>
+  <div class="cols">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="ast_edit 인자">
+    {
+      "ops": [{
+        "pat": "legacy_charge($USER, $AMT)",
+        "out": "charge_v2(user=$USER, amount=$AMT)"
+      }],
+      "paths": ["billing.py"]
+    }
+    </script>
+    <ul class="small">
+      <li><code>$USER</code>, <code>$AMT</code>는 구문 트리의 노드 하나를 붙잡는 변수입니다.</li>
+      <li>코드의 구조로 찾으므로 주석과 문자열은 건드리지 않습니다.</li>
+      <li><code>astEdit.enabled</code>는 기본으로 켜져 있고 <code>astGrep.enabled</code>는 직접 켜야 합니다.</li>
+    </ul>
+  </div>
+  <div class="ref">examples/omp/17-ast-grep-and-ast-edit-refactoring</div>
+  <aside class="notes"><p>핵심은 2번과 3번 사이입니다. ast_edit 결과는 "Staged as a proposal — files NOT modified yet"로 시작하고, resolve를 불러야 파일이 바뀝니다.</p><p>자주 나오는 질문: "resolve는 사람이 누르나요?" 모델이 부르는 도구입니다. 사람이 막고 싶다면 승인 정책을 함께 써야 합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="OMP-17 치환 전후 비교">
+  <h2><span class="tag config">OMP-17</span>실제 호출 두 곳만 바뀌고 나머지는 그대로입니다</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="python" class="sm" data-title="billing.py 적용 전 (발췌)" data-mark="5-6">
+    # legacy_charge(comment_user, 999) -- …
+    DOC_HINT = "Do not call legacy_charge(doc_user, 0) directly"
+
+    def legacy_charge(user: str, amount: int) -> …
+    first = legacy_charge(primary_user, 1500)
+    second = legacy_charge("guest", 200 + bonus)
+    </script>
+    <script type="text/x-code" data-lang="python" class="sm" data-title="billing.py resolve 후 (발췌)" data-mark="5-6">
+    # legacy_charge(comment_user, 999) -- …
+    DOC_HINT = "Do not call legacy_charge(doc_user, 0) directly"
+
+    def legacy_charge(user: str, amount: int) -> …
+    first = charge_v2(user=primary_user, amount=1500)
+    second = charge_v2(user="guest", amount=200 + bonus)
+    </script>
+  </div>
+  <table class="compact" style="margin-top:6px">
+    <tr><th class="config">상황</th><th class="config">도구가 돌려준 말</th></tr>
+    <tr><td>제안 직후</td><td><code>Staged as a proposal — files NOT modified yet</code></td></tr>
+    <tr><td><code>resolve</code></td><td><code>Applied 2 replacements in 1 file.</code></td></tr>
+    <tr><td>일치하는 코드 없음</td><td><code>No matches found</code> / <code>No replacements made</code></td></tr>
+    <tr><td>기능을 끈 채 <code>--tools ast_grep</code></td><td>종료 코드 2, <code>Built-in tools unavailable in this session: ast_grep</code></td></tr>
+  </table>
+  <div class="ref">examples/omp/17-ast-grep-and-ast-edit-refactoring/fixtures/billing.py</div>
+  <aside class="notes"><p>sed로 같은 일을 하면 주석, 안내 문자열, 함수 정의까지 바뀝니다. 왼쪽과 오른쪽에서 1번, 2번, 4번 줄이 똑같은 것을 짚어 주세요.</p><p>인자가 단순한 값이 아니라 200 + bonus 같은 식이어도 노드 하나로 잡혀 그대로 옮겨집니다. TypeScript의 console.log를 auditLogger.info로 바꾸는 체크도 같은 방식입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="OMP-18 상태가 남는 eval">
+  <h2><span class="tag config">OMP-18</span><code>eval</code>은 노트북처럼 앞 셀의 변수를 기억합니다</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="python" class="sm" data-title="턴마다 나눠 실행한 Python 셀 (발췌)">
+    # 턴 1: metrics.csv를 읽어 totals와 함수를 만든다
+    print("PY_INIT", totals["count"], totals["sum_ms"])
+
+    # 턴 2: 앞 턴의 함수를 그대로 부른다
+    updated = record_sample(50)
+    print("PY_MUTATED", updated["count"], updated["sum_ms"])
+
+    # 턴 3: 일부러 낸 오류
+    1 / 0
+
+    # 턴 4: 오류 뒤에도 상태가 남아 있다
+    after_err = record_sample(25)
+    print("PY_RECOVERED", after_err["count"], after_err["sum_ms"])
+    </script>
+    <div>
+      <table class="compact">
+        <tr><th class="config">턴</th><th class="config">결과</th></tr>
+        <tr><td>1</td><td><code>PY_INIT 25 759</code></td></tr>
+        <tr><td>2</td><td><code>PY_MUTATED 26 809</code></td></tr>
+        <tr><td>3</td><td><code>ZeroDivisionError</code>, <code>[exit code 1]</code></td></tr>
+        <tr><td>4</td><td><code>PY_RECOVERED 27 834</code></td></tr>
+      </table>
+      <p class="small" style="margin-top:20px">큰 데이터를 한 번만 읽어 두고 질문을 바꿔 가며 계산할 수 있습니다. 원본을 대화에 다시 붙일 필요가 없습니다.</p>
+      <div class="callout warn small"><p><code>eval</code>은 기본으로 켜져 있고 셸 명령도 실행할 수 있습니다. <code>tools.approval.bash: deny</code>는 이 경로를 막지 못합니다.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/omp/18-eval-stateful-py-js-cells</div>
+  <aside class="notes"><p>bash로 python을 부르면 매번 새 프로세스라 변수가 사라집니다. eval은 세션 동안 같은 커널을 쓰므로 숫자가 25, 26, 27로 이어집니다.</p><p>자주 나오는 질문: "Jupyter인가요?" Jupyter를 설치할 필요는 없습니다. omp가 띄운 Python 프로세스이고, 공식 문서 기준으로 일부 IPython식 매직 명령만 흉내 냅니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="OMP-18 JS 커널, reset, omp read">
+  <h2><span class="tag config">OMP-18</span>JS 커널은 따로 살아 있고, 한쪽만 초기화할 수 있습니다</h2>
   <div class="cols">
     <div>
-      <h3>배터리 포함 IDE 도구 활용</h3>
+      <script type="text/x-code" data-lang="js" class="sm" data-title="JS 셀 (Bun)">
+      const orders = await Bun.file("orders.json").json();
+      var paidOrders = orders.filter(o => o.status === "paid");
+      globalThis.jsLedger = {
+        paidCount: paidOrders.length,
+        paidTotal: paidOrders.reduce((a, o) => a + o.amount, 0),
+      };
+      </script>
       <ul class="small">
-        <li><strong><code>ast_edit</code> / <code>ast_grep</code></strong>: 정규식 대신 Tree-sitter AST 패턴으로 안전한 구조 리팩터링</li>
-        <li><strong><code>lsp</code> / <code>debug</code>(DAP)</strong>: 심볼 참조 탐색과 실시간 브레이크포인트 디버깅</li>
-        <li><strong><code>eval</code></strong>: Python/JS 셀 + 브라우저·컴퓨터 유즈 + <code>judge()</code> 판별기</li>
+        <li>셀 사이에 넘길 값은 <code>globalThis</code>나 <code>var</code>에 둡니다.</li>
+        <li><code>language: "py", reset: true</code>는 Python만 비웁니다. 예제에서 JS의 합계 600은 그대로 남았습니다.</li>
       </ul>
     </div>
     <div>
-      <script type="text/x-code" data-lang="bash" class="term sm" data-title="읽기 전용 CI 감사: 도구 표면 2개로 잠그기">
-      # MCP·확장·쓰기 도구 전면 차단, read·grep만 허용
-      $ omp -p --mode json --no-tools --tools read,grep \
-          "보안 설정을 감사해줘"
-      # → 모델 도구 목록: ["grep", "read"] 만 노출!
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="파일은 omp read로 먼저 좁혀 봅니다">
+      $ omp read fixtures/metrics.csv:10-12
+
+      $ omp read 'fixtures/orders.json?q=[.[] |
+          select(.status=="paid") | .customer]'
+      [
+        "alice",
+        "carol",
+        "erin"
+      ]
       </script>
-      <p class="small muted">평소엔 IDE 풀세트를 쓰다가도 CI 감사에서는 <code>--no-tools --tools read,grep</code>으로 공격 표면을 즉석에서 최소화할 수 있습니다.</p>
+      <p class="small muted">줄 범위는 앞뒤 문맥을 조금 더 붙여 보여 줍니다. <code>:10-12</code>를 요청하면 9~15번 줄이 나옵니다.</p>
     </div>
   </div>
-  <div class="ref">examples/omp/14-tools-and-approval-controls</div>
-  <aside class="notes"><p>OMP-14 check.py에서 ast_edit·eval 내장 도구 조회와 --no-tools --tools read,grep 잠금을 모두 검증합니다.</p></aside>
+  <div class="ref">examples/omp/18-eval-stateful-py-js-cells</div>
+  <aside class="notes"><p>JSON 경로 뒤의 ?q= 는 jq 문법입니다. 전체 파일을 컨텍스트에 싣지 않고 필요한 값만 꺼내는 습관을 보여 주기 좋은 명령입니다.</p><p>줄 범위가 조금 넓게 나오는 것은 오류가 아니라 문맥을 함께 보여 주는 동작입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="OMP-19 checkpoint와 rewind">
+  <h2><span class="tag config">OMP-19</span>긴 조사는 <code>rewind</code>로 접고 결론만 남깁니다</h2>
+  <div class="flow sm" style="margin:6px 0 28px">
+    <div class="node config"><b><code>checkpoint</code></b>조사 목표를 적고<br>지점을 표시</div>
+    <div class="arrow">›</div>
+    <div class="node"><b>탐색</b><code>read incident-log.txt</code><br>긴 로그가 컨텍스트에 쌓임</div>
+    <div class="arrow">›</div>
+    <div class="node config fill"><b><code>rewind</code></b>보고서만 남기고<br>표시한 지점으로 복귀</div>
+    <div class="arrow">›</div>
+    <div class="node"><b>다음 요청</b>메시지 6개 → 4개<br>로그 원문은 빠짐</div>
+  </div>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="rewind 인자 (발췌)">
+    {
+      "report": "… ROOT_CAUSE_CODE=E_CONN_POOL_EXHAUSTED on checkout."
+    }
+    </script>
+    <ul class="small">
+      <li><code>checkpoint.enabled: true</code>로 켜야 합니다. 기본은 꺼짐입니다.</li>
+      <li>되돌아가는 것은 <strong>대화</strong>입니다. 그사이 바꾼 파일은 되돌리지 않습니다.</li>
+      <li>보고서에 없는 내용은 모델이 더는 보지 못합니다. 근거 위치까지 적게 하세요.</li>
+    </ul>
+  </div>
+  <div class="ref">examples/omp/19-checkpoint-rewind-and-session-transfer · omp://tools/checkpoint.md</div>
+  <aside class="notes"><p>탐색 로그가 컨텍스트를 차지하면 비용이 늘고 뒤 턴의 판단도 흐려집니다. checkpoint와 rewind는 조사 과정을 접고 결론만 들고 가는 방법입니다.</p><p>한 번에 하나만 열 수 있습니다. 중첩하면 "Checkpoint already active.", 열지 않고 되감으면 "No active checkpoint."가 돌아옵니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="OMP-19 세션 이어가기와 옮기기">
+  <h2><span class="tag config">OMP-19</span>세션을 이어 가고, 갈라내고, 다른 장비로 옮깁니다</h2>
+  <table class="compact">
+    <tr><th class="config">하고 싶은 일</th><th class="config">명령</th><th class="config">예제에서 확인한 동작</th></tr>
+    <tr><td>정한 ID로 저장</td><td><code>omp --session-id &lt;uuid&gt; …</code></td><td>UUID가 들어간 <code>.jsonl</code> 파일 생성</td></tr>
+    <tr><td>직전 대화 계속</td><td><code>omp --continue …</code></td><td>첫 턴 내용이 다음 요청에 포함</td></tr>
+    <tr><td>갈래 만들기</td><td><code>omp --fork &lt;uuid&gt; …</code></td><td>원본을 두고 세션 파일이 하나 더 생김</td></tr>
+    <tr><td>읽기용으로 공유</td><td><code>omp --export &lt;세션&gt; out.html</code></td><td>대화가 담긴 HTML 한 파일</td></tr>
+    <tr><td>장비 A에서 꾸리기</td><td><code>omp session pack &lt;세션&gt; a.tar</code></td><td>세션이 든 tar 파일</td></tr>
+    <tr><td>장비 B에서 풀기</td><td><code>omp session unpack a.tar --cwd &lt;폴더&gt;</code></td><td><code>--resume</code>으로 A의 대화가 이어짐</td></tr>
+    <tr><td>옮겼다고 표시</td><td><code>omp session moved &lt;세션&gt; --to cloud</code></td><td>이후 로컬에서 재개하면 자동으로 새 갈래</td></tr>
+  </table>
+  <div class="callout warn small" style="margin-top:22px"><p>HTML과 tar에는 대화 내용이 그대로 들어갑니다. 공유하기 전에 비밀값이 없는지 확인하세요.</p></div>
+  <div class="ref">examples/omp/19-checkpoint-rewind-and-session-transfer</div>
+  <aside class="notes"><p>같은 세션을 두 장비에서 동시에 고치면 기록이 갈라집니다. moved 표시를 남기면 원래 장비에서 재개할 때 omp가 새 갈래로 나눠 줍니다.</p><p>주의: 같은 에이전트 폴더에서 unpack하면 그 세션의 로컬 사본이 교체됩니다. 연습은 다른 프로필에서 하세요.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="intro" data-title="데모: OMP-02 & OMP-17">
+  <div class="demo-mark">데모</div>
+  <h2>프롬프트를 미리 보고, AST 치환을 돌려 봅니다</h2>
+  <div class="cols c73">
+    <script type="text/x-code" data-lang="bash" class="sm" data-title="Terminal (일부 줄)">
+    $ python3 tools/run_checks.py omp/02 omp/17
+    ### examples/omp/02-render-system-toks
+    [PASS] omp render-system -p에 AGENTS.md 내용([CTX-MARKER-AGENTS]) 포함
+    [PASS] OMP 내부 URL 규약(agent://, help://)이 시스템 프롬프트에 포함
+    [PASS] --no-project 지정 시 AGENTS.md([CTX-MARKER-AGENTS])가 제외됨
+    [PASS] omp toks가 오프라인에서 토큰 수 집계 출력
+    == 5 checks, 0 failed, 0 warnings
+    ### examples/omp/17-ast-grep-and-ast-edit-refactoring
+    [PASS] 6) ast_edit 호출 직후에는 즉시 파일을 쓰지 않고 diff 미리보기 proposal만 스테이징함
+    [PASS] 8) Python ast_edit + resolve: 실제 호출 2곳만 charge_v2로 치환되고 주석·문자열·def 선언은 보존됨
+    == 10 checks, 0 failed, 0 warnings
+    </script>
+    <ol class="steps small">
+      <li><code>AGENTS.md</code>가 실제로 실렸는지 확인</li>
+      <li>제안 상태에서 파일이 그대로인지 확인</li>
+      <li><code>resolve</code> 뒤 두 곳만 바뀌었는지 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/omp/02-render-system-toks · 17-ast-grep-and-ast-edit-refactoring</div>
+  <aside class="notes"><p>두 예제를 합쳐 15초 안팎 걸립니다. 시간이 없으면 OMP-02만 돌리고, OMP-17은 리팩터링 질문이 나왔을 때 꺼내세요.</p><p>네트워크가 없어도 돌아갑니다. 실패하면 omp --version이 19.8.11인지부터 확인하세요.</p></aside>
 </section>

@@ -1,0 +1,4 @@
+service: payment-api
+owner: platform-core
+port: 8443
+slo: "99.95%"

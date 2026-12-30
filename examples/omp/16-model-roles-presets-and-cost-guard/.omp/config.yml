@@ -1,0 +1,9 @@
+# OMP-16 프로젝트 설정 층: Thinking 예산, Prewalk 기본 타깃, 세션 비용 가드
+thinkingBudgets:
+  low: 1500
+  high: 12000
+prewalk:
+  into: "@smol"
+session:
+  warnCost: 0.05
+  maxCost: 0.50

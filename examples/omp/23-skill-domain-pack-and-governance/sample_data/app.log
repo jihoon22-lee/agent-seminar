@@ -1,0 +1,39 @@
+2026-11-03T10:30:10 INFO api health check passed latency=12ms
+2026-11-03T10:31:20 INFO worker heartbeat ok queue_depth=3
+2026-11-03T10:32:45 INFO db connection pool usage at 42%
+2026-11-03T10:34:05 INFO api order created id=1001
+2026-11-03T10:35:12 WARN db connection pool usage at 84%
+2026-11-03T10:35:50 WARN db connection pool usage at 87%
+2026-11-03T10:36:18 INFO api checkout latency=210ms
+2026-11-03T10:36:40 WARN db connection pool usage at 90%
+2026-11-03T10:37:25 WARN db connection pool usage at 93%
+2026-11-03T10:38:10 INFO worker batch job finished items=120
+2026-11-03T10:38:44 WARN db connection pool usage at 96%
+2026-11-03T10:39:31 WARN db connection pool usage at 99%
+2026-11-03T10:40:05 ERROR db connection pool exhausted wait_ms=5001
+2026-11-03T10:40:32 ERROR api checkout failed upstream=db timeout_ms=5002
+2026-11-03T10:41:11 ERROR db connection pool exhausted wait_ms=5003
+2026-11-03T10:41:48 ERROR api checkout failed upstream=db timeout_ms=5004
+2026-11-03T10:42:19 ERROR db connection pool exhausted wait_ms=5005
+2026-11-03T10:43:02 ERROR api checkout failed upstream=db timeout_ms=5006
+2026-11-03T10:43:47 ERROR db connection pool exhausted wait_ms=5007
+2026-11-03T10:44:30 ERROR api checkout failed upstream=db timeout_ms=5008
+2026-11-03T10:45:04 ERROR db connection pool exhausted wait_ms=5011
+2026-11-03T10:45:38 ERROR api checkout failed upstream=db timeout_ms=5012
+2026-11-03T10:46:15 ERROR db connection pool exhausted wait_ms=5013
+2026-11-03T10:46:52 ERROR api checkout failed upstream=db timeout_ms=5014
+2026-11-03T10:47:19 ERROR worker retry failed job=401 error=pool_exhausted
+2026-11-03T10:47:55 ERROR db connection pool exhausted wait_ms=5015
+2026-11-03T10:48:21 ERROR api checkout failed upstream=db timeout_ms=5016
+2026-11-03T10:48:58 ERROR db connection pool exhausted wait_ms=5017
+2026-11-03T10:49:17 ERROR api checkout failed upstream=db timeout_ms=5018
+2026-11-03T10:49:49 ERROR worker retry failed job=402 error=pool_exhausted
+2026-11-03T10:50:12 ERROR db connection pool exhausted wait_ms=5021
+2026-11-03T10:51:04 ERROR api checkout failed upstream=db timeout_ms=5022
+2026-11-03T10:51:50 ERROR db connection pool exhausted wait_ms=5023
+2026-11-03T10:52:33 ERROR api checkout failed upstream=db timeout_ms=5024
+2026-11-03T10:53:18 ERROR db connection pool exhausted wait_ms=5025
+2026-11-03T10:54:09 ERROR api checkout failed upstream=db timeout_ms=5026
+2026-11-03T10:55:20 INFO db pool resized max_conn=80 usage=38%
+2026-11-03T10:56:10 INFO api health check passed latency=14ms
+2026-11-03T10:57:05 INFO worker backlog drained queue_depth=0

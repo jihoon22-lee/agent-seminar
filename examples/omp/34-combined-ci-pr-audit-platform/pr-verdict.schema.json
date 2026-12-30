@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "enum": ["pass", "fail", "block"]
+    },
+    "pr_number": {
+      "type": "integer"
+    },
+    "ast_violations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "secrets_redacted": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 5
+    }
+  },
+  "required": ["verdict", "pr_number", "ast_violations", "secrets_redacted", "summary"],
+  "additionalProperties": false
+}

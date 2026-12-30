@@ -3,40 +3,211 @@
     <div>
       <div class="num">4</div>
       <h2>스킬 · MCP</h2>
-      <p class="lead">skill:// 글롭 필터링, Skillshare 레지스트리, .omp/mcp.json &amp; --only-mcp</p>
+      <p class="lead">스킬은 일하는 절차를, MCP는 바깥 시스템에 닿는 도구를 줍니다</p>
     </div>
     <x-diagram focus="skill mcp"></x-diagram>
   </div>
-  <aside class="notes"><p>8분. OMP에서 스킬과 MCP를 필터링하고 레지스트리로 공유하는 방법을 봅니다.</p></aside>
+  <aside class="notes"><p>8분입니다. 둘을 헷갈리는 분이 많으므로 "스킬은 읽는 것, MCP는 부르는 것"이라는 한 문장으로 시작하세요.</p></aside>
 </section>
 
-<section class="slide" data-chapter="skill" data-title="OMP-05 스킬 필터링과 Skillshare">
-  <h2><span class="tag skill">OMP-05</span><code>--skills</code> 글롭 필터링 &amp; Skillshare 레지스트리</h2>
+<section class="slide" data-chapter="skill" data-title="OMP-05 스킬 고르기">
+  <h2><span class="tag skill">OMP-05</span>이번 작업에 필요한 스킬만 보여 줍니다</h2>
   <div class="cols">
     <div>
+      <div class="tree" style="font-size:23px"><b>.omp/skills/</b>            <i>OMP 프로젝트 스킬</i>
+├─ release-flow/SKILL.md
+└─ docker-audit/SKILL.md
+<b>.agents/skills/</b>         <i>다른 하네스와 공용</i>
+└─ shared-guide/SKILL.md</div>
       <ul class="small">
-        <li><code>.omp/skills/</code> + 크로스 하네스 공용 <strong><code>.agents/skills/</code></strong> 자동 탐지</li>
-        <li>내부 URI <code>skill://&lt;name&gt;</code>으로 모델이 본문·하위 파일 참조</li>
-        <li>작업에 필요한 스킬만 고르기: <code>--skills "release-*"</code> / <code>--no-skills</code> / <code>--skill ./one-off</code></li>
-        <li>에이전트가 직접 스킬을 생성·갱신하는 <code>manage_skill</code> 내장 도구 지원</li>
+        <li>시스템 프롬프트에는 이름과 설명만 실립니다. 본문은 모델이 <code>skill://이름</code>으로 읽습니다.</li>
+        <li>폴더는 한 단계만 찾습니다. <code>skills/팀/이름/</code>처럼 더 깊이 두면 발견되지 않습니다.</li>
       </ul>
     </div>
     <div>
-      <script type="text/x-code" data-lang="bash" class="term sm" data-title="Skillshare 레지스트리 (skills.omp.sh)">
-      $ omp skill search "pdf" --sort downloads
-      $ omp skill install @alice/pdf-tools@^1.2
-      $ omp skill version minor
-      $ omp skill publish ./skills/my-skill --dry-run
+      <table class="compact" style="margin-bottom:22px">
+        <tr><th class="skill">플래그</th><th class="skill">보이는 스킬</th></tr>
+        <tr><td>없음</td><td>세 개 모두</td></tr>
+        <tr><td><code>--skills "release-*"</code></td><td><code>release-flow</code>만</td></tr>
+        <tr><td><code>--no-skills</code></td><td>없음</td></tr>
+        <tr><td><code>--no-skills --skill ./폴더</code></td><td>지정한 하나만</td></tr>
+      </table>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="모델 없이 목록 확인">
+      $ omp render-system -p | grep -A5 "<skills>"
+      $ omp render-system -p --no-skills
       </script>
-      <div class="callout small"><p><code>--dry-run</code>과 기본 비밀값 검사(<code>--allow-secrets</code> 없을 시 차단)로 안전한 사내/공개 스킬 배포를 지원합니다.</p></div>
     </div>
   </div>
-  <div class="ref">examples/omp/05-skills-and-filtering</div>
-  <aside class="notes"><p>OMP-05 check.py에서 --skills release-*로 docker-audit가 깔끔하게 제외되는 것을 확인합니다.</p></aside>
+  <div class="ref">examples/omp/05-skills-and-filtering · 23-skill-domain-pack-and-governance</div>
+  <aside class="notes"><p>.agents/skills에 둔 스킬은 opencode, pi, omp가 함께 읽습니다. 하네스를 섞어 쓰는 팀이라면 이 폴더부터 시작하라고 권하세요.</p><p>자주 나오는 질문: "스킬이 많으면 느려지나요?" 본문은 필요할 때만 읽지만 설명 줄은 모든 요청에 실립니다. 수십 개가 되면 플래그나 설정으로 거르는 편이 좋습니다.</p></aside>
 </section>
 
-<section class="slide" data-chapter="mcp" data-title="OMP-07 .omp/mcp.json과 --only-mcp">
-  <h2><span class="tag mcp">OMP-07</span><code>.omp/mcp.json</code>과 <code>--only-mcp</code> 선택 로딩</h2>
+<section class="slide" data-chapter="skill" data-title="OMP-23 스킬 팩의 구조">
+  <h2><span class="tag skill">OMP-23</span>본문은 짧게, 자료와 스크립트는 옆에 둡니다</h2>
+  <div class="cols">
+    <div class="tree" style="font-size:22px"><b>.omp/skills/</b>
+├─ <b>code-review/</b>
+│  ├─ SKILL.md
+│  └─ references/rubric.md     <i>심각도 기준표</i>
+├─ <b>adr-writer/</b>
+│  ├─ SKILL.md
+│  └─ templates/adr.md         <i>문서 양식</i>
+└─ <b>log-analysis/</b>
+   ├─ SKILL.md
+   └─ scripts/analyze_log.py   <i>집계 스크립트</i>
+<b>.agents/skills/</b>
+└─ <b>secret-scan/</b>
+   ├─ SKILL.md
+   └─ scripts/scan_secrets.py  <i>마스킹 스캔</i></div>
+    <div>
+      <script type="text/x-code" data-lang="md" class="sm" data-title="code-review/SKILL.md (발췌)" data-mark="2-3,6">
+      ---
+      name: code-review
+      description: 변경된 코드나 지정 파일의 … 리뷰합니다. …
+      ---
+      # 코드 리뷰 절차
+      1. 먼저 동봉된 `references/rubric.md`를 `read`로 열어
+         심각도 분류 기준을 확인합니다.
+      2. 대상 소스 파일을 읽기 전용으로 점검합니다. …
+      </script>
+      <table class="compact">
+        <tr><th class="skill">단계</th><th class="skill">모델에게 실리는 것</th></tr>
+        <tr><td>세션 시작</td><td>네 스킬의 이름과 설명</td></tr>
+        <tr><td>스킬 선택</td><td>해당 <code>SKILL.md</code> 본문</td></tr>
+        <tr><td>절차 실행</td><td>기준표, 양식, 스크립트 출력</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="ref">examples/omp/23-skill-domain-pack-and-governance</div>
+  <aside class="notes"><p>오른쪽 아래 표가 이 장의 핵심입니다. 필요한 만큼만 차례로 읽히므로 기준표가 길어도 평소 요청은 무거워지지 않습니다.</p><p>체크는 첫 요청에 본문, 기준표, 양식의 표시 문자열이 없는지 확인합니다. "정말 안 실리나요?"라는 질문에 그대로 답이 됩니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="OMP-23 description 비교">
+  <h2><span class="tag skill">OMP-23</span>스킬이 안 불린다면 <code>description</code>부터 고칩니다</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="md" class="sm" data-title="고치기 전">
+      ---
+      name: team-glossary
+      description: 팀 업무에 도움을 줍니다.
+      ---
+      </script>
+      <p class="small">사용자가 "블루문이 뭐야?"라고 물어도 이 설명에는 연결할 단서가 없습니다.</p>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="md" class="sm" data-title="고친 뒤">
+      ---
+      name: team-glossary
+      description: 사내 프로젝트 코드명과 팀 용어('블루문',
+        '에버그린', '카나리 게이트')의 정의·담당 팀을 조회합니다.
+        "블루문이 뭐야", "팀 용어 설명" 요청에 사용합니다.
+      ---
+      </script>
+      <p class="small">모델은 본문을 열기 전에 이 줄만 봅니다. 사용자가 쓸 단어가 들어 있어야 합니다.</p>
+    </div>
+  </div>
+  <ul class="small" style="margin-top:8px">
+    <li><strong>무엇을</strong> 하는지, <strong>언제</strong> 쓰는지, 사용자가 실제로 쓰는 <strong>말</strong>을 넣습니다.</li>
+    <li>예제는 고친 설명에만 "블루문"과 "팀 용어"가 실리는 것을 확인합니다. 모델이 실제로 고르는지는 쓰는 모델로 따로 시험하세요.</li>
+  </ul>
+  <div class="ref">examples/omp/23-skill-domain-pack-and-governance/compare-descriptions</div>
+  <aside class="notes"><p>두 파일의 본문은 똑같습니다. 다른 것은 description 한 줄뿐이라는 점을 먼저 말하세요.</p><p>참가자에게 자기 팀 스킬의 description을 소리 내어 읽어 보게 하면 효과가 좋습니다. 언제 쓰는지가 빠진 경우가 많습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="OMP-23 번들 스크립트">
+  <h2><span class="tag skill">OMP-23</span>세는 일은 스크립트에, 해석은 모델에 맡깁니다</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="json" class="term sm" data-title="analyze_log.py app.log --window 5m --top 5 (발췌)">
+      {
+        "parsed_lines": 39,
+        "levels": { "INFO": 9, "WARN": 6, "ERROR": 24 },
+        "incidents": [{
+          "start": "2026-11-03T10:40:00",
+          "end": "2026-11-03T10:55:00",
+          "errors": 24
+        }]
+      }
+      </script>
+      <p class="small">로그 원문 대신 집계 결과만 컨텍스트에 들어갑니다. 같은 파일이면 항상 같은 숫자가 나옵니다.</p>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="text" class="term sm" data-title="scan_secrets.py sample_data/src (발췌)">
+      Scanned 3 file(s), 5 finding(s).
+        deploy.yml:3 [known-token-prefix] DEM***(32 chars)
+        leaky_config.py:4 [hardcoded-credential] dum***(21 chars)
+      </script>
+      <table class="compact">
+        <tr><th class="skill">종료 코드</th><th class="skill">뜻</th></tr>
+        <tr><td><code>0</code></td><td>발견 없음</td></tr>
+        <tr><td><code>1</code></td><td>비밀값 발견. 스캔은 <strong>정상</strong></td></tr>
+        <tr><td><code>2</code></td><td>경로 오류 등 실행 실패</td></tr>
+      </table>
+      <p class="small" style="margin-top:14px">종료 코드의 뜻을 <code>SKILL.md</code>에 적어 두어야 모델이 1을 고장으로 오해하지 않습니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/23-skill-domain-pack-and-governance</div>
+  <aside class="notes"><p>모델에게 로그 줄 수를 세게 하면 틀릴 수 있습니다. 숫자는 스크립트가 만들고 모델은 "왜 10시 40분에 급증했는가"를 설명하게 하세요.</p><p>스캔 결과는 앞 세 글자만 남기고 가립니다. 비밀값을 찾는 도구가 비밀값을 대화 기록에 남기면 안 되기 때문입니다. 표시된 값은 모두 교육용 가짜입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="OMP-23 스킬 관리 설정">
+  <h2><span class="tag skill">OMP-23</span>팀 설정으로 숨길 스킬과 허용할 스킬을 정합니다</h2>
+  <table class="compact">
+    <tr><th class="skill">설정 (<code>skills.*</code>)</th><th class="skill">예제 값</th><th class="skill">모델이 보는 목록</th><th class="skill"><code>/skill:이름</code> 직접 호출</th></tr>
+    <tr><td><code>ignoredSkills</code></td><td><code>[adr-writer]</code></td><td><code>adr-writer</code>만 빠짐</td><td class="no">불가</td></tr>
+    <tr><td><code>includeSkills</code></td><td><code>[code-*, log-*]</code></td><td>일치하는 두 개만</td><td class="no">나머지는 불가</td></tr>
+    <tr><td><code>manualSkills</code></td><td><code>[code-review]</code></td><td><code>code-review</code>가 안 보임</td><td class="yes">가능</td></tr>
+    <tr><td><code>customDirectories</code></td><td><code>[…/extra-team-skills]</code></td><td>외부 폴더의 스킬이 추가됨</td><td class="yes">가능</td></tr>
+  </table>
+  <div class="cols" style="margin-top:24px">
+    <script type="text/x-code" data-lang="yaml" class="sm" data-title=".omp/config.yml">
+    skills:
+      manualSkills:
+        - code-review
+    </script>
+    <ul class="small">
+      <li><code>manualSkills</code>는 배포처럼 <strong>사람이 시작해야 하는 절차</strong>에 어울립니다.</li>
+      <li>목록 설정은 합쳐지지 않습니다. 프로젝트에 적으면 전역 목록을 대신합니다.</li>
+      <li>결과는 <code>omp render-system -p</code>로 확인합니다. 마지막 열은 <code>manualSkills</code>만 예제로 확인했고 나머지는 공식 문서 기준입니다.</li>
+    </ul>
+  </div>
+  <div class="ref">examples/omp/23-skill-domain-pack-and-governance · omp://skills.md</div>
+  <aside class="notes"><p>ignoredSkills와 manualSkills의 차이만 확실히 전달하세요. 앞은 없애는 것이고, 뒤는 모델이 스스로 고르지 못하게 하되 사람은 부를 수 있게 하는 것입니다.</p><p>자주 나오는 질문: "플래그와 무엇이 다른가요?" --skills는 이번 실행에만 적용되고, 설정은 저장소에 커밋해 팀이 함께 씁니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="Skillshare 레지스트리">
+  <h2>스킬을 버전으로 배포할 때는 Skillshare를 씁니다</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="omp skill (도움말 기준)">
+    # 찾고 설치하기
+    $ omp skill search "pdf" --sort downloads
+    $ omp skill info @alice/pdf-tools
+    $ omp skill install @alice/pdf-tools@^1.2
+
+    # 올리기 전 확인
+    $ omp skill publish ./skills/pdf-tools --dry-run
+
+    # 잘못 올린 버전 알리기
+    $ omp skill deprecate @alice/pdf-tools@"<1.0.0" "use 1.x"
+    </script>
+    <div>
+      <ul class="small">
+        <li>프로젝트에 설치한 버전은 <code>.omp/skills.lock.json</code>에 고정됩니다.</li>
+        <li>같은 이름이면 직접 만든 스킬이 설치한 스킬보다 우선합니다.</li>
+        <li>자격 증명처럼 보이는 문자열이 있으면 배포가 막힙니다. <code>--allow-secrets</code>로만 넘길 수 있습니다.</li>
+      </ul>
+      <div class="callout warn small">
+        <p><strong>설치 전에 읽어 보세요</strong></p>
+        <p>스킬에는 실행할 스크립트가 들어 있을 수 있습니다. 스크립트가 있으면 설치할 때 확인을 묻습니다. <code>-y</code>는 이 확인을 건너뜁니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ref">omp skill --help · omp://skills.md (공식 문서 기준, 외부 레지스트리라 예제에서는 실행하지 않음)</div>
+  <aside class="notes"><p>외부 서비스에 연결하는 명령이므로 이 슬라이드의 내용은 도움말과 공식 문서로만 확인했습니다. 발표 중에 실행한다면 search까지만 하세요.</p><p>사내에만 공유하려면 레지스트리 대신 Git 저장소의 .agents/skills나 skills.customDirectories로 충분한 경우가 많습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="mcp" data-title="OMP-07 mcp.json과 --only-mcp">
+  <h2><span class="tag mcp">OMP-07</span>서버는 여러 개 등록하고, 쓸 것만 골라 켭니다</h2>
   <div class="cols">
     <script type="text/x-code" data-lang="json" class="sm" data-title=".omp/mcp.json">
     {
@@ -55,13 +226,213 @@
     }
     </script>
     <div>
-      <ul class="small">
-        <li>OMP는 프로젝트 <code>.omp/mcp.json</code> 도구를 <code>mcp__&lt;server&gt;_&lt;tool&gt;</code>로 등록</li>
-        <li><code>omp render-system --tool-prompts</code>로 모델 없이 MCP 도구 등록 확인</li>
-        <li><strong><code>--only-mcp alpha</code></strong>: 여러 서버 중 지금 작업에 필요한 서버만 연결해 기동 시간·토큰 절약</li>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="모델 없이 등록 확인">
+      $ omp render-system --tool-prompts | grep mcp__
+      Session tool names: read, bash, … lsp,
+        mcp__alpha_ping, mcp__beta_ping.
+      </script>
+      <table class="compact">
+        <tr><th class="mcp">실행</th><th class="mcp">보이는 도구</th></tr>
+        <tr><td><code>omp</code></td><td><code>mcp__alpha_ping</code>, <code>mcp__beta_ping</code></td></tr>
+        <tr><td><code>omp --only-mcp alpha</code></td><td><code>mcp__alpha_ping</code></td></tr>
+      </table>
+      <ul class="small" style="margin-top:18px">
+        <li>도구 이름은 <code>mcp__서버_도구</code> 형식입니다.</li>
+        <li>없는 서버 이름을 적어도 오류가 나지 않습니다. 오타라면 도구가 하나도 없는 상태로 시작합니다.</li>
       </ul>
     </div>
   </div>
-  <div class="ref">examples/omp/07-mcp-and-only-mcp</div>
-  <aside class="notes"><p>여러 사내 MCP가 등록된 레포에서 특정 자동화 작업만 가볍게 띄울 때 --only-mcp가 매우 유용합니다.</p></aside>
+  <div class="ref">examples/omp/07-mcp-and-only-mcp · omp://mcp-config.md</div>
+  <aside class="notes"><p>mini_mcp.py는 ping 도구 하나만 있는 연습용 서버입니다. MCP를 처음 붙일 때 이 파일을 복사해 시작하면 좋습니다.</p><p>자주 나오는 질문: "Claude Code의 .mcp.json도 읽나요?" 공식 문서 기준으로 다른 도구의 프로젝트 설정도 찾습니다. 이름이 겹치면 우선순위가 높은 쪽 하나만 쓰므로 한 곳에 모으는 편이 덜 헷갈립니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="mcp" data-title="OMP-24 tools.commands">
+  <h2><span class="tag mcp">OMP-24</span>MCP 도구는 기본적으로 <code>bash</code> 명령처럼 실립니다</h2>
+  <table class="compact">
+    <tr><th></th><th class="mcp"><code>tools.commands: true</code> (기본)</th><th class="mcp"><code>tools.commands: false</code></th></tr>
+    <tr><td><strong>모델 API의 도구 목록</strong></td><td><code>mcp__*</code>가 <strong>없음</strong></td><td><code>mcp__서버_도구</code>가 모두 있음</td></tr>
+    <tr><td><strong>이름이 보이는 곳</strong></td><td>시스템 프롬프트의 명령 목록</td><td>도구 스키마</td></tr>
+    <tr><td><strong>인자 설명</strong></td><td>필요할 때 <code>--help</code>로 확인</td><td>매 요청에 전체 스키마 포함</td></tr>
+    <tr><td><strong>어울리는 경우</strong></td><td>서버와 도구가 많을 때</td><td>도구가 적고 바로 부르게 할 때</td></tr>
+  </table>
+  <div class="cols" style="margin-top:24px">
+    <script type="text/x-code" data-lang="yaml" class="sm" data-title="예제들이 직접 노출을 위해 쓰는 설정">
+    tools:
+      commands: false
+    </script>
+    <ul class="small">
+      <li>"MCP를 붙였는데 도구 목록에 없어요"라는 질문의 답이 대개 이 설정입니다.</li>
+      <li><code>bash</code>를 뺀 세션에서는 기본값이어도 모든 도구가 직접 노출됩니다.</li>
+    </ul>
+  </div>
+  <div class="ref">examples/omp/24-mcp-http-dual-servers-and-pitfalls</div>
+  <aside class="notes"><p>다른 하네스에서 넘어온 분이 가장 당황하는 부분입니다. 연결이 실패한 것이 아니라 보이는 위치가 다른 것이라고 설명하세요.</p><p>명령처럼 실려도 승인 정책은 그대로 적용됩니다. 도구 이름으로 tools.approval에 적은 allow, deny, prompt를 실행 시점에 확인합니다.</p><p>두 방식의 도구 개수와 스키마 크기는 7장의 OMP-33에서 숫자로 비교합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="mcp" data-title="OMP-24 안전한 MCP 서버 두 개">
+  <h2><span class="tag mcp">OMP-24</span>쓰기를 막는 일은 프롬프트가 아니라 서버가 합니다</h2>
+  <div class="cols">
+    <div>
+      <h3>tickets: 읽기 전용 DB</h3>
+      <script type="text/x-code" data-lang="python" class="sm" data-title="tickets_mcp.py" data-mark="4,7">
+      def open_readonly(db_path: Path):
+          resolved = Path(db_path).resolve()
+          conn = sqlite3.connect(
+              f"file:{resolved.as_posix()}?mode=ro",
+              uri=True)
+          conn.row_factory = sqlite3.Row
+          conn.execute("PRAGMA query_only = ON")
+          return conn
+      </script>
+      <p class="small">예제에서 <code>DELETE</code>와 <code>CREATE</code>를 시도하면 모두 <code>OperationalError</code>가 납니다.</p>
+    </div>
+    <div>
+      <h3>lintcli: 명령줄 도구 감싸기</h3>
+      <script type="text/x-code" data-lang="python" class="sm" data-title="lint_cli_mcp.py (발췌)" data-mark="1-2,6,8">
+      if raw.startswith("-"):
+          return None, f"옵션 주입 거부: '{raw}'는 …"
+      …
+      proc = subprocess.run(
+          [sys.executable, str(LINTER),
+           "--", str(target)],
+          capture_output=True, text=True,
+          shell=False, timeout=10, check=False,
+      )
+      </script>
+      <p class="small"><code>--옵션</code>, <code>../</code> 경로, <code>;</code> 같은 셸 문자를 넣은 인자를 모두 거부합니다.</p>
+    </div>
+  </div>
+  <div class="callout small"><p>모델이 만든 인자는 외부 입력입니다. 웹 서버가 사용자 입력을 검사하듯 MCP 서버도 인자를 검사해야 합니다.</p></div>
+  <div class="ref">examples/omp/24-mcp-http-dual-servers-and-pitfalls</div>
+  <aside class="notes"><p>읽기 전용을 두 겹으로 건 이유를 설명하세요. mode=ro는 파일을 읽기 전용으로 열고, query_only는 그 연결에서 쓰기 문장을 거부합니다.</p><p>두 서버 모두 파이썬 표준 라이브러리만 씁니다. 사내 도구를 감쌀 때 lint_cli_mcp.py의 validate_rel_path 함수를 출발점으로 쓰면 됩니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="mcp" data-title="OMP-24 HTTP 서버와 Bearer 인증">
+  <h2><span class="tag mcp">OMP-24</span>원격 서버는 <code>type: http</code>와 헤더로 연결합니다</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="json" class="sm" data-title=".omp/mcp.json" data-mark="4-8">
+      {
+        "mcpServers": {
+          "runbooks": {
+            "type": "http",
+            "url": "http://127.0.0.1:8765/mcp",
+            "headers": {
+              "Authorization": "Bearer ${RUNBOOKS_TOKEN}"
+            }
+          }
+        }
+      }
+      </script>
+      <p class="small muted">토큰은 파일에 적지 말고 <code>${이름}</code>으로 환경 변수에서 가져오세요. 공식 문서 기준 문법이며, 예제는 가짜 토큰을 직접 넣습니다.</p>
+    </div>
+    <div>
+      <table class="compact">
+        <tr><th class="mcp">토큰</th><th class="mcp"><code>runbooks</code></th><th class="mcp"><code>tickets</code></th></tr>
+        <tr><td>올바름</td><td class="yes">도구 2개, 호출 성공</td><td class="yes">정상</td></tr>
+        <tr><td>틀림</td><td class="no">401로 거부, 도구 없음</td><td class="yes">정상</td></tr>
+      </table>
+      <ul class="small" style="margin-top:20px">
+        <li>한 서버의 인증이 실패해도 세션과 다른 서버는 계속 동작합니다.</li>
+        <li>반대로 말하면 <strong>조용히 빠질 수 있습니다</strong>. 꼭 필요한 서버라면 도구가 보이는지 확인하세요.</li>
+        <li>자동화에서는 환경 변수 <code>OMP_MCP_REQUIRE_READY=1</code>로 준비되지 않은 서버가 있으면 시작 전에 멈추게 할 수 있습니다.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/24-mcp-http-dual-servers-and-pitfalls · omp://mcp-config.md</div>
+  <aside class="notes"><p>예제는 로컬에서 띄운 HTTP 서버가 실제로 Authorization 헤더를 받았는지 확인합니다. 틀린 토큰으로도 한 번 더 실행합니다.</p><p>OMP_MCP_REQUIRE_READY는 공식 문서에서 확인한 내용이며 예제로 실행하지는 않았습니다. 이 설정은 -p 같은 출력 모드에만 적용됩니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="mcp" data-title="OMP-24 서버 허용 범위">
+  <h2><span class="tag mcp">OMP-24</span>어떤 서버를 켤지 세 단계에서 정할 수 있습니다</h2>
+  <div class="flow sm" style="margin:6px 0 24px">
+    <div class="node mcp"><b>저장소를 믿을 수 있나</b><code>mcp.enableProjectConfig</code><br><code>false</code>면 프로젝트 <code>mcp.json</code> 무시</div>
+    <div class="arrow">›</div>
+    <div class="node mcp"><b>회사가 허용했나</b><code>mcp.allowedServers</code><br>적은 이름만 연결</div>
+    <div class="arrow">›</div>
+    <div class="node mcp fill"><b>이번 작업에 필요한가</b><code>--only-mcp</code><br>실행할 때 선택</div>
+  </div>
+  <div class="cols">
+    <table class="compact">
+      <tr><th class="mcp">설정</th><th class="mcp">세 서버 중 남는 것</th></tr>
+      <tr><td><code>--only-mcp tickets</code></td><td><code>tickets</code></td></tr>
+      <tr><td><code>allowedServers: [runbooks]</code></td><td><code>runbooks</code></td></tr>
+      <tr><td><code>enableProjectConfig: false</code></td><td>없음</td></tr>
+    </table>
+    <div>
+      <script type="text/x-code" data-lang="yaml" class="sm" data-title="예제의 CI용 설정">
+      mcp:
+        shared: false
+        startupTimeoutMs: 5000
+        allowedServers:
+          - runbooks
+      </script>
+      <p class="small">낯선 저장소를 열 때는 첫 번째부터 끄세요. stdio 서버 설정은 <strong>실행할 명령</strong>이기 때문입니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/24-mcp-http-dual-servers-and-pitfalls</div>
+  <aside class="notes"><p>shared: false는 여러 세션이 서버 프로세스를 함께 쓰지 않게 합니다. 검증이나 CI처럼 매번 깨끗하게 시작해야 할 때 씁니다.</p><p>startupTimeoutMs의 기본값은 250밀리초입니다. 대화형 세션에서는 느린 서버가 나중에 합류하므로 첫 화면에 도구가 없을 수 있습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="mcp" data-title="OMP-24 자주 겪는 MCP 장애">
+  <h2><span class="tag mcp">OMP-24</span>서버가 고장 나도 세션은 계속되어야 합니다</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="python" class="sm" data-title="broken_mcp.py (발췌)" data-mark="2">
+      # 줄바꿈 없는 로그가 응답 앞에 붙는다
+      sys.stdout.write("[DEBUG] handling request... ")
+      sys.stdout.write(json.dumps({…}) + "\n")
+
+      # 로그는 stderr로 보낸다
+      sys.stderr.write("fatal: missing required …\n")
+      </script>
+      <script type="text/x-code" data-lang="python" class="sm" data-title="tickets_mcp.py: 오류도 답으로 돌려주기">
+      def _err(message: str) -> dict[str, Any]:
+          return {
+              "content": [{"type": "text", "text": message}],
+              "isError": True,
+          }
+      </script>
+    </div>
+    <div>
+      <table class="compact">
+        <tr><th class="mcp">상황</th><th class="mcp">예제 결과</th></tr>
+        <tr><td>응답 앞에 로그가 붙는 서버</td><td>그 서버만 빠짐</td></tr>
+        <tr><td>시작하자마자 종료하는 서버</td><td>그 서버만 빠짐</td></tr>
+        <tr><td>없는 티켓 #9999</td><td>오류 안내를 보고 #1001로 재시도</td></tr>
+        <tr><td>경로 <code>../check.py</code></td><td>거부된 뒤 올바른 경로로 재시도</td></tr>
+      </table>
+      <div class="callout warn small" style="margin:18px 0"><p><strong>stdout에는 프로토콜 메시지만, 로그는 stderr로</strong></p><p>JSON이 아닌 온전한 한 줄은 무시됩니다. 문제는 <strong>줄바꿈 없이</strong> 찍은 글자입니다. 응답 앞에 달라붙어 그 응답을 못 쓰게 만듭니다.</p></div>
+      <p class="small">오류 메시지에는 "사용 가능한 파일: …"처럼 <strong>다음에 할 일</strong>을 적으세요.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/24-mcp-http-dual-servers-and-pitfalls</div>
+  <aside class="notes"><p>호출이 이유 없이 멈추면 서버 코드에서 줄바꿈 없이 stdout에 쓰는 곳을 찾아보세요. 파이썬이라면 print(…, end="")가 그런 경우입니다. 초기화 응답이 깨지면 서버가 아예 로드되지 않고, 호출 응답이 깨지면 제한 시간까지 기다렸다가 실패합니다.</p><p>재시도 순서는 정해진 응답으로 재현한 것입니다. 세션이 끊기지 않고 다음 호출이 성공하는지를 검증했고, 실제 모델이 안내를 잘 따르는지는 모델에 달려 있습니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="mcp" data-title="데모: OMP-05 & OMP-07">
+  <div class="demo-mark">데모</div>
+  <h2>필요한 스킬과 서버만 남는지 확인합니다</h2>
+  <div class="cols c73">
+    <script type="text/x-code" data-lang="bash" class="sm" data-title="Terminal (일부 줄)">
+    $ python3 tools/run_checks.py omp/05 omp/07
+    ### examples/omp/05-skills-and-filtering
+    [PASS] render-system에 .omp/skills의 release-flow, docker-audit 포함
+    [PASS] render-system에 공용 .agents/skills의 shared-guide 포함
+    [PASS] --no-skills 지정 시 모든 스킬 목록이 제외됨
+    [PASS] --skills release-* 적용 시 release-flow는 유지되고 docker-audit는 제외됨
+    == 5 checks, 0 failed, 0 warnings
+    ### examples/omp/07-mcp-and-only-mcp
+    [PASS] 기본 render-system --tool-prompts에 alpha와 beta MCP 도구가 모두 로드됨
+    [PASS] --only-mcp alpha 적용 시 alpha 도구만 포함되고 beta는 제외됨
+    == 3 checks, 0 failed, 0 warnings
+    </script>
+    <ol class="steps small">
+      <li>두 폴더의 스킬이 함께 보이는지 확인</li>
+      <li>글롭으로 거른 결과 확인</li>
+      <li>서버 하나만 남는지 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/omp/05-skills-and-filtering · 07-mcp-and-only-mcp</div>
+  <aside class="notes"><p>두 예제를 합쳐 10초 안쪽입니다. OMP-07 폴더에서 omp render-system --tool-prompts를 직접 실행해 mcp__ 도구 이름을 보여 줘도 좋습니다.</p><p>"서버가 죽으면 어떻게 되나요?"라는 질문이 나오면 python3 tools/run_checks.py omp/24를 실행하세요. 고장 난 서버 옆에서 정상 서버가 계속 동작하는 결과가 나오며 20초쯤 걸립니다.</p></aside>
 </section>

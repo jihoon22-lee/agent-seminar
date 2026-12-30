@@ -1,8 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 
-// 주의: OMP ExtensionAPI 메서드는 바인딩되지 않은 프로토타입 메서드이므로
-// `const { on } = pi`처럼 구조분해하지 말고 반드시 `pi.on(...)` 형태로 호출하세요!
 export default function ompGuardExtension(pi: any) {
   const auditPath = path.join(process.cwd(), "logs", "omp-audit.jsonl");
   const record = (entry: Record<string, unknown>) => {

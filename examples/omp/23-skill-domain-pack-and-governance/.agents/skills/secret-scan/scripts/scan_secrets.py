@@ -1,0 +1,120 @@
+"""결정적 마스킹 시크릿 스캐너 (Python 표준 라이브러리 전용, exit 0=깨끗 / 1=탐지 / 2=오류)."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+IGNORE_MARKER = "secret-scan: ignore"
+SAFE_PLACEHOLDERS = {"changeme", "placeholder", "example", "your_password_here", "redacted", "<secret>"}
+
+# 규칙은 런타임에 조립해 저장소 자체의 벤더 시크릿 오탐을 방지한다.
+VENDOR_PREFIXES = (
+    "gh" + "p_[A-Za-z0-9]{20,}",
+    "AK" + "IA[0-9A-Z]{16}",
+    "sk-" + "[A-Za-z0-9]{20,}",
+    r"FAKE_TOK_[A-Za-z0-9_]{8,}",
+    r"DEMO_KEY_[A-Za-z0-9_]{8,}",
+)
+
+RULES: list[tuple[str, re.Pattern[str]]] = [
+    ("known-token-prefix", re.compile("(" + "|".join(VENDOR_PREFIXES) + ")")),
+    (
+        "hardcoded-credential",
+        re.compile(
+            r"""(?i)\b[A-Za-z0-9_]*(?:password|passwd|api_?key|secret|token)\b\s*[:=]\s*["']([^"'\s]{6,})["']"""
+        ),
+    ),
+    (
+        "url-credentials",
+        re.compile(r"""(?i)\b(?:postgres(?:ql)?|mysql|redis|amqp|mongodb)://[^/\s:@]+:([^/\s@]+)@"""),
+    ),
+    (
+        "private-key-header",
+        re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----)"),
+    ),
+]
+
+
+def mask_value(raw: str) -> str:
+    prefix = raw[:3] if len(raw) >= 3 else raw[:1]
+    return f"{prefix}***({len(raw)} chars)"
+
+
+def iter_files(target: Path) -> list[Path]:
+    if target.is_file():
+        return [target]
+    files: list[Path] = []
+    for p in sorted(target.rglob("*")):
+        if not p.is_file():
+            continue
+        if any(part in {".git", "__pycache__", "node_modules"} for part in p.parts):
+            continue
+        files.append(p)
+    return files
+
+
+def scan_path(target: Path) -> dict:
+    findings: list[dict] = []
+    files = iter_files(target)
+    for fp in files:
+        rel = fp.name if target.is_file() else fp.relative_to(target).as_posix()
+        if fp.name == ".env" or fp.name.startswith(".env."):
+            findings.append({"file": rel, "line": 0, "rule": "env-file", "masked": ".en***(env)"})
+        try:
+            text = fp.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if IGNORE_MARKER in line:
+                continue
+            matched_values: set[str] = set()
+            for rule_name, regex in RULES:
+                for m in regex.finditer(line):
+                    val = m.group(1) if m.lastindex else m.group(0)
+                    if val.lower() in SAFE_PLACEHOLDERS:
+                        continue
+                    if val in matched_values:
+                        continue
+                    matched_values.add(val)
+                    findings.append(
+                        {
+                            "file": rel,
+                            "line": lineno,
+                            "rule": rule_name,
+                            "masked": mask_value(val),
+                        }
+                    )
+    return {
+        "target": str(target),
+        "scanned_files": len(files),
+        "finding_count": len(findings),
+        "findings": findings,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Deterministic masked secret scanner (exit 0/1/2)")
+    ap.add_argument("--json", dest="as_json", action="store_true", help="Emit JSON report")
+    ap.add_argument("target", type=Path)
+    args = ap.parse_args(argv)
+
+    if not args.target.exists():
+        err = {"error": f"Target path does not exist: {args.target}"}
+        print(json.dumps(err, ensure_ascii=False), file=sys.stderr)
+        return 2
+
+    report = scan_path(args.target)
+    if args.as_json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(f"Scanned {report['scanned_files']} file(s), {report['finding_count']} finding(s).")
+        for f in report["findings"]:
+            print(f"  {f['file']}:{f['line']} [{f['rule']}] {f['masked']}")
+    return 1 if report["finding_count"] > 0 else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

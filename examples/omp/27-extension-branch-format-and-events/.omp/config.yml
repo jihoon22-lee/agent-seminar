@@ -1,0 +1,6 @@
+# OMP-27 프로젝트 설정: `omp stream` 출력 시 추가 정규식 마스킹 규칙
+stream:
+  redactPatterns:
+    - "sk-live-[A-Za-z0-9]{8,}"
+    - "ghp_[A-Za-z0-9]{12,}"
+    - "OMP_INTERNAL_TOKEN_[A-Z0-9]{6,}"

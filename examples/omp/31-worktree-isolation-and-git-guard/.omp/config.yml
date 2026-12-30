@@ -1,0 +1,10 @@
+bash:
+  gitGuard: true
+task:
+  isolation:
+    enabled: true
+    merge: patch
+    apply: true
+worktree:
+  onExit: keep
+  clone: true

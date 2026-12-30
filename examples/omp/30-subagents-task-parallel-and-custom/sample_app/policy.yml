@@ -1,0 +1,4 @@
+policy_version: "2026.1"
+encryption_at_rest: required
+plaintext_secrets: forbidden
+audit_retention_days: 365

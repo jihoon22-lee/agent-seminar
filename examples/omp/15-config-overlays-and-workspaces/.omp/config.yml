@@ -1,0 +1,10 @@
+# OMP-15 프로젝트 설정 층 (<cwd>/.omp/config.yml)
+# 전역 config.yml 위에 얹히고, CLI --config 오버레이보다 낮은 우선순위를 가집니다.
+tui:
+  motion: reduced
+  titlePrefix: "[proj] "
+grep:
+  contextAfter: 2
+contextFiles:
+  extra:
+    - AGENTS.local.md

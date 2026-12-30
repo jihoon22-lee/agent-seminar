@@ -1,0 +1,7 @@
+[
+  {"id": "ORD-101", "customer": "alice", "amount": 120, "status": "paid"},
+  {"id": "ORD-102", "customer": "bob", "amount": 80, "status": "pending"},
+  {"id": "ORD-103", "customer": "carol", "amount": 250, "status": "paid"},
+  {"id": "ORD-104", "customer": "dave", "amount": 60, "status": "refunded"},
+  {"id": "ORD-105", "customer": "erin", "amount": 130, "status": "paid"}
+]

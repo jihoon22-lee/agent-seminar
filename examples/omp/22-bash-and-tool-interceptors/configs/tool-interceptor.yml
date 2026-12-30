@@ -1,0 +1,10 @@
+# 선언적 toolInterceptor 규칙 예시 (확장 코드 없이 bash/write 등 임의 도구 패턴 차단)
+toolInterceptor:
+  enabled: true
+  rules:
+    - tools: ["bash"]
+      pattern: 'PROD_DEPLOY_DIRECT'
+      message: "INTERCEPTED_BASH: 프로덕션 직접 배포는 금지됩니다. CI/CD 승인 파이프라인을 사용하세요."
+    - tools: ["write"]
+      pattern: 'PRIVATE_SIGNING_SEED'
+      message: "INTERCEPTED_WRITE: 서명 시드 문자열을 워크스페이스 파일에 기록할 수 없습니다."

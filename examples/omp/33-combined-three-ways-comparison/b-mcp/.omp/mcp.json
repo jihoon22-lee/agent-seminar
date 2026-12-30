@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "release_auditor": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["release_audit_mcp.py"]
+    }
+  }
+}

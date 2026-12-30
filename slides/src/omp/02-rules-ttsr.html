@@ -3,142 +3,485 @@
     <div>
       <div class="num">3</div>
       <h2>Rules · TTSR</h2>
-      <p class="lead">금지 패턴이 나오는 그 순간 스트림을 되감아 교정하는 Time-Traveling Stream Rules</p>
+      <p class="lead">Time-Traveling Stream Rules: 금지한 내용이 나올 때만 끼어들어 규칙을 알려 주는 장치</p>
     </div>
     <x-diagram focus="ttsr"></x-diagram>
   </div>
-  <aside class="notes"><p>12분. OMP를 쓰는 가장 강력한 이유 중 하나인 TTSR을 깊이 있게 봅니다.</p></aside>
+  <aside class="notes"><p>12분입니다. 이름부터 낯선 기능이라 처음 듣는 분이 많습니다. 다음 장의 흐름 그림을 천천히 설명하세요.</p></aside>
 </section>
 
 <section class="slide" data-chapter="ttsr" data-title="왜 TTSR인가">
-  <h2>정적 규칙은 잊혀집니다 — TTSR은 <em>그 순간</em> 되감습니다</h2>
-  <div class="flow" style="margin:12px 0 30px">
-    <div class="node"><b>1. 스트림 생성</b>모델이 텍스트·사고·도구 인자를 실시간 출력</div>
+  <h2>규칙을 미리 다 읽히지 않고 <em>어기는 순간</em> 알려 줍니다</h2>
+  <div class="flow" style="margin:12px 0 28px">
+    <div class="node"><b>1. 생성</b>모델이 답변이나 도구 인자를 쓰는 중</div>
     <div class="arrow">›</div>
-    <div class="node ttsr fill"><b>2. TTSR 감지</b><code>condition</code>(regex) 또는 <code>astCondition</code> 일치!</div>
+    <div class="node ttsr fill"><b>2. 감지</b>정규식 <code>condition</code>에 걸리면 출력을 끊음</div>
     <div class="arrow">›</div>
-    <div class="node ttsr"><b>3. 되감기 + 주입</b>스트림 중단 후 해당 규칙 본문을 바로 주입</div>
+    <div class="node ttsr"><b>3. 주입</b>쓰던 출력을 버리고 규칙 본문을 넣음</div>
     <div class="arrow">›</div>
-    <div class="node"><b>4. 교정 재생성</b>규칙을 지키는 코드/명령으로 다시 생성</div>
+    <div class="node"><b>4. 다시 생성</b>규칙을 본 상태로 같은 턴을 이어 감</div>
   </div>
-  <div class="callout small">
-    <p><strong>OMP 기본 내장 TTSR 26종 탑재!</strong> Go 1.24 <code>runtime.AddCleanup</code>·<code>b.Loop()</code>(AST 조건!) 같은 최신 언어 관용구 룰이 기본으로 들어 있습니다. 평소엔 컨텍스트 0토큰, 위반할 때만 주입됩니다.</p>
-  </div>
-  <div class="ref">docs/omp/guide/02-rules-and-ttsr.md</div>
-  <aside class="notes"><p>평소에 AGENTS.md에 50개 규칙을 잔뜩 넣지 않아도 되므로 컨텍스트가 깨끗하게 유지되면서도 준수율이 극적으로 올라갑니다.</p></aside>
-</section>
-
-<section class="slide" data-chapter="ttsr" data-title="OMP-03 TTSR 작성과 단위 테스트">
-  <h2><span class="tag ttsr">OMP-03</span><code>.omp/rules/*.md</code> 프론트매터와 <code>omp ttsr test</code></h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="md" class="sm" data-title=".omp/rules/no-any-ts.md" data-mark="3-7">
-    ---
-    description: Disallow explicit any in TS edits
-    condition:
-      - ':\s*any\b'
-    scope:
-      - 'tool:edit(*.ts)'
-      - 'tool:write(*.ts)'
-    ---
-    TypeScript 코드에 `: any`를 직접 쓰지 마세요.
-    구체적 타입이나 `unknown` + 타입 가드를 사용하세요.
-    </script>
-    <div>
-      <table class="compact">
-        <tr><th class="ttsr">필드</th><th class="ttsr">역할</th></tr>
-        <tr><td><code>condition</code> / <code>astCondition</code></td><td>정규식 또는 Tree-sitter AST 패턴</td></tr>
-        <tr><td><code>scope</code></td><td><code>text</code>, <code>thinking</code>, <code>tool:bash</code>, <code>tool:edit(*.ts)</code></td></tr>
-        <tr><td><code>globs</code></td><td>세션 파일 경로 게이트</td></tr>
-        <tr><td><code>agents</code></td><td>특정 서브에이전트(<code>scout</code>, <code>main</code>)로 한정</td></tr>
-      </table>
-      <p class="tiny muted" style="margin-top:12px">주의: 정규식은 스트림 메인 스레드에서 동기 실행되므로 지수 백트래킹 패턴을 피하세요.</p>
+    <ul class="small">
+      <li><code>AGENTS.md</code>에 규칙 50개를 넣으면 모든 요청에 50개가 실립니다. TTSR 규칙은 걸린 것만 실립니다.</li>
+      <li>규칙을 한 번 더 상기시키는 것이지 모델의 준수를 보장하지는 않습니다.</li>
+    </ul>
+    <div class="callout small">
+      <p><strong>내장 규칙 26개는 다르게 동작합니다</strong></p>
+      <p>팀이 만든 규칙은 기본으로 출력을 끊습니다. 내장 규칙은 끊지 않고, 도구가 실행된 뒤 알림만 덧붙입니다.</p>
     </div>
   </div>
-  <div class="ref">examples/omp/03-ttsr-regex-guard</div>
-  <aside class="notes"><p>OMP-03에서는 --force는 막고 --force-with-lease는 통과하는 정규식, *.ts만 잡고 *.py는 통과하는 스코프를 자동 테스트합니다.</p></aside>
+  <div class="ref">omp://ttsr-injection-lifecycle.md · examples/omp/21-ttsr-sources-globs-and-live-stream</div>
+  <aside class="notes"><p>"되감는다"는 말은 2번과 3번을 가리킵니다. 위반한 출력이 대화에 남지 않으므로 모델은 자기가 틀린 답을 보며 이어 쓰지 않습니다.</p><p>자주 나오는 질문: "보안 장치로 써도 되나요?" 보조 수단입니다. 반드시 막아야 하는 명령은 승인 정책이나 확장의 tool_call 차단으로 막습니다.</p></aside>
 </section>
 
-<section class="slide" data-chapter="ttsr" data-title="OMP-04 에이전트 스코프 & ttsr scan">
-  <h2><span class="tag ttsr">OMP-04</span>에이전트별 룰(<code>agents:</code>)과 코드베이스 스캔(<code>ttsr scan</code>)</h2>
+<section class="slide" data-chapter="ttsr" data-title="OMP-03 규칙 파일과 단위 테스트">
+  <h2><span class="tag ttsr">OMP-03</span>규칙 하나는 마크다운 파일 하나입니다</h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="md" class="sm" data-title=".omp/rules/scout-readonly.md" data-mark="5-6">
-    ---
-    description: Prevent scout from running deploy
-    condition:
-      - 'kubectl apply|terraform apply'
-    agents:
-      - scout
-    scope: tool:bash
-    ---
-    scout 탐색 에이전트는 인프라 변경 명령을 실행할 수 없습니다.
-    </script>
     <div>
-      <script type="text/x-code" data-lang="bash" class="term sm" data-title="단위 테스트 & 정적 스캔">
-      # 에이전트별 룰 테스트
-      $ omp ttsr test --agent scout --source tool \
-          --tool bash "kubectl apply -f prod.yaml"
-      # → triggered: [scout-readonly]
-      # (--agent main 에서는 미트리거!)
-
-      # 기존 소스 폴더 전체를 TTSR 룰로 CI 스캔
-      $ omp ttsr scan -r .omp/rules/no-hardcoded-secret.md src/
+      <script type="text/x-code" data-lang="md" class="sm" data-title=".omp/rules/no-any-ts.md" data-mark="3-7">
+      ---
+      description: Disallow explicit any type in TypeScript edits
+      condition:
+        - ':\s*any\b'
+      scope:
+        - 'tool:edit(*.ts)'
+        - 'tool:write(*.ts)'
+      ---
+      TypeScript 코드에 `: any`를 직접 쓰지 마세요. …
       </script>
-      <p class="small muted">에이전트용으로 만든 TTSR 룰을 그대로 <strong>CI 정적 분석기</strong>로 재활용할 수 있습니다.</p>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="모델 없이 시험">
+      $ omp ttsr test --source tool --tool edit \
+          --path src/app.ts 'const x: any = 1'
+      </script>
+    </div>
+    <table class="compact">
+      <tr><th class="ttsr">필드</th><th class="ttsr">정하는 것</th></tr>
+      <tr><td><code>condition</code></td><td>정규식. 출력 도중에 검사</td></tr>
+      <tr><td><code>astCondition</code></td><td>구문 트리 패턴. 도구 실행 직전에 검사</td></tr>
+      <tr><td><code>scope</code></td><td>감시할 곳: <code>text</code>, <code>thinking</code>, <code>tool:bash</code>, <code>tool:edit(*.ts)</code></td></tr>
+      <tr><td><code>globs</code></td><td>대상 파일 경로 제한</td></tr>
+      <tr><td><code>agents</code></td><td>적용할 에이전트 이름</td></tr>
+      <tr><td><code>interruptMode</code></td><td>끊을지, 알림만 줄지</td></tr>
+      <tr><td><code>repeatMode</code></td><td>다시 어겼을 때 또 반응할지</td></tr>
+    </table>
+  </div>
+  <div class="ref">examples/omp/03-ttsr-regex-guard</div>
+  <aside class="notes"><p>파일 이름이 규칙 이름입니다. 본문은 모델이 읽을 문장이므로 "하지 마세요"로 끝내지 말고 대신 할 일을 적으라고 강조하세요.</p><p>scope를 생략하면 답변과 모든 도구 인자를 감시하고, 추론(thinking)은 감시하지 않습니다.</p><p>자주 나오는 질문: "정규식이 느려서 멈추지 않나요?" 19.8.11은 선형 시간 정규식 엔진을 쓰므로 패턴 때문에 폭발적으로 느려지지 않습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="ttsr" data-title="OMP-20 정규식과 AST의 시점 차이">
+  <h2><span class="tag ttsr">OMP-20</span>정규식은 빨리 끊고, AST는 정확하게 봅니다</h2>
+  <table class="compact">
+    <tr><th></th><th class="ttsr">정규식 <code>condition</code></th><th class="ttsr">AST <code>astCondition</code></th></tr>
+    <tr><td><strong>검사 시점</strong></td><td>출력이 흘러나오는 도중</td><td>도구 인자가 완성된 뒤, <strong>실행 직전</strong></td></tr>
+    <tr><td><strong>볼 수 있는 곳</strong></td><td>답변, 추론, 모든 도구 인자</td><td><code>edit</code>·<code>write</code>처럼 코드를 쓰는 도구</td></tr>
+    <tr><td><strong>주석·문자열</strong></td><td class="no">글자가 같으면 걸림</td><td class="yes">코드가 아니므로 걸리지 않음</td></tr>
+    <tr><td><strong>필요한 정보</strong></td><td>없음</td><td>파일 경로(확장자로 언어를 판단)</td></tr>
+    <tr><td><strong>어울리는 곳</strong></td><td>명령어, 금지 단어, 자리표시자</td><td><code>eval()</code>, <code>panic()</code>, <code>any</code> 같은 코드 패턴</td></tr>
+  </table>
+  <div class="cols" style="margin-top:22px">
+    <div class="callout small"><p>둘 다 위반한 도구가 <strong>실행되기 전에</strong> 멈춥니다. 예제에서 <code>eval()</code>이 든 <code>write</code>는 파일을 만들지 못했습니다.</p></div>
+    <div class="callout warn small"><p>AST는 이번 호출이 쓰는 내용만 봅니다. 파일에 이미 있던 위반은 <code>omp ttsr scan</code>으로 찾으세요.</p></div>
+  </div>
+  <div class="ref">examples/omp/20-ttsr-multilang-ast-catalog · omp://ttsr-injection-lifecycle.md</div>
+  <aside class="notes"><p>이 장에서 하나만 기억한다면 첫 행입니다. AST 조건은 코드가 다 만들어져야 구문을 분석할 수 있으므로 출력 도중에는 끊지 못합니다.</p><p>자주 나오는 질문: "둘을 한 규칙에 같이 쓸 수 있나요?" 쓸 수 있습니다. 다만 정규식 쪽의 오탐도 함께 생기므로 대개는 하나만 고릅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="ttsr" data-title="OMP-04 에이전트별 규칙과 scan">
+  <h2><span class="tag ttsr">OMP-04</span>같은 규칙 파일로 에이전트도, 기존 코드도 검사합니다</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="md" class="sm" data-title=".omp/rules/scout-readonly.md" data-mark="5-7">
+      ---
+      description: Prevent scout subagent from running …
+      condition:
+        - 'kubectl apply|terraform apply'
+      agents:
+        - scout
+      scope: tool:bash
+      ---
+      `scout` 탐색 전용 서브에이전트는 인프라 변경
+      명령을 실행할 수 없습니다. …
+      </script>
+      <p class="small"><code>--agent scout</code>로 시험하면 걸리고, <code>--agent main</code>이면 걸리지 않습니다.</p>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="기존 코드 전체 검사">
+      $ omp ttsr scan \
+          -r .omp/rules/no-hardcoded-secret.md sample-src/
+      </script>
+      <div class="callout warn small" style="margin-bottom:22px">
+        <p><strong>CI에 넣을 때 주의하세요</strong></p>
+        <p><code>omp ttsr scan</code>은 위반을 찾아도 종료 코드가 <strong>0</strong>입니다. <code>--json</code> 결과의 <code>summary.totalMatches</code>를 읽어 직접 실패시켜야 합니다.</p>
+      </div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="위반이 있으면 실패시키기">
+      $ omp ttsr scan --json src/ \
+          | jq -e '.summary.totalMatches == 0'
+      </script>
     </div>
   </div>
   <div class="ref">examples/omp/04-ttsr-agent-and-scan</div>
-  <aside class="notes"><p>규칙 파일 하나로 실시간 스트림 교정 + 서브에이전트 경계 + CI 코드 스캔 세 가지를 동시에 해결합니다.</p></aside>
+  <aside class="notes"><p>규칙 파일 하나를 세 곳에 씁니다. 작업 중인 에이전트, 특정 서브에이전트의 경계, 그리고 이미 저장소에 있는 코드입니다.</p><p>종료 코드 0은 19.8.11에서 위반이 있는 폴더로 직접 확인한 결과입니다. 이 점을 모르면 CI가 항상 초록색이 됩니다.</p></aside>
 </section>
 
 <section class="slide demo" data-chapter="ttsr" data-title="데모: OMP-03 & OMP-04">
   <div class="demo-mark">데모</div>
-  <h2>TTSR <code>list</code> · <code>test</code> · <code>scan</code> 모델 없는 자동 검증</h2>
-  <div class="cols c64">
-    <script type="text/x-code" data-lang="bash" data-title="Terminal">
-    $ python3 tools/run_checks.py 03-ttsr-regex-guard 04-ttsr-agent-and-scan
+  <h2>규칙을 만들자마자 모델 없이 시험합니다</h2>
+  <div class="cols c73">
+    <script type="text/x-code" data-lang="bash" class="sm" data-title="Terminal (일부 줄)">
+    $ python3 tools/run_checks.py omp/03 omp/04
     ### examples/omp/03-ttsr-regex-guard
     [PASS] bash 'git push --force' -> no-force-push 트리거
     [PASS] bash '--force-with-lease' -> no-force-push 미트리거 (안전 허용)
     [PASS] edit src/app.ts ': any' -> no-any-ts 트리거
-    [PASS] edit src/app.py -> *.ts 스코프 외이므로 미트리거
+    [PASS] edit src/app.py -> *.ts 스코프 외이므로 no-any-ts 미트리거
+    == 6 checks, 0 failed, 0 warnings
     ### examples/omp/04-ttsr-agent-and-scan
-    [PASS] --agent scout -> scout-readonly 트리거됨 / --agent main 미트리거
-    [PASS] omp ttsr scan이 sample-src/bad.ts 위반을 탐지함 (good.ts 미보고)
+    [PASS] --agent scout -> scout-readonly 트리거됨
+    [PASS] --agent main -> agents:[scout] 스코프 밖이므로 미트리거
+    [PASS] omp ttsr scan이 sample-src/bad.ts 위반을 탐지함
+    [PASS] sample-src/good.ts는 위반으로 보고되지 않음
+    == 4 checks, 0 failed, 0 warnings
     </script>
     <ol class="steps small">
-      <li><code>git push --force</code> vs <code>--force-with-lease</code> 정밀 구분</li>
-      <li><code>*.ts</code> / <code>--agent scout</code> 스코프 격리 확인</li>
-      <li><code>omp ttsr scan</code>으로 기존 코드 위반 파일 탐지</li>
+      <li><code>--force</code>는 걸리고 <code>--force-with-lease</code>는 통과</li>
+      <li>같은 내용도 <code>.py</code> 파일이면 통과</li>
+      <li><code>bad.ts</code>만 보고되는지 확인</li>
     </ol>
   </div>
   <div class="ref">examples/omp/03-ttsr-regex-guard · 04-ttsr-agent-and-scan</div>
-  <aside class="notes"><p>규칙을 작성하자마자 모델 토큰을 1원도 쓰지 않고 CI에서 단위 테스트할 수 있다는 점이 압도적입니다.</p></aside>
+  <aside class="notes"><p>두 예제를 합쳐 5초 정도 걸립니다. "걸려야 하는 것"과 "걸리면 안 되는 것"을 짝으로 시험하는 습관을 강조하세요.</p><p>참가자 실습으로도 좋습니다. 팀에서 자주 지적하는 리뷰 한 가지를 규칙으로 만들고 omp ttsr test로 두 경우를 시험해 보게 하세요.</p></aside>
 </section>
 
-<section class="slide" data-optional data-chapter="ttsr" data-title="OMP-11 Tree-sitter astCondition TTSR">
-  <h2><span class="tag ttsr">OMP-11</span>Tree-sitter <code>astCondition</code>: 주석·문자열 오탐 없는 AST 룰</h2>
+<section class="slide" data-optional data-chapter="ttsr" data-title="규칙 파일의 네 갈래">
+  <h2><code>.omp/rules/</code> 파일은 필드에 따라 다르게 쓰입니다</h2>
+  <table class="compact">
+    <tr><th class="ttsr">적은 필드</th><th class="ttsr">모델에게 보이는 방식</th><th class="ttsr">어울리는 규칙</th></tr>
+    <tr><td><code>condition</code> / <code>astCondition</code></td><td>평소에는 보이지 않다가 걸리면 본문을 주입</td><td>패턴으로 찾을 수 있는 금지 사항</td></tr>
+    <tr><td><code>question</code></td><td>출력이 끝난 뒤 판정 모델이 예/아니요로 답하고, "예"면 경고</td><td>"테스트했다고 말했는데 실행 기록이 없는가?"</td></tr>
+    <tr><td><code>alwaysApply: true</code></td><td>본문 전체가 항상 시스템 프롬프트에 포함</td><td>짧고 반드시 지킬 원칙</td></tr>
+    <tr><td><code>description</code>만</td><td>이름과 설명만 보이고, 필요하면 <code>rule://이름</code>으로 읽음</td><td>긴 코딩 가이드, 영역별 규칙</td></tr>
+  </table>
+  <div class="cols" style="margin-top:22px">
+    <ul class="small">
+      <li>조건이 있으면 다른 필드보다 먼저 TTSR로 분류됩니다.</li>
+      <li>이름이 같으면 우선순위가 높은 파일 하나만 남습니다.</li>
+    </ul>
+    <div class="callout small"><p><code>.omp/RULES.md</code>는 <code>alwaysApply</code> 규칙으로 취급되며, <code>AGENTS.md</code>와 달리 서브에이전트에도 전달됩니다.</p></div>
+  </div>
+  <div class="ref">omp://rulebook-matching-pipeline.md · omp://context-files.md (공식 문서 기준)</div>
+  <aside class="notes"><p>"이 규칙은 어디에 적어야 하나요?"라는 질문이 나오면 이 표를 여세요. 패턴으로 잡을 수 있으면 첫 줄, 짧은 원칙이면 셋째 줄, 긴 문서면 넷째 줄입니다.</p><p>question 규칙은 판정 모델을 한 번 더 부릅니다. 비용이 들고 예제로 검증하지 않았으므로 소개만 하세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="ttsr" data-title="OMP-11 AST 조건">
+  <h2><span class="tag ttsr">OMP-11</span><code>astCondition</code>은 주석과 문자열을 건너뜁니다</h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="md" class="sm" data-title=".omp/rules/no-console-ast.md" data-mark="3-7">
+    <script type="text/x-code" data-lang="md" class="sm" data-title=".omp/rules/no-console-ast.md" data-mark="3-4">
     ---
-    description: Disallow console.log via AST
+    description: Disallow console.log calls in TypeScript …
     astCondition:
       - 'console.log($$$ARGS)'
     scope:
       - 'tool:edit(*.ts)'
       - 'tool:write(*.ts)'
     ---
-    `console.log(...)` 대신 구조화된 `logger.info(...)`를 쓰세요.
+    TypeScript 소스 코드에 `console.log(...)`를 남기지 마세요.
+    구조화된 팀 로거(`logger.info(...)`)를 사용하세요.
     </script>
     <div>
       <table class="compact">
-        <tr><th class="ttsr">테스트 스니펫 (<code>src/app.ts</code>)</th><th class="ttsr">결과</th></tr>
-        <tr><td><code>console.log('debug', userId);</code></td><td class="no">트리거 (차단·교정)</td></tr>
-        <tr><td><code>// console.log('commented out')</code></td><td class="yes">미트리거 (주석 무시!)</td></tr>
-        <tr><td><code>const msg = "avoid console.log(x)";</code></td><td class="yes">미트리거 (문자열 무시!)</td></tr>
+        <tr><th class="ttsr">시험한 코드</th><th class="ttsr">결과</th></tr>
+        <tr><td>실제 호출 <code>console.log(...)</code></td><td class="no">걸림</td></tr>
+        <tr><td>주석 <code>// console.log(...)</code></td><td class="yes">통과</td></tr>
+        <tr><td>문자열 안의 <code>console.log</code></td><td class="yes">통과</td></tr>
       </table>
-      <p class="tiny muted" style="margin-top:14px"><code>omp ttsr test</code>에서 AST를 검증하려면 확장자 추론을 위해 반드시 <code>--source tool --path src/app.ts</code>를 함께 넘기세요.</p>
+      <ul class="small" style="margin-top:20px">
+        <li><code>$$$ARGS</code>는 인자가 몇 개든 모두 받는다는 뜻입니다. <code>$ARG</code>는 정확히 하나입니다.</li>
+        <li>시험할 때 <code>--source tool --path src/app.ts</code>를 빼면 언어를 알 수 없어 <strong>아무것도 걸리지 않습니다</strong>.</li>
+      </ul>
     </div>
   </div>
   <div class="ref">examples/omp/11-ttsr-ast-condition</div>
-  <aside class="notes"><p>정규식 가드레일의 고질병인 주석·문서 문자열 오탐을 Tree-sitter AST 매칭으로 깔끔하게 없애는 OMP만의 독보적 기능입니다.</p></aside>
+  <aside class="notes"><p>가장 흔한 실수가 --path를 빼먹는 것입니다. "No rules triggered"가 나왔다고 규칙이 틀린 것이 아닐 수 있습니다.</p><p>패턴은 정규식이 아니라 코드 조각처럼 씁니다. 실제 코드에서 바뀌는 부분만 $이름으로 바꾸면 됩니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="ttsr" data-title="OMP-20 세 언어 규칙 모음">
+  <h2><span class="tag ttsr">OMP-20</span>세 언어의 팀 규칙 다섯 개를 그대로 가져다 쓰세요</h2>
+  <div class="cols c64">
+    <table class="compact">
+      <tr><th class="ttsr">규칙</th><th class="ttsr"><code>astCondition</code></th><th class="ttsr">걸리지 않는 것</th></tr>
+      <tr><td><code>no-ts-any</code></td><td><code>const $X: any = $Y</code> 등 12개</td><td><code>unknown</code>, 주석</td></tr>
+      <tr><td><code>no-console-log</code></td><td><code>console.log($$$ARGS)</code></td><td>문자열 속 예시</td></tr>
+      <tr><td><code>no-py-bare-except</code></td><td><code>except:</code> + <code>$$$BODY</code></td><td><code>except ValueError:</code></td></tr>
+      <tr><td><code>no-py-eval</code></td><td><code>eval($$$ARGS)</code></td><td><code>model.eval()</code></td></tr>
+      <tr><td><code>no-go-panic</code></td><td><code>panic($$$ARGS)</code></td><td>주석, 문자열</td></tr>
+    </table>
+    <script type="text/x-code" data-lang="md" class="sm" data-title=".omp/rules/no-py-bare-except.md" data-mark="3-6">
+    ---
+    description: Disallow bare except …
+    astCondition:
+      - |
+        except:
+          $$$BODY
+    scope:
+      - 'tool:edit(*.py)'
+      - 'tool:write(*.py)'
+    ---
+    bare `except:`를 사용하지 마세요. …
+    </script>
+  </div>
+  <ul class="small" style="margin-top:14px">
+    <li>파이썬처럼 들여쓰기가 문법인 언어는 YAML의 <code>|</code>로 여러 줄 패턴을 씁니다.</li>
+    <li>AST 패턴은 모양이 조금만 달라도 다른 코드입니다. <code>any</code> 규칙이 12개 패턴인 이유입니다.</li>
+  </ul>
+  <div class="ref">examples/omp/20-ttsr-multilang-ast-catalog</div>
+  <aside class="notes"><p>model.eval()이 걸리지 않는 것이 좋은 설명거리입니다. PyTorch 코드에서 정규식 eval\( 로 막으면 바로 오탐이 납니다.</p><p>반대로 AST에도 빈틈이 있습니다. 매개변수가 여러 개인 함수의 any처럼 패턴에 적지 않은 모양은 놓칠 수 있으니, 팀 코드로 시험하며 늘리라고 안내하세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="ttsr" data-title="OMP-20 오탐 비교와 내장 규칙">
+  <h2><span class="tag ttsr">OMP-20</span>깨끗한 파일이 걸렸다면 어느 규칙인지부터 봅니다</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="ts" class="sm" data-title="sample-src/ts/clean.ts (발췌) — 위반이 없는 파일">
+      // Avoid: console.log("debug", payload);
+
+      export const POLICY_GUIDE =
+        'Never leave console.log(user) or const x: any = 1 …';
+      </script>
+      <table class="compact">
+        <tr><th class="ttsr"><code>sample-src/ts</code> 스캔</th><th class="ttsr">걸린 파일</th></tr>
+        <tr><td>정규식 <code>console\.log\s*\(</code></td><td class="no">2개 (<code>clean.ts</code> 포함)</td></tr>
+        <tr><td>AST <code>console.log($$$ARGS)</code></td><td class="yes">1개 (<code>violating.ts</code>)</td></tr>
+      </table>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="text" class="term sm" data-title="$ omp ttsr scan --verbose sample-src/ (발췌)">
+      files=6 scanned=6 rules=31
+      Found violations/matches: (7 matches across 4 files)
+
+      sample-src/ts/clean.ts
+        ✓ ts-no-any  condition: … [builtin-defaults]
+      </script>
+      <ul class="small">
+        <li>팀 규칙 5개만 켜면 위반 파일 3개가 정확히 나옵니다.</li>
+        <li>내장 규칙 26개를 함께 켜면 문자열 속 <code>any</code>까지 걸려 4개가 됩니다.</li>
+        <li>CI에서는 <code>ttsr.builtinRules: false</code>로 끄고, <code>--json</code> 결과를 읽어 작업을 직접 실패시키세요. 명령의 종료 코드는 위반이 있어도 0입니다.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/20-ttsr-multilang-ast-catalog/compare-regex · sample-src</div>
+  <aside class="notes"><p>--verbose를 붙이면 규칙 이름과 출처가 나옵니다. [native]는 팀 규칙, [builtin-defaults]는 내장 규칙입니다.</p><p>내장 규칙이 나쁘다는 뜻이 아닙니다. 작성 중에는 가벼운 알림으로 충분하지만, 통과와 실패를 가르는 CI에는 오탐이 없는 규칙만 남겨야 합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="ttsr" data-title="내장 규칙 26개">
+  <h2>내장 규칙 26개는 최신 문법을 귀띔해 줍니다</h2>
+  <div class="cols three">
+    <div>
+      <h3>Go 8개</h3>
+      <ul class="small">
+        <li><code>go-bench-loop</code> <span class="muted">AST</span><br><code>b.Loop()</code> 사용</li>
+        <li><code>go-range-int</code> <span class="muted">AST</span><br><code>for i := range n</code></li>
+        <li><code>go-add-cleanup</code><br><code>runtime.AddCleanup</code></li>
+        <li><code>go-ioutil</code>, <code>go-rand-v2</code> 등</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Rust 5개</h3>
+      <ul class="small">
+        <li><code>rs-box-leak</code><br><code>Box::leak</code> 금지</li>
+        <li><code>rs-lazylock</code><br><code>LazyLock</code> 권장</li>
+        <li><code>rs-result-type</code>, <code>rs-future-prelude</code> 등</li>
+      </ul>
+    </div>
+    <div>
+      <h3>TypeScript 13개</h3>
+      <ul class="small">
+        <li><code>ts-no-any</code><br><code>any</code> 대신 <code>unknown</code></li>
+        <li><code>ts-no-test-timers</code><br>테스트에서 실제 타이머 금지</li>
+        <li><code>ts-no-inline-cast-access</code> <span class="muted">AST</span></li>
+        <li><code>ts-import-type</code> 등</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout small" style="margin-top:12px"><p>AST 규칙 5개, 정규식 규칙 21개이며 모두 <code>interruptMode: never</code>입니다. 실행을 막지 않고 결과 뒤에 알림을 붙입니다. 팀 취향과 다르면 <code>ttsr.disabledRules</code>에 이름을 적어 끄세요.</p></div>
+  <div class="ref">omp ttsr list --json (omp/19.8.11 출력)</div>
+  <aside class="notes"><p>학습 시점보다 새로운 문법을 모델에게 알려 주는 용도라고 소개하세요. Go 1.24의 b.Loop()가 좋은 예입니다.</p><p>ts-no-tiny-functions처럼 취향이 갈리는 규칙도 있습니다. omp ttsr list로 전체를 한 번 읽고 팀 기준과 맞지 않는 것을 끄는 편이 좋습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="ttsr" data-title="OMP-21 감시할 출력 세 가지">
+  <h2><span class="tag ttsr">OMP-21</span>답변, 추론, 도구 인자를 따로 감시합니다</h2>
+  <div class="cols three">
+    <div>
+      <h3><code>text</code></h3>
+      <script type="text/x-code" data-lang="yaml" class="sm" data-title="no-text-placeholder">
+      condition:
+        - 'TODO_PLACEHOLDER|TBD_LATER'
+      scope:
+        - text
+      </script>
+      <p class="small">사용자에게 보이는 답변에 미완성 표시가 남지 않게 합니다.</p>
+    </div>
+    <div>
+      <h3><code>thinking</code></h3>
+      <script type="text/x-code" data-lang="yaml" class="sm" data-title="no-thinking-skip-tests">
+      condition:
+        - 'SKIP_TESTS_SHORTCUT'
+      scope:
+        - thinking
+      </script>
+      <p class="small">테스트를 건너뛰려는 계획을 추론 단계에서 바로잡습니다.</p>
+    </div>
+    <div>
+      <h3><code>tool:&lt;이름&gt;</code></h3>
+      <script type="text/x-code" data-lang="yaml" class="sm" data-title="no-bash-rm-rf">
+      condition:
+        - 'rm\s+-rf'
+      scope:
+        - tool:bash
+      </script>
+      <p class="small">명령이 실행되기 전에 인자를 보고 멈춥니다.</p>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:10px">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="출력 종류를 바꿔 시험">
+    $ omp ttsr test --source text     "TODO_PLACEHOLDER"
+    $ omp ttsr test --source thinking "SKIP_TESTS_SHORTCUT"
+    </script>
+    <div class="callout small"><p><code>scope</code>를 적지 않으면 답변과 모든 도구 인자를 봅니다. 추론은 <code>thinking</code>이라고 적어야만 봅니다.</p></div>
+  </div>
+  <div class="ref">examples/omp/21-ttsr-sources-globs-and-live-stream</div>
+  <aside class="notes"><p>두 단어를 한 문장에 넣고 --source만 바꾸면 각각 다른 규칙 하나만 걸립니다. 시연하기 좋은 명령입니다.</p><p>자주 나오는 질문: "추론을 보여 주지 않는 모델도 되나요?" 제공자가 추론 내용을 보내 주지 않으면 검사할 글자도 없습니다. 추론 규칙은 보조 수단으로만 쓰세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="ttsr" data-title="OMP-21 조건을 겹쳐 좁히기">
+  <h2><span class="tag ttsr">OMP-21</span>도구, 경로, 에이전트가 모두 맞을 때만 걸리게 합니다</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="md" class="sm" data-title=".omp/rules/migration-write-reviewers.md" data-mark="3-11">
+    ---
+    description: Guard destructive SQL DDL in write calls …
+    condition:
+      - 'DROP\s+TABLE|TRUNCATE\s+TABLE'
+    scope:
+      - tool:write
+    globs:
+      - 'db/migrations/**/*.sql'
+    agents:
+      - reviewer
+      - scout
+    ---
+    무중단 스키마 변경(expand-and-contract) 전략을 제안하세요.
+    </script>
+    <div>
+      <table class="compact" style="margin-bottom:22px">
+        <tr><th class="ttsr">도구</th><th class="ttsr">경로</th><th class="ttsr">에이전트</th><th class="ttsr">결과</th></tr>
+        <tr><td><code>write</code></td><td><code>db/migrations/002.sql</code></td><td>reviewer</td><td class="no">걸림</td></tr>
+        <tr><td><code>edit</code></td><td>같음</td><td>reviewer</td><td class="yes">통과</td></tr>
+        <tr><td><code>write</code></td><td>다른 폴더</td><td>reviewer</td><td class="yes">통과</td></tr>
+        <tr><td><code>write</code></td><td>같음</td><td>main</td><td class="yes">통과</td></tr>
+      </table>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="첫 줄을 시험하는 명령">
+      $ omp ttsr test --source tool --tool write \
+          --path db/migrations/002.sql \
+          --agent reviewer "DROP TABLE users;"
+      </script>
+      <p class="small">좁힐수록 오탐이 줄지만 빈틈도 생깁니다. 이 규칙은 <code>edit</code>로 넣은 <code>DROP TABLE</code>을 놓칩니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/21-ttsr-sources-globs-and-live-stream</div>
+  <aside class="notes"><p>네 줄짜리 표가 곧 테스트 목록입니다. 걸려야 하는 경우 하나에 걸리면 안 되는 경우 셋을 붙여 두면 규칙을 고칠 때 안심할 수 있습니다.</p><p>마지막 문장은 일부러 넣은 함정입니다. 실제 팀에서는 scope에 tool:edit도 추가할지 청중에게 물어보세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="ttsr" data-title="OMP-21 끊는 방식과 남기는 방식">
+  <h2><span class="tag ttsr">OMP-21</span>언제 끊을지와 무엇을 남길지는 따로 정합니다</h2>
+  <div class="cols">
+    <div>
+      <h3><code>interruptMode</code>: 언제 끊나</h3>
+      <table class="compact">
+        <tr><th class="ttsr">값</th><th class="ttsr"><code>rm -rf</code>가 든 <code>bash</code> 호출</th></tr>
+        <tr><td><code>always</code> (기본)</td><td class="yes">실행 전에 중단</td></tr>
+        <tr><td><code>tool-only</code></td><td class="yes">실행 전에 중단</td></tr>
+        <tr><td><code>prose-only</code></td><td class="no">실행된 뒤 알림</td></tr>
+        <tr><td><code>never</code></td><td class="no">실행된 뒤 알림</td></tr>
+      </table>
+      <p class="small" style="margin-top:16px"><code>prose-only</code>는 답변과 추론만 끊습니다. 위험한 명령을 막는 규칙에는 맞지 않습니다.</p>
+    </div>
+    <div>
+      <h3><code>contextMode</code>: 무엇을 남기나</h3>
+      <table class="compact" style="margin-bottom:22px">
+        <tr><th class="ttsr">값</th><th class="ttsr">다음 요청에 담기는 것</th></tr>
+        <tr><td><code>discard</code> (기본)</td><td>규칙 안내만. 위반한 출력은 삭제</td></tr>
+        <tr><td><code>keep</code></td><td>위반한 출력과 규칙 안내</td></tr>
+      </table>
+      <script type="text/x-code" data-lang="text" class="term sm" data-title="모델이 받은 안내의 첫 줄">
+      <system-interrupt reason="rule_violation"
+        rule="no-text-placeholder" …>
+      </script>
+      <p class="small muted">전역 <code>ttsr.interruptMode</code>보다 규칙 파일에 적은 값이 우선합니다. <code>contextMode</code>는 전역 설정입니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/21-ttsr-sources-globs-and-live-stream/check.py</div>
+  <aside class="notes"><p>왼쪽 표의 결과는 네 가지 값으로 같은 bash 호출을 실행해 도구 결과가 있었는지 확인한 것입니다. 실제로는 echo로 만든 안전한 문자열을 썼습니다.</p><p>대부분은 기본값인 always와 discard로 충분합니다. 스타일 조언처럼 멈출 필요가 없는 규칙에만 never를 쓰라고 권하세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="ttsr" data-title="OMP-21 반복 위반과 추론 감시">
+  <h2><span class="tag ttsr">OMP-21</span>기본값은 규칙마다 세션에서 한 번만 반응합니다</h2>
+  <div class="flow sm" style="margin:6px 0 24px">
+    <div class="node"><b>첫 번째 위반</b><code>First TODO_PLACEHOLDER</code></div>
+    <div class="arrow">›</div>
+    <div class="node ttsr fill"><b>중단 후 안내</b>두 모드 모두 반응</div>
+    <div class="arrow">›</div>
+    <div class="node"><b>두 번째 위반</b><code>Second TODO_PLACEHOLDER</code></div>
+    <div class="arrow">›</div>
+    <div class="node ttsr"><b>여기서 갈립니다</b><code>once</code>: 그냥 통과<br><code>after-gap</code>: 다시 중단</div>
+  </div>
+  <div class="cols">
+    <table class="compact">
+      <tr><th class="ttsr"><code>repeatMode</code></th><th class="ttsr">다시 반응하는 때</th><th class="ttsr">예제 요청 수</th></tr>
+      <tr><td><code>once</code> (기본)</td><td>같은 세션에서는 없음</td><td>2</td></tr>
+      <tr><td><code>after-gap</code></td><td><code>repeatGap</code>만큼 턴이 지난 뒤</td><td>3 (<code>repeatGap: 0</code>)</td></tr>
+      <tr><td><code>always</code></td><td>안내가 들어간 턴이 끝나면 다시</td><td>규칙 파일 전용</td></tr>
+    </table>
+    <div>
+      <script type="text/x-code" data-lang="yaml" class="sm" data-title="규칙 파일에 직접 적기">
+      condition:
+        - 'rm\s+-rf'
+      scope: tool:bash
+      repeatMode: always
+      </script>
+      <p class="small">위험한 명령처럼 매번 막아야 하는 규칙은 기본값에 맡기지 마세요.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/21-ttsr-sources-globs-and-live-stream · omp://ttsr-injection-lifecycle.md</div>
+  <aside class="notes"><p>놓치기 쉬운 기본값입니다. 규칙이 처음에 잘 걸리는 것을 보고 안심했다가 같은 세션의 두 번째 위반이 그대로 통과합니다. /clear나 압축을 해도 기록은 남고, /new로 새 세션을 열어야 초기화됩니다.</p><p>always는 안내를 받고 다시 쓰는 그 턴에는 반응하지 않습니다. 그래서 무한 반복에 빠지지 않습니다. 이 부분은 공식 문서 기준이며 예제가 실행한 것은 once와 after-gap입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="ttsr" data-title="규칙 도입 순서">
+  <h2>새 규칙은 알림으로 시작해 차단으로 올립니다</h2>
+  <div class="cols">
+    <ol class="steps small">
+      <li><strong>후보 고르기</strong><br>코드 리뷰에서 세 번 이상 나온 지적을 하나 고릅니다.</li>
+      <li><strong>짝으로 시험</strong><br>걸려야 하는 코드와 걸리면 안 되는 코드를 <code>omp ttsr test</code>로 확인합니다.</li>
+      <li><strong>기존 코드 검사</strong><br><code>omp ttsr scan --verbose</code>로 예상 밖의 파일이 나오는지 봅니다.</li>
+      <li><strong>알림으로 시작</strong><br><code>interruptMode: never</code>로 며칠 써 봅니다.</li>
+      <li><strong>차단으로 전환</strong><br>오탐이 없으면 그 줄을 지웁니다.</li>
+    </ol>
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="규칙 하나만 떼어 시험">
+      # 다른 규칙의 영향을 빼고 시험
+      $ omp ttsr test -r .omp/rules/no-any-ts.md \
+          --source tool --path src/app.ts \
+          'const x: any = 1'
+
+      # 지금 켜진 규칙 전체
+      $ omp ttsr list
+      </script>
+      <div class="callout warn small">
+        <p><strong>안 걸릴 때 확인할 것</strong></p>
+        <p><code>--path</code>를 넣었는지, <code>scope</code>의 도구가 맞는지, <code>agents</code>에 지금 에이전트가 있는지, 이미 한 번 걸린 세션인지 순서대로 보세요.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ref">examples/omp/21-ttsr-sources-globs-and-live-stream/standalone-rule · docs/omp/guide/02-rules-and-ttsr.md</div>
+  <aside class="notes"><p>팀 도입을 묻는 분에게 보여 줄 슬라이드입니다. 처음부터 규칙 20개를 차단으로 켜면 오탐 때문에 모두 꺼 버리게 됩니다.</p><p>기간과 횟수는 권장안입니다. 팀 상황에 맞게 바꾸라고 말해 주세요.</p></aside>
 </section>

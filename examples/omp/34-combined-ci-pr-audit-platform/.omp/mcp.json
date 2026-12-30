@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "pr_ci": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["mcp_servers/pr_ci_mcp.py"]
+    },
+    "deploy_ops": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["mcp_servers/deploy_ops_mcp.py"]
+    }
+  }
+}
