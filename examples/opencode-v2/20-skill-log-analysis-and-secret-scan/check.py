@@ -95,9 +95,9 @@ with OpenCodeV2Sandbox("v2-20") as sb:
     syn_ghp = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4"
     syn_aws = "AKIA" + "0123456789ABCDEF"
     (tmp_dirty / ".env").write_text(f"GH_TOKEN={syn_ghp}\nAWS_KEY={syn_aws}\n", encoding="utf-8")
-    # 따옴표로 감싼 JSON 키(한 줄에 두 개), 따옴표 없는 YAML 값, 중간에 -가 있는 키 형식
+    # 따옴표로 감싼 JSON 키(한 줄에 두 개, 규칙이 모르는 pwd 값도 같은 줄에), 따옴표 없는 YAML 값, 중간에 -가 있는 키 형식
     syn_llm = "sk" + "-proj-" + "a1B2c3D4e5F6g7H8i9J0"
-    (tmp_dirty / "conf.json").write_text('{"db_password": "json-dummy-4411", "api_key": "json-dummy-5522"}\n', encoding="utf-8")
+    (tmp_dirty / "conf.json").write_text('{"db_password": "json-dummy-4411", "api_key": "json-dummy-5522", "pwd": "undetected-dummy"}\n', encoding="utf-8")
     (tmp_dirty / "conf.yml").write_text("api_key: yaml-dummy-6633\ntoken: ${CI_TOKEN}\n", encoding="utf-8")
     (tmp_dirty / "client.py").write_text(f'KEY = "{syn_llm}"\ntoken = load_token()\n', encoding="utf-8")
     p_env = subprocess.run(
@@ -129,7 +129,7 @@ with OpenCodeV2Sandbox("v2-20") as sb:
         and "env-file" in env_rules
         and "known-token-prefix" in env_rules
         and syn_ghp not in p_env.stdout
-        and all(raw not in p_env.stdout for raw in (syn_aws, syn_llm, "json-dummy", "yaml-dummy"))
+        and all(raw not in p_env.stdout for raw in (syn_aws, syn_llm, "json-dummy", "yaml-dummy", "undetected-dummy"))
         and [env_files.count(n) for n in (".env", "conf.json", "conf.yml", "client.py")] == [3, 2, 1, 1]
         and unreadable_ok,
         f"files={env_files} locked_rc={p_locked.returncode}\n{p_env.stdout[:400]}",

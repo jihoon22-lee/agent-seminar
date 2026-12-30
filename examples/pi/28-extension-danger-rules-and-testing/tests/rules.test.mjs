@@ -314,10 +314,10 @@ test("같은 토막을 반복한 긴 입력에도 가드가 멈추지 않는다"
 
 test("unless 예외는 규칙에 걸린 명령에만 적용된다", () => {
   const rules = compileRules({
-    extraRules: [{ id: "k8s-delete", pattern: "\\bkubectl\\s+delete\\b", flags: "gi", unless: "--dry-run", message: "delete 차단" }],
+    extraRules: [{ id: "k8s-delete", pattern: "\\bkubectl\\s[^]*?\\bdelete\\b", flags: "gi", unless: "--dry-run", message: "delete 차단" }],
   });
   assert.equal(evaluateCommand("kubectl delete pod a --dry-run", rules), null);
-  for (const cmd of ["kubectl delete pod a --dry-run; kubectl delete pod b", "kubectl delete pod a; echo --dry-run", "kubectl delete pod a # --dry-run"]) {
+  for (const cmd of ["kubectl delete pod a --dry-run; kubectl delete pod b", "kubectl delete pod a; echo --dry-run", "kubectl delete pod a # --dry-run", "kubectl --context $(cd x; pwd) delete pod a; echo --dry-run"]) {
     // flags의 g가 남아 있으면 같은 규칙을 두 번째 부를 때 결과가 바뀐다.
     assert.equal(evaluateCommand(cmd, rules)?.id, "k8s-delete", cmd);
     assert.equal(evaluateCommand(cmd, rules)?.id, "k8s-delete", cmd);

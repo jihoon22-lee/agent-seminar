@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """규칙 기반 시크릿 스캐너 (Python 표준 라이브러리만 사용).
 
-탐지된 시크릿 값은 항상 앞 3글자 + 전체 길이로 마스킹해 출력하므로
+원본 줄은 출력하지 않고 키 이름과 마스킹한 값(앞 3글자 + 전체 길이)만 출력하므로
 모델 컨텍스트나 CI 로그에 원문 비밀값이 노출되지 않는다.
 종료 코드: 0 = 탐지 없음, 1 = 탐지 있음, 2 = 입력 오류 또는 읽지 못한 파일 있음.
 """
@@ -56,6 +56,9 @@ RE_URL_CRED = re.compile(
 # Private key header
 RE_PRIVKEY = re.compile(r"""-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----""")
 
+# 값 바로 앞의 키 이름: DB_PASSWORD = "…, "api_key": "… (URL의 사용자 이름은 토큰일 수 있어 제외)
+RE_KEY = re.compile(r"""(?<!/)\b([A-Za-z_][A-Za-z0-9_-]{0,63})["']?\s*[:=]\s*["']?$""")
+
 # Quoted candidate strings for Shannon entropy check (e.g. 32+ char tokens or hex hashes)
 RE_QUOTED = re.compile(r"""["'](?P<val>[A-Za-z0-9+/=_-]{32,})["']""")
 
@@ -63,6 +66,15 @@ RE_QUOTED = re.compile(r"""["'](?P<val>[A-Za-z0-9+/=_-]{32,})["']""")
 def mask_value(val: str) -> str:
     prefix = val[:3]
     return f"{prefix}***({len(val)} chars)"
+
+
+def masked_excerpt(line: str, match: re.Match[str]) -> str:
+    """키 이름과 마스킹한 값만 남긴다. 줄의 나머지에는 규칙이 찾지 못한 비밀값이 있을 수 있어 출력하지 않는다."""
+    masked = mask_value(match.group("val"))
+    key = RE_KEY.search(line[: match.start("val")])
+    if not key or RE_KNOWN.search(key.group(1)):
+        return masked
+    return f"{key.group(1)}: {masked}"
 
 
 def is_placeholder(val: str) -> bool:
@@ -151,7 +163,7 @@ def scan_file(path: Path, base: Path, errors: list[dict]) -> list[dict]:
             })
             continue
 
-        matched: dict[str, tuple[str, str]] = {}
+        matched: set[str] = set()
         for rule, severity, pattern in rules:
             for m in pattern.finditer(line):
                 val = m.group("val")
@@ -159,20 +171,14 @@ def scan_file(path: Path, base: Path, errors: list[dict]) -> list[dict]:
                     continue
                 if rule == "high-entropy-string" and shannon_entropy(val) < 3.5:
                     continue
-                matched[val] = (rule, severity)
-
-        # 한 줄에 비밀값이 여럿이면 발췌문마다 전부 가린다. 하나만 가리면 나머지가 원문으로 나간다.
-        excerpt = line
-        for val in sorted(matched, key=len, reverse=True):
-            excerpt = excerpt.replace(val, mask_value(val))
-        for rule, severity in matched.values():
-            findings.append({
-                "file": rel,
-                "line": lineno,
-                "rule": rule,
-                "severity": severity,
-                "masked_excerpt": excerpt.strip(),
-            })
+                matched.add(val)
+                findings.append({
+                    "file": rel,
+                    "line": lineno,
+                    "rule": rule,
+                    "severity": severity,
+                    "masked_excerpt": masked_excerpt(line, m),
+                })
 
     return findings
 

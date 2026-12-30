@@ -271,7 +271,9 @@ function violates(rule, text) {
   if (!rule.pattern.test(text)) return false;
   if (!rule.unless) return true;
   const hits = text.split(/[;&|\n]+/).filter((piece) => rule.pattern.test(piece));
-  return (hits.length ? hits : [text]).some((piece) => !rule.unless.test(piece.replace(/(^|\s)#[^]*$/, "")));
+  // 여러 조각에 걸쳐서만 걸리면 어느 옵션이 그 명령의 것인지 알 수 없으므로 예외를 주지 않는다.
+  if (!hits.length) return true;
+  return hits.some((piece) => !rule.unless.test(piece.replace(/(^|\s)#[^]*$/, "")));
 }
 
 /**

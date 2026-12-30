@@ -122,7 +122,7 @@ python3 .opencode/skills/log-analysis/scripts/summarize_log.py sample_data/app.l
 
 ### 2. 컨텍스트 유출 없는 시크릿 스캔 (`secret-scan` + `scripts/scan_secrets.py`)
 
-- 정규식 + URL 자격 증명 + 개인 키 헤더 + 섀넌 엔트로피로 스캔하되, 탐지된 값은 **`FAK***(29 chars)`**처럼 앞 3글자와 길이만 출력하고, 한 줄에 여러 개가 있으면 모두 가립니다. 원문 시크릿이 모델 컨텍스트와 세션 DB에 단 한 글자도 남지 않습니다.
+- 정규식 + URL 자격 증명 + 개인 키 헤더 + 섀넌 엔트로피로 스캔하되, 탐지된 값은 **`FAK***(29 chars)`**처럼 앞 3글자와 길이만 출력합니다. 같은 줄에 규칙이 찾지 못한 비밀값이 있을 수 있으므로 원본 줄은 출력하지 않고 키 이름만 붙입니다. 그래서 원문 시크릿이 모델 컨텍스트와 세션 DB에 남지 않습니다.
 - **종료 코드 계약 명시**: `scan_secrets.py`는 CI/pre-commit 관례에 따라 탐지 없음 `0`, 시크릿 발견 `1`, 사용 오류나 읽지 못한 파일이 있으면 `2`를 반환합니다. `SKILL.md`에 종료 코드 `1`이 "스크립트 고장이 아니라 시크릿 발견"임을 명시해야 모델이 재시도 루프에 빠지지 않습니다.
 
 ```json
@@ -131,10 +131,11 @@ python3 .opencode/skills/log-analysis/scripts/summarize_log.py sample_data/app.l
   "finding_count": 6,
   "findings": [
     {
-      "file": "sample_data/src/config.py",
-      "line": 7,
-      "rule": "generic-token",
-      "masked_value": "FAK***(29 chars)"
+      "file": "config.py",
+      "line": 4,
+      "rule": "known-token-prefix",
+      "severity": "critical",
+      "masked_excerpt": "PAYMENT_TOKEN: FAK***(29 chars)"
     }
   ]
 }

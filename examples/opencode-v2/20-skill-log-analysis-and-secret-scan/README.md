@@ -79,7 +79,7 @@ opencode run --auto "log-analysis 스킬로 sample_data/app.log 장애 원인을
 
 1. **초기 프롬프트 점진적 공개**: 첫 모델 요청의 `<available_skills>`에는 `log-analysis`와 `secret-scan`의 `<id>`, `<name>`, `<description>`만 들어가며 본문 마커(`[LOG-ANALYSIS-SKILL-V2]`, `[SECRET-SCAN-SKILL-V2]`)는 포함되지 않습니다.
 2. **로그 분석 요약**: `summarize_log.py`가 `2026-11-03T10:40:00~2026-11-03T10:55:00` 구간의 ERROR 44건(`payment` 32건, `db` 12건)을 탐지하고, 직전 `10:35~10:40` 드릴다운에서 `db` 커넥션 풀 포화(`82%~98%`) WARN 8건을 포착합니다.
-3. **시크릿 스캔 마스킹**: `scan_secrets.py --json sample_data/src`는 `finding_count: 6`, 종료 코드 `1`을 반환하며 `changeme` 플레이스홀더와 `# secret-scan: ignore` 줄은 건너뜁니다. 모든 탐지 값은 `FAK***(29 chars)` 형태로 마스킹되고, 한 줄에 여러 개가 있으면 발췌문에서 모두 가려져 모델에게 전달되는 도구 결과에 원문 비밀값이 단 한 글자도 포함되지 않습니다.
+3. **시크릿 스캔 마스킹**: `scan_secrets.py --json sample_data/src`는 `finding_count: 6`, 종료 코드 `1`을 반환하며 `changeme` 플레이스홀더와 `# secret-scan: ignore` 줄은 건너뜁니다. 모든 탐지 값은 `FAK***(29 chars)` 형태로 마스킹되고, 원본 줄 대신 키 이름만 함께 출력되어 모델에게 전달되는 도구 결과에 원문 비밀값이 남지 않습니다.
 
 ```text
 [PASS] summarize_log.py 직접 실행이 exit 0으로 유효 JSON 반환

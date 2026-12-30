@@ -203,7 +203,7 @@
     3) skill({ id: "secret-scan" })
     4) shell: python3 <skill>/scripts/scan_secrets.py --json sample_data/src || true
        → {"finding_count":6, "findings":[{"rule":"known-token-prefix",
-           "masked":"FAK***(29 chars)"}]}   # 원문 0글자 노출!
+           "masked_excerpt":"PAYMENT_TOKEN: FAK***(29 chars)"}]}   # 원문은 출력 안 함
     </script>
     <div>
       <h3>스크립트 스킬 운영 팁 3가지</h3>

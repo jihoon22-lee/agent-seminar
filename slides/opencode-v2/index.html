@@ -1317,7 +1317,7 @@ Note: file list is sampled.
 3) skill({ id: "secret-scan" })
 4) shell: python3 &lt;skill&gt;/scripts/scan_secrets.py --json sample_data/src || true
 <span class="hl">   → {"finding_count":6, "findings":[{"rule":"known-token-prefix",</span>
-<span class="hl">       "masked":"FAK***(29 chars)"}]}   # 원문 0글자 노출!</span></code></pre></figure>
+<span class="hl">       "masked_excerpt":"PAYMENT_TOKEN: FAK***(29 chars)"}]}   # 원문은 출력 안 함</span></code></pre></figure>
     <div>
       <h3>스크립트 스킬 운영 팁 3가지</h3>
       <ul class="small">
