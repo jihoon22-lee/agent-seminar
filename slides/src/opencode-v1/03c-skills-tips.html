@@ -1,0 +1,147 @@
+<section class="slide" data-chapter="skill" data-title="S5a description">
+  <h2><span class="tag skill">S5a</span>description 한 줄이 스킬의 운명을 정합니다</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="md" class="sm" data-title="variant-bad/.opencode/skills/team-glossary/SKILL.md">
+      ---
+      name: team-glossary
+      description: 팀 업무에 도움을 줍니다.
+      ---
+      </script>
+      <script type="text/x-code" data-lang="md" class="sm" data-title="variant-good/.opencode/skills/team-glossary/SKILL.md">
+      ---
+      name: team-glossary
+      description: 팀 내부 용어·약어·코드네임(블루문, 팔콘,
+        RFC-lite 등)의 뜻을 담은 사전. 사용자가 "팀 용어", "약어",
+        "~가 뭐야", "무슨 뜻이야"처럼 이 팀에서만 쓰는 말의 의미를
+        물을 때, 또는 신규 팀원용 용어 정리를 요청할 때 사용한다.
+      ---
+      </script>
+      <p class="tiny muted">두 변형은 이 한 줄만 다르고 본문은 같습니다.</p>
+    </div>
+    <div>
+      <h3>description 체크리스트</h3>
+      <ul class="small">
+        <li><strong>무엇을</strong> 하는지 한 문장</li>
+        <li><strong>언제</strong> 쓰는지: 사용자가 실제로 칠 문장을 따옴표로</li>
+        <li>팀 고유 단어(서비스명, 문서명)를 넣는다</li>
+        <li>비슷한 스킬과 겹치면 "~에만 사용한다"로 선을 긋는다</li>
+        <li>폴더 이름도 모델에게 보인다. 의미 있는 이름으로</li>
+      </ul>
+      <p class="tiny muted"><code>compare.py</code>가 같은 질문을 두 변형에 여러 번 던져 스킬이 열린 비율을 셉니다. 무료 모델 한도로 이번에는 수치를 얻지 못해, 직접 돌려 보는 실습으로 남겼습니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v1/01-skills/s5a-description-good-bad</div>
+  <aside class="notes"><p>실제 모델로 비율을 재는 compare.py가 있습니다. 결과는 모델과 날마다 달라집니다. 숫자보다 "description만 보고 고른다"는 구조를 기억해 주세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="S5b 수동 전용 스킬">
+  <h2><span class="tag skill">S5b</span>함부로 쓰이면 안 되는 스킬 (배포 체크리스트)</h2>
+  <div class="cols c46">
+    <div>
+      <script type="text/x-code" data-lang="json" class="sm" data-title="opencode.json" data-mark="4">
+      {
+        "permission": {
+          "skill": {
+            "*": "allow",
+            "deploy-*": "deny"
+          }
+        }
+      }
+      </script>
+      <p class="small">순서가 중요합니다. <strong>나중에 쓴 규칙이 이깁니다.</strong> <code>"deploy-*"</code>를 먼저 쓰면 <code>"*"</code>가 덮어써서 막히지 않습니다.</p>
+    </div>
+    <div>
+      <table class="compact">
+        <tr><th class="skill">방법</th><th class="skill">1.19.5에서</th></tr>
+        <tr><td>머리말 <code>disable-model-invocation: true</code></td><td class="no">효과 없음</td></tr>
+        <tr><td><code>permission.skill</code> <code>deny</code></td><td class="yes">모델 목록에서 사라지고 호출도 거부. <code>--auto</code>로도 못 뚫음</td></tr>
+        <tr><td><code>permission.skill</code> <code>ask</code></td><td>TUI는 물어봄, <code>run</code>은 <code>--auto</code>일 때만 허용</td></tr>
+        <tr><td>사람이 직접 부르기</td><td><code>/skills</code> 목록에서 고르기, 또는 <code>opencode run --command deploy-checklist</code> <span class="tiny muted">(deny여도 동작)</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v1/01-skills/s5b-manual-and-permission</div>
+  <aside class="notes">
+    <p>다른 에이전트 문서에서 보던 disable-model-invocation은 opencode 1.19.5에서 아무 효과가 없었습니다. 수동 전용 스킬의 정답은 "permission으로 deny + 사람이 --command나 /skills로 부르기"입니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="skill" data-title="C6 커스텀 명령">
+  <h2><span class="tag config">C6</span>스킬과 헷갈리는 것: 내가 부르는 커스텀 명령</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="md" class="sm" data-title=".opencode/command/finish.md (줄임)">
+      ---
+      description: 계획대로 끝까지 진행
+      ---
+      계획대로 끝까지 진행해 줘. 중간에 멈추고 묻지 말고,
+      아래 규칙을 지켜 줘.
+      1. 작업은 PR 단위로 나눠서 진행한다.
+      2. 검사가 모두 통과한 뒤에만 병합한다.
+      3. 문서는 후속 커밋으로 올린다.
+      4. 끝나면 실행한 명령과 결과를 표로 보고한다.
+      </script>
+      <p class="small">TUI에서는 <code>/finish</code>, 명령줄에서는 <code>opencode run --command finish</code>. 인자는 본문의 <code>$ARGUMENTS</code>, <code>$1</code> 자리에 들어간다.</p>
+    </div>
+    <table class="compact">
+      <tr><th></th><th class="skill">스킬</th><th class="config">커스텀 명령</th></tr>
+      <tr><td>누가 부르나</td><td>모델이 설명을 보고 고른다</td><td><strong>사용자</strong>가 <code>/이름</code>으로</td></tr>
+      <tr><td>부르기 전</td><td>이름과 설명이 매 요청에 실린다 <span class="tiny muted">(예제: 103자)</span></td><td>모델 요청에 <strong>아무것도 없다</strong></td></tr>
+      <tr><td>부르면</td><td>본문이 도구 결과로 들어온다</td><td>본문이 내 메시지가 된다</td></tr>
+      <tr><td>알맞은 내용</td><td>모델이 알아서 꺼내 써야 할 절차와 지식</td><td>내가 매번 입력하던 지시문</td></tr>
+    </table>
+  </div>
+  <div class="ref">examples/opencode-v1/00-config/c6-custom-commands</div>
+  <aside class="notes">
+    <p>같은 문장을 세 번째 입력하고 있다면 명령으로 만들 때입니다. "끝까지 진행해, 검사 통과하면 병합해, 문서도 고쳐" 같은 지시가 대표적입니다.</p>
+    <p>표의 내용은 가짜 모델이 받은 요청을 읽어서 확인했습니다. opencode.json의 command 키로도 정의할 수 있고, 같은 이름이면 md 파일이 이깁니다. 없는 명령 이름을 주면 Unexpected server error만 나오고 이름이 틀렸다는 말은 없습니다.</p>
+    <p>TUI에서 /finish로 부르는 동작은 이 자료를 만들 때 직접 확인하지 못했습니다. 발표 전에 한 번 해 보세요.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="S5c 범위와 공유">
+  <h2><span class="tag skill">S5c</span>팀에 스킬을 나눠 주는 방법과 함정</h2>
+  <div class="cols">
+    <div>
+      <h3>나눠 주는 방법</h3>
+      <ul class="small">
+        <li><strong>프로젝트</strong>: <code>.opencode/skills/</code>에 넣고 코드와 함께 커밋</li>
+        <li><strong>팀 공용 저장소</strong>: 각자 clone하고 <code>skills.paths</code>로 가리킨다. <code>git pull</code>이 곧 배포</li>
+        <li><strong>정적 웹 서버</strong>: <code>skills.urls</code>에 <code>index.json</code>과 파일을 올린다</li>
+      </ul>
+    </div>
+    <div>
+      <h3>실험에서 드러난 함정</h3>
+      <ul class="small">
+        <li>같은 이름이 두 곳에 있으면 <strong>이기는 쪽이 보장되지 않는다</strong>. 대개 프로젝트가 이기지만 가끔 뒤집힌다 (로그에 "duplicate skill name"). 이름을 겹치지 않게</li>
+        <li><code>skills.paths</code>의 상대 경로는 설정 파일이 아니라 <strong>opencode를 실행한 폴더</strong> 기준. 하위 폴더에서 실행하면 못 찾는다 → 절대 경로나 <code>~/</code></li>
+        <li><code>skills.urls</code>는 <code>version</code>을 안 바꾸면 캐시를 계속 쓴다</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v1/01-skills/s5c-scope-global-project</div>
+  <aside class="notes"><p>"전역보다 프로젝트가 이긴다"고 생각하기 쉬운데, 같은 이름 충돌은 경합이었습니다. 53번 중 2번은 반대로 나왔고, 6번 중 2번이 뒤집힌 날도 있었습니다. 이름을 겹치지 않게 짓는 것이 유일한 안전한 방법입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="스크립트와 Windows">
+  <h2>스크립트를 시킬 때: Windows의 셸은 PowerShell입니다</h2>
+  <div class="cols">
+    <div>
+      <p class="small">opencode 1.19.5의 bash 도구는 Windows에서 <strong>Windows PowerShell 5.1</strong>로 실행됩니다. Git Bash가 설치돼 있어도 그렇습니다.</p>
+      <table class="compact">
+        <tr><th class="skill">bash에서는 되지만</th><th class="skill">PowerShell 5.1에서는</th></tr>
+        <tr><td><code>a &amp;&amp; b</code></td><td>문법 오류</td></tr>
+        <tr><td><code>$APP_ENV</code>, <code>export X=1</code></td><td><code>$env:APP_ENV</code>, <code>$env:X="1"</code></td></tr>
+        <tr><td><code>date +%F</code></td><td><code>Get-Date -Format yyyy-MM-dd</code></td></tr>
+        <tr><td><code>2&gt;/dev/null</code>, <code>| head</code></td><td>없음</td></tr>
+      </table>
+    </div>
+    <div class="callout small">
+      <p><strong>스킬에 쓰는 명령은 두 셸에서 모두 도는 형태로.</strong></p>
+      <p><code>python &lt;스킬 폴더&gt;/scripts/summarize_log.py logs/app.log</code>처럼 명령 하나에 인자만 주는 형태가 가장 안전합니다. 경로 구분자는 <code>/</code>로 써도 Python이 처리합니다.</p>
+      <p>셸 문법이 필요한 일은 스크립트 안으로 옮기세요.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Linux 서버에서만 스킬을 만들면 Windows 사용자의 데모에서 터집니다. 이 레포의 스킬 예제는 가짜 모델이 정해진 명령을 부르게 해서 Windows PowerShell과 Linux bash 양쪽에서 check.py로 확인했습니다. 실제 모델이 어떤 명령을 만들지는 모델마다 다르니, 스킬에 "한 줄 명령만"을 적어 두는 것이 중요합니다.</p></aside>
+</section>

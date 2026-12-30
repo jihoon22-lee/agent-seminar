@@ -1,0 +1,116 @@
+<section class="slide divider" data-chapter="config" data-title="2. config.yml, 프로필, 멀티모델 라우팅">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">2</div>
+      <h2>설정·멀티모델</h2>
+      <p class="lead">YAML 계층 설정, 프로필 격리, 역할별 모델 라우팅과 비용 상한</p>
+    </div>
+    <x-diagram focus="config model"></x-diagram>
+  </div>
+  <aside class="notes"><p>10분. OMP가 비용과 품질을 동시에 잡는 핵심 메커니즘인 프로필과 멀티모델 롤 라우팅을 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="config" data-title="OMP-01 config.yml과 프로필">
+  <h2><span class="tag config">OMP-01</span>YAML 설정 계층, <code>--config</code> 오버레이, <code>--profile</code></h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="yaml" class="sm" data-title=".omp/config.yml">
+    tools:
+      approvalMode: write   # always-ask | write | yolo
+    tui:
+      motion: reduced
+    </script>
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="계층 확인과 프로필 별칭">
+      $ omp config path
+      $ omp config list --scope project --json
+      $ omp config list --config overlay.yml --json
+      $ omp --profile work --alias omp-work
+      </script>
+      <ul class="small">
+        <li>전역(<code>~/.omp/agent/config.yml</code>) &lt; 프로젝트(<code>.omp/config.yml</code>) &lt; <code>--config</code> 오버레이</li>
+        <li><code>--profile work --alias omp-work</code> 한 줄로 사내/개인 인증·세션·캐시 완전 분리</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/01-config-and-profiles</div>
+  <aside class="notes"><p>OMP-01 check.py에서 global(full) -> project(reduced) -> overlay(none) 우선순위를 실제 JSON으로 검증합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="config" data-title="멀티모델 역할 라우팅 & 비용 가드">
+  <h2>한 세션에서 역할별 모델을 자동 분업합니다</h2>
+  <table class="compact">
+    <tr><th class="config">플래그 / 기능</th><th class="config">역할</th></tr>
+    <tr><td><code>--model</code> / <code>--smol</code> / <code>--slow</code> / <code>--plan</code></td><td>구현 · 경량 요약 · 깊은 추론 · 설계 계획을 서로 다른 모델에 배정</td></tr>
+    <tr><td><code>--preset deep</code></td><td>저장된 모델 역할 조합 + 기본 thinking level을 한 번에 전환</td></tr>
+    <tr><td><code>--prewalk</code> / <code>--plan-yolo</code></td><td>강한 모델로 계획을 세운 뒤 첫 수정 시점에 자동으로 <code>--smol</code> 모델로 전환</td></tr>
+    <tr><td><code>--advisor</code></td><td>매 턴을 수동 검토해 보완 노트를 주입하는 어드바이저 런타임</td></tr>
+    <tr><td><code>--warn-cost</code> / <code>--max-cost</code> / <code>--max-time</code></td><td>서브에이전트 포함 총 달러 지출·시간 상한 강제 (초과 시 exit 3)</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:16px">CI나 야간 자동 작업에 <code>--max-cost 2.0 --max-time 15m</code>을 걸어 폭주를 원천 차단할 수 있습니다.</p>
+  <div class="ref">docs/omp/guide/01-config-profiles-and-models.md</div>
+  <aside class="notes"><p>비용 가드가 서브에이전트 지출까지 합산한다는 점이 대규모 병렬 작업에서 매우 중요합니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="config" data-title="데모: OMP-01 & OMP-02">
+  <div class="demo-mark">데모</div>
+  <h2>YAML 계층 오버레이와 <code>render-system</code> / <code>toks</code> 계측</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" data-title="Terminal">
+    $ python3 tools/run_checks.py 01-config-and-profiles 02-render-system-toks
+    ### examples/omp/01-config-and-profiles
+    [PASS] --scope project로 .omp/config.yml의 tui.motion=reduced 확인
+    [PASS] --config overlay.yml이 최우선으로 tui.motion=none 적용
+    ### examples/omp/02-render-system-toks
+    [PASS] omp render-system -p에 AGENTS.md 내용([CTX-MARKER-AGENTS]) 포함
+    [PASS] OMP 내부 URL 규약(skill://, agent://)이 시스템 프롬프트에 포함
+    [PASS] omp toks가 오프라인에서 토큰 수 집계 출력
+    </script>
+    <ol class="steps small">
+      <li>3계층 YAML 우선순위 JSON 확인</li>
+      <li><code>render-system</code>으로 내부 URI와 프로젝트 컨텍스트 확인</li>
+      <li><code>omp toks</code> 오프라인 토큰 수 계측</li>
+    </ol>
+  </div>
+  <div class="ref">examples/omp/01-config-and-profiles · 02-render-system-toks</div>
+  <aside class="notes"><p>두 예제 모두 모델 없이 2초 안에 실행됩니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="config" data-title="OMP-13 커스텀 시스템 프롬프트 템플릿">
+  <h2><span class="tag config">OMP-13</span><code>--system-prompt-template</code>으로 CI 프롬프트 토큰 절반 이하로 줄이기</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="기본 프롬프트 교체 + 1회성 규칙 덧붙이기">
+    # 1. 커스텀 템플릿으로 기본 시스템 프롬프트 교체 & 미리보기
+    $ omp render-system -p \
+        --system-prompt-template minimal-prompt.md
+
+    # 2. 실제 실행에 --append-system-prompt 조합
+    $ omp -p --system-prompt-template minimal-prompt.md \
+        --append-system-prompt "모든 응답은 5줄 이내로" \
+        "변경 사항을 검토해줘"
+    </script>
+    <div class="callout small">
+      <p><strong>언제 쓰나?</strong></p>
+      <p>배터리 포함 기본 프롬프트는 인터랙티브 코딩에 최적화되어 있습니다. PR 자동 라벨링·단순 보안 체크처럼 고빈도 헤드리스 작업은 경량 템플릿으로 교체해 입력 토큰과 응답 지연을 50% 이상 줄입니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/13-custom-system-prompt-template</div>
+  <aside class="notes"><p>OMP-13 check.py에서 커스텀 템플릿이 기본 프롬프트 대비 절반 이하 크기로 축소되고 --append-system-prompt까지 모델에 전달됨을 검증합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="config" data-title="심화: --prewalk · --plan-yolo 2단계 라우팅">
+  <h2>심화: <code>--prewalk</code> &amp; <code>--plan-yolo</code> 2단계 모델 전환</h2>
+  <div class="flow sm" style="margin:14px 0 28px">
+    <div class="node config"><b>1단계: 설계·분석</b>강한 추론 모델<br>(<code>--plan</code> / <code>--slow</code>)</div>
+    <div class="arrow">›</div>
+    <div class="node ttsr"><b>전환 트리거</b>플랜 승인 또는<br>첫 <code>edit</code>/<code>write</code> 시점</div>
+    <div class="arrow">›</div>
+    <div class="node codemode fill"><b>2단계: 코드 구현</b>빠르고 저렴한 모델<br>(<code>--prewalk-into smol</code>)</div>
+  </div>
+  <ul class="small">
+    <li><strong><code>--prewalk</code></strong>: 플랜의 todo 리스트가 만들어진 뒤 첫 파일 수정 순간에 자동으로 <code>smol</code> 모델로 교체</li>
+    <li><strong><code>--plan-yolo</code></strong>: 읽기 전용 플랜 모드로 시작해 첫 계획 수립 즉시 자동 승인 후 <code>--plan-yolo-into</code> 모델로 일괄 구현</li>
+    <li><strong><code>models.yml</code> 게이트웨이·보안</strong>: 사내 프록시(`ANTHROPIC_CUSTOM_HEADERS`)·mTLS 클라이언트 인증서(`CLAUDE_CODE_CLIENT_CERT`)까지 네이티브 지원</li>
+  </ul>
+  <div class="ref">docs/omp/guide/01-config-profiles-and-models.md</div>
+  <aside class="notes"><p>큰 모델로 설계만 하고 기계적인 구현은 빠른 모델에 넘기는 실전 비용 최적화 패턴을 CLI 플래그 하나로 자동화합니다.</p></aside>
+</section>

@@ -1,0 +1,101 @@
+<section class="slide divider" data-chapter="skill" data-title="4. 스킬">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">4</div>
+      <h2>스킬</h2>
+      <p class="lead">크로스 하네스 공용 경로, 핫리로드, MCP 서버 제공 스킬</p>
+    </div>
+    <x-diagram focus="skill"></x-diagram>
+  </div>
+  <aside class="notes"><p>8분. 스킬의 기본 구조는 v1과 완전히 호환되지만, v2에서 추가된 공용 경로·핫리로드·서버 스킬을 중점적으로 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="skill" data-title="크로스 하네스 공용 경로">
+  <h2>한 번 쓴 <code>SKILL.md</code>를 3개 하네스에서 그대로</h2>
+  <div class="cols">
+    <div>
+      <div class="tree"><b>프로젝트 루트/</b>
+├─ .opencode/skills/     <i>opencode 전용</i>
+├─ <b>.agents/skills/</b>       <i>opencode v2 · pi · omp 공용!</i>
+│  └─ release-checklist/
+│     ├─ SKILL.md
+│     ├─ references/
+│     └─ scripts/
+└─ .claude/skills/       <i>호환 경로</i></div>
+    </div>
+    <div>
+      <ul class="small">
+        <li>v1의 <code>SKILL.md</code>는 <strong>수정 없이 100% 호환</strong></li>
+        <li>초기 요청에는 <code>name</code>과 <code>description</code>만 전달 (<strong>점진적 공개</strong>)</li>
+        <li>v2에서 <code>skill</code> 도구 호출 인자는 <code>{ id: "스킬이름" }</code> (v1의 <code>name</code>에서 변경)</li>
+        <li>파일 수정 시 서버의 파일 감시로 <strong>즉시 핫리로드</strong></li>
+      </ul>
+      <div class="callout small"><p>팀이 opencode v2, pi, omp를 섞어 쓴다면 공통 업무 매뉴얼은 <code>.agents/skills/</code>에 두세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/04-skills-hotreload</div>
+  <aside class="notes"><p>실제로 V2-04 check.py에서 .opencode/skills와 .agents/skills 둘 다 초기 요청에 로드되고, 본문 마커는 skill(id=...) 호출 후에만 들어가는 것을 검증했습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="skill" data-title="MCP 서버 제공 스킬">
+  <h2>v2 신기능: MCP 서버가 직접 제공하는 <code>&lt;server&gt;:&lt;skill&gt;</code></h2>
+  <div class="cols c64">
+    <div>
+      <ul>
+        <li>로컬 파일뿐 아니라 <strong>원격 MCP 서버가 자체 업무 절차 스킬을 네임스페이스 형태(<code>&lt;server&gt;:&lt;skill&gt;</code>)로 배포</strong>할 수 있다</li>
+        <li>사내 플랫폼 팀이 API 사용법·장애 대응 절차를 서버 한 곳에서 갱신하면 전 팀원에 자동 반영된다</li>
+        <li><strong>버전별 보안 승인 플로우</strong>: 외부 서버 지시문의 프롬프트 인젝션을 막기 위해 처음 로드하거나 버전이 바뀔 때 사용자 승인을 거친다</li>
+      </ul>
+    </div>
+    <div class="callout warn small">
+      <p><strong>v1과 달라진 진단 명령</strong></p>
+      <p>v1의 <code>opencode debug skill</code>은 v2.6.7에 없습니다(<code>debug</code> 하위: <code>agents</code>, <code>config</code>, <code>heap-dump</code>, <code>paths</code>). 스킬 탐색 확인은 TUI, <code>ctx.skill.list()</code>, 또는 V2-04 <code>check.py</code>를 사용합니다.</p>
+    </div>
+  </div>
+  <div class="ref">docs/opencode-v2/guide/02-skills.md</div>
+  <aside class="notes"><p>서버 제공 스킬은 "도구(MCP) + 그 도구를 쓰는 팀 절차(Skill)"를 서버 측에서 한 묶음으로 배포할 수 있게 해 줍니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="skill" data-title="데모: V2-04 스킬">
+  <div class="demo-mark">데모</div>
+  <h2>다중 경로 스킬 탐지와 점진적 공개 검증</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" data-title="Terminal">
+    $ cd examples/opencode-v2/04-skills-hotreload
+    $ python3 check.py
+    [PASS] opencode run 정상 종료
+    [PASS] 초기 요청에 .opencode/skills의 release-checklist 메타데이터 포함
+    [PASS] 초기 요청에 .agents/skills의 cross-harness-note 메타데이터 포함
+    [PASS] 점진적 공개: 초기 요청에는 본문 마커([RELEASE-CHECK-OK])가 들어가지 않음
+    [PASS] skill 도구 호출 후 본문([RELEASE-CHECK-OK])이 모델에게 전달됨
+    </script>
+    <ol class="steps small">
+      <li><code>.opencode/skills</code>와 <code>.agents/skills</code> 동시 배치</li>
+      <li>초기 요청에 본문이 빠진 점진적 공개 확인</li>
+      <li><code>skill({ id: "release-checklist" })</code> 호출 시 본문 주입 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/opencode-v2/04-skills-hotreload</div>
+  <aside class="notes"><p>v1에서 넘어온 자동화 스크립트가 skill 도구 인자로 name을 쓰고 있다면 id로 바꿔야 합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="심화: SKILL.md 설계와 description 원칙">
+  <h2>심화: 잘 불리는 <code>SKILL.md</code>와 <code>scripts/</code>·<code>references/</code> 구조</h2>
+  <div class="cols">
+    <div>
+      <h3>description 작성 3원칙</h3>
+      <ul class="small">
+        <li><strong>무엇을 하는가 + 언제 쓰는가</strong>를 함께 적는다 (예: <code>"배포 체크리스트", "릴리스 점검" 요청에 사용</code>)</li>
+        <li>"도움을 주는 스킬" 같은 추상 문구는 모델이 선택하지 않는다</li>
+        <li>긴 체크리스트·예시·템플릿은 본문에 다 쓰지 말고 <code>references/</code>로 빼서 필요할 때만 <code>read</code>하게 한다</li>
+      </ul>
+    </div>
+    <div class="callout small">
+      <p><strong>결정적 작업은 <code>scripts/</code>로 분리</strong></p>
+      <p>로그 집계·커밋 분류·비밀값 스캔처럼 정확도가 중요한 단계는 스킬 안의 Python/Node 스크립트가 처리하고, 모델은 요약·해석만 맡깁니다.</p>
+      <p class="tiny muted" style="margin-top:10px">스킬 4단계 패턴(S1~S5)의 방대한 예제는 <a href="../opencode-v1/index.html">opencode v1 아카이브</a>에서도 그대로 참고할 수 있습니다(v2와 100% 호환).</p>
+    </div>
+  </div>
+  <div class="ref">docs/opencode-v2/guide/02-skills.md</div>
+  <aside class="notes"><p>스킬 파일 포맷 자체는 v1과 v2, pi, omp 모두 Agent Skills 표준을 공유합니다.</p></aside>
+</section>

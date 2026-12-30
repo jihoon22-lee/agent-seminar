@@ -1,0 +1,11 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "catalog": {
+      "command": "python3",
+      "args": ["../05-mcp-exposure-modes/catalog_mcp.py"],
+      "description": "50개 서비스 카탈로그 (Codemode에서 필터링 후 요약 반환)",
+      "exposure": "codemode"
+    }
+  }
+}

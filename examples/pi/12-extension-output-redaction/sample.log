@@ -1,0 +1,4 @@
+2026-12-30 INFO worker booted
+2026-12-30 WARN auth=Bearer eyJhbGciOiJIUzI1NiJ9.PI_SECRET_JWT_PAYLOAD
+2026-12-30 ERROR key=sk-live-1122334455ABCDEF failed
+2026-12-30 INFO retry succeeded

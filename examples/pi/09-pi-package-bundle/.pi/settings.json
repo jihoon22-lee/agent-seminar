@@ -1,0 +1,10 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "packages": [
+    {
+      "source": "../team-kit",
+      "extensions": ["extensions/*.ts", "!extensions/legacy.ts"],
+      "prompts": ["prompts/standup.md"]
+    }
+  ]
+}

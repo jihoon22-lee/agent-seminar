@@ -78,12 +78,12 @@ def finish() -> None:
 
 
 def find_opencode() -> str:
-    explicit = os.environ.get("OPENCODE_BIN")
+    explicit = os.environ.get("OPENCODE_V1_BIN") or os.environ.get("OPENCODE_BIN")
     if explicit:
         return explicit
     found = shutil.which("opencode")
     if not found:
-        raise SystemExit("opencode not found on PATH (set OPENCODE_BIN)")
+        raise SystemExit("opencode not found on PATH (set OPENCODE_V1_BIN or OPENCODE_BIN)")
     return found
 
 

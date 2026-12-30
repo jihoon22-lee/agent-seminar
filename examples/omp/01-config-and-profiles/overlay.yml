@@ -1,0 +1,3 @@
+# 실행 시 --config overlay.yml로 얹는 일회성 오버레이
+tui:
+  motion: none

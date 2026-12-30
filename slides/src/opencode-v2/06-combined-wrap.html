@@ -1,0 +1,62 @@
+<section class="slide divider" data-chapter="combined" data-title="7. 종합과 마무리">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">7</div>
+      <h2>종합과 마무리</h2>
+      <p class="lead">Policy + Skill + Code Mode MCP + Plugin.define이 협력하는 팀 아키텍처</p>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <aside class="notes"><p>3분. 네 확장 지점이 하나의 장애 분석 워크플로우에서 어떻게 역할을 나누는지 확인하고 마무리합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="combined" data-title="V2-10 종합 장애 분석">
+  <h2><span class="tag plugin">V2-10</span>네 확장 지점이 한 작업에서 협력할 때</h2>
+  <div class="flow sm" style="margin:10px 0 28px">
+    <div class="node rule"><b>① Policy</b><code>shell: deny</code><br>임의 셸 차단</div>
+    <div class="arrow">›</div>
+    <div class="node skill"><b>② Skill</b><code>incident-triage</code><br>조회·보고서 절차</div>
+    <div class="arrow">›</div>
+    <div class="node mcp"><b>③ Code Mode MCP</b><code>tools.tickets.list_open</code><br>INC-401 조회</div>
+    <div class="arrow">›</div>
+    <div class="node plugin"><b>④ Plugin.define</b><code>reports/</code> 외 쓰기 차단<br>+ 전체 감사 로그</div>
+  </div>
+  <div class="callout small">
+    <p><strong>감사 로그 검증 결과(V2-10):</strong> <code>execute</code> 바깥 호출뿐 아니라 Code Mode 내부에서 실행된 <code>tickets_list_open</code>까지 <code>incident-audit.jsonl</code>에 정확히 남고, <code>reports/</code> 바깥 파일 쓰기(<code>outside.md</code>)는 차단됩니다.</p>
+  </div>
+  <div class="ref">examples/opencode-v2/10-combined-team-platform</div>
+  <aside class="notes"><p>각 확장은 자기 역할만 맡습니다: 정책은 굵은 경계, 스킬은 절차, MCP는 외부 데이터, 플러그인은 세부 강제와 감사.</p></aside>
+</section>
+
+<section class="slide" data-chapter="wrap" data-title="팀 도입 체크리스트">
+  <h2>우리 팀에 OpenCode v2를 붙일 때</h2>
+  <div class="cols">
+    <ol class="steps small">
+      <li><strong>정책부터 깔기</strong>: Managed <code>/etc/opencode/</code>나 프로젝트 <code>permissions</code>로 위험 명령·원격 페어링 경계 고정</li>
+      <li><strong>스킬은 <code>.agents/skills/</code>에</strong>: opencode v2, pi, omp 어느 하네스로 옮겨도 재사용</li>
+      <li><strong>MCP는 Code Mode 전제로</strong>: 작고 명확한 도구 + Streamable HTTP 원격 서버로 팀 공용화</li>
+      <li><strong>강제 규칙은 <code>Plugin.define</code></strong>: <code>execute.before</code> + <code>permission.hook</code> + <code>execute.after</code> 감사</li>
+    </ol>
+    <div class="callout small">
+      <p><strong>전체 14개 예제 한 번에 검증</strong></p>
+      <script type="text/x-code" data-lang="bash" class="term sm">
+      $ python3 tools/run_checks.py opencode-v2
+      == 14 examples, 0 failed
+      </script>
+      <p class="tiny muted" style="margin-top:12px">다른 하네스 비교가 궁금하다면 <code>H</code> 키를 눌러 <a href="../index.html">메인 포털</a>에서 <strong>pi</strong>와 <strong>omp</strong> 덱도 살펴보세요.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>오늘 발표의 4줄 요약입니다. 질문 받겠습니다.</p></aside>
+</section>
+
+<section class="slide title" data-chapter="wrap" data-title="질문">
+  <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
+    <div>
+      <h1>감사합니다</h1>
+      <p class="lead" style="margin-top:24px">질문을 받겠습니다.</p>
+      <p class="small muted" style="margin-top:32px"><a href="../index.html">← 하네스 선택 포털 (H)</a></p>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <aside class="notes"><p>질문이 나오면 부록 슬라이드의 마이그레이션 치트시트와 문제 해결표를 엽니다.</p></aside>
+</section>

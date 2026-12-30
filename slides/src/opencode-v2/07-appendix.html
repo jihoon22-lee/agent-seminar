@@ -1,0 +1,41 @@
+<section class="slide divider" data-optional data-chapter="appendix" data-title="부록">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">+</div>
+      <h2>부록</h2>
+      <p class="lead">v1 → v2 치트시트, 진단 명령, 문제 해결표</p>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <aside class="notes"><p>발표 시에는 건너뛰고 질문 대응용으로 사용합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="v1→v2 치트시트">
+  <h2>v1 → v2 마이그레이션 치트시트</h2>
+  <table class="compact">
+    <tr><th>항목</th><th>v1 (1.19.5)</th><th>v2 (2.6.7)</th></tr>
+    <tr><td>셸 / 서브에이전트 도구</td><td><code>bash</code> / <code>task</code></td><td><code>shell</code> / <code>subagent</code></td></tr>
+    <tr><td>파일/스킬 도구 인자</td><td><code>filePath</code> / <code>skill.name</code></td><td><code>path</code> / <code>skill.id</code></td></tr>
+    <tr><td>권한 설정</td><td><code>"permission": { "bash": { ... } }</code></td><td><code>"permissions": [{ "action": "shell", "resource": ..., "effect": ... }]</code></td></tr>
+    <tr><td>MCP 설정 &amp; 호출</td><td><code>"mcp": { "이름": ... }</code> (직접 노출)</td><td><code>"mcp": { "servers": { "이름": ... } }</code> (Code Mode <code>execute</code> 기본)</td></tr>
+    <tr><td>플러그인 API</td><td><code>@opencode-ai/plugin</code> 함수 반환</td><td><code>@opencode/plugin</code> 내장 + <code>Plugin.define({ id, setup(ctx) })</code></td></tr>
+    <tr><td>격리 실행</td><td>임시 <code>XDG_*</code>만으로 충분</td><td>임시 <code>XDG_*</code> + <strong><code>--standalone</code> 필수</strong></td></tr>
+  </table>
+  <div class="ref">docs/opencode-v2/guide/00-v1-to-v2-migration.md</div>
+  <aside class="notes"><p>v1 사용자에게 가장 실용적인 요약표입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="확인 명령 & 문제 해결">
+  <h2>v2 확인 명령과 자주 만나는 증상</h2>
+  <table class="compact">
+    <tr><th class="service">증상 / 확인 대상</th><th class="service">명령 / 해결 방법</th></tr>
+    <tr><td>설정 계층과 정규화 결과 확인</td><td><code>opencode --standalone debug config</code> (소스 배열 JSON)</td></tr>
+    <tr><td>에이전트별 최종 적용 권한</td><td><code>opencode --standalone debug agents</code></td></tr>
+    <tr><td>경로 확인 (<code>--standalone</code> 미지원)</td><td><code>opencode debug paths</code></td></tr>
+    <tr><td>플러그인 로드 오류 확인</td><td><code>opencode plugin list --standalone --print-logs --log-level debug</code> (소문자 주의)</td></tr>
+    <tr><td>v1 플러그인이 조용히 안 뜸</td><td><code>PluginModule.LoadError</code> — <code>Plugin.define</code>으로 포팅 필요</td></tr>
+    <tr><td>테스트가 개인 데몬에 간섭</td><td>모든 자동화 명령에 <code>--standalone</code> 추가</td></tr>
+  </table>
+  <div class="ref">docs/opencode-v2/guide/05-troubleshooting.md</div>
+  <aside class="notes"><p>모든 항목은 opencode v2.6.7에서 실제 검증된 내용입니다.</p></aside>
+</section>

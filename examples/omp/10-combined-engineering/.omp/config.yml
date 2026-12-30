@@ -1,0 +1,5 @@
+# 팀 표준 OMP 프로젝트 설정
+tools:
+  approvalMode: write
+tui:
+  motion: reduced

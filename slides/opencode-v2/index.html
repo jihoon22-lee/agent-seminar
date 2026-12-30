@@ -1,0 +1,1471 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="OpenCode v2(2.6.7)의 공유 서비스, 정책, Code Mode MCP, Plugin.define으로 팀 에이전트를 구축하는 방법 — 세미나 슬라이드">
+<title>AI 에이전트 확장하기 — opencode v2 편</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%2317242e%22/%3E%3Crect x=%223%22 y=%223%22 width=%223%22 height=%2210%22 fill=%22%232c557d%22/%3E%3Crect x=%227%22 y=%223%22 width=%223%22 height=%2210%22 fill=%22%231d5fa8%22/%3E%3Crect x=%2211%22 y=%223%22 width=%222%22 height=%2210%22 fill=%22%238e2f6b%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/deck.css">
+</head>
+<body>
+<div class="deck" data-deck="opencode-v2" data-total="46">
+<section class="slide title" data-chapter="intro" data-title="표지">
+  <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
+    <div>
+      <p class="tiny" style="margin-bottom:16px"><span class="tag service">opencode v2.6.7</span></p>
+      <h1>OpenCode v2<br>에이전트 확장</h1>
+      <p class="lead" style="margin-top:26px">공유 서비스, 정책, Code Mode MCP,<br>Plugin.define으로 팀 플랫폼 구축하기</p>
+      <p class="tiny muted" style="margin-top:28px"><a href="../index.html">← 하네스 포털</a> · <a href="../opencode-v1/index.html">v1 (1.19.5) 아카이브</a></p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="OpenCode v2 공유 서비스, 스킬, Code Mode MCP, Plugin.define, 정책 구조">
+  <g data-part="model">
+    <rect x="460" y="14" width="680" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="54" text-anchor="middle" font-size="30" font-weight="700">멀티 클라이언트 &amp; 모델 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">TUI · run · Web/App (pair) · 원격 machine · IDE (acp) · Worktrees</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">opencode v2 서비스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">공유 백그라운드 서버 (service/serve) · 실시간 핫리로드</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">read</text>
+      <rect x="598" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="640" y="336" text-anchor="middle">edit</text>
+      <rect x="692" y="308" width="90" height="42" rx="8" fill="#e6ebe8"/><text x="737" y="336" text-anchor="middle">shell</text>
+      <rect x="792" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="835" y="336" text-anchor="middle">skill</text>
+      <rect x="888" y="308" width="110" height="42" rx="8" fill="#e6ebe8"/><text x="943" y="336" text-anchor="middle">subagent</text>
+      <rect x="1008" y="308" width="102" height="42" rx="8" fill="#dcebe4"/><text x="1059" y="336" text-anchor="middle" fill="#1f7356" font-weight="700">execute</text>
+    </g>
+  </g>
+  <g data-part="plugin">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="514" y="416" width="572" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="30" font-weight="700" class="t-plugin">Plugin.define (@opencode/plugin)</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ctx.tool · ctx.shell · ctx.permission · ctx.session · ctx.storage</text>
+    <text x="800" y="536" text-anchor="middle" font-size="19" class="t-muted">런타임 내장(설치 지연 0) · Semver 자동 업데이트·롤백</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M350 350 C 410 350, 420 330, 470 330" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M50 220 H292 L350 278 V484 H50 Z" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <path d="M292 220 V278 H350" fill="none" class="w-skill" stroke-width="5"/>
+    <text x="76" y="302" font-size="36" font-weight="700" class="t-skill">스킬</text>
+    <text x="76" y="346" font-size="22">.opencode/skills</text>
+    <text x="76" y="380" font-size="22">.agents/skills 공용</text>
+    <text x="76" y="416" font-size="22" class="t-skill">+ MCP &lt;srv&gt;:&lt;skill&gt;</text>
+    <text x="76" y="458" font-size="20" class="t-muted">핫리로드 · 점진적 공개</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 296 C 1190 296, 1195 266, 1252 266" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path class="wire w-mcp" d="M1130 470 C 1190 470, 1195 496, 1252 496" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1252" y="192" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1280" y="244" font-size="30" font-weight="700" class="t-mcp">로컬 MCP 서버</text>
+    <text x="1280" y="282" font-size="22">mcp.servers · stdio</text>
+    <text x="1280" y="316" font-size="20" class="t-muted">Code Mode(execute) 기본</text>
+    <rect x="1252" y="422" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5" stroke-dasharray="14 8"/>
+    <text x="1280" y="474" font-size="30" font-weight="700" class="t-mcp">원격 MCP 서버</text>
+    <text x="1280" y="512" font-size="22">Streamable HTTP · OAuth</text>
+    <text x="1280" y="546" font-size="20" class="t-muted">풀링 · 자동 재연결</text>
+  </g>
+  <g data-part="policy">
+    <path d="M800 596 V642" class="w-rule" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="380" y="644" width="840" height="114" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-rule">Managed Policy · opencode.jsonc · cli.json</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">{ action, resource, effect } 규칙 배열 · 4계층 설정 소스</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes">
+    <p>OpenCode v2는 v1의 단순 버전 업이 아니라 아키텍처 전면 개편입니다. 공유 백그라운드 서비스, 정책 배열, Code Mode MCP, 런타임 내장 @opencode/plugin까지 실증된 v2.6.7 기준으로 살펴봅니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="오늘의 순서">
+  <h2>오늘의 순서 (60분)</h2>
+  <div class="cols c64">
+    <ol class="steps small">
+      <li><strong>v1 → v2 변화</strong> <span class="muted">무엇이 유지되고 무엇이 깨지나, 6분</span></li>
+      <li><strong>공유 서비스 &amp; 워크트리</strong> <span class="muted">service, --standalone, --worktree, 핫리로드, 8분</span></li>
+      <li><strong>설정 계층 &amp; 정책</strong> <span class="muted">opencode.jsonc, cli.json, Managed Policy, 9분</span></li>
+      <li><strong>스킬</strong> <span class="muted">.agents/skills 공용화, 핫리로드, 서버 제공 스킬, 8분</span></li>
+      <li><strong>MCP v2 &amp; Code Mode</strong> <span class="muted">mcp.servers, execute, &lt;tool-repair&gt;, 재연결, 10분</span></li>
+      <li><strong>플러그인 v2</strong> <span class="muted">Plugin.define, 26개 ctx API, 동적 권한 훅, 11분</span></li>
+      <li><strong>종합 &amp; 질문</strong> <span class="muted">V2-10 장애 분석, 마이그레이션 체크리스트, 8분</span></li>
+    </ol>
+    <div class="callout small">
+      <p><strong>검증 예제 14개 (V2-01 ~ V2-14)</strong></p>
+      <p>모든 예제는 실제 <code>opencode v2.6.7</code>에서 <code>--standalone</code> 격리 샌드박스로 자동 검증을 통과했습니다.</p>
+      <p><code>python3 tools/run_checks.py opencode-v2</code></p>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/README.md</div>
+  <aside class="notes"><p>짧은 버전(S)으로 진행하면 핵심 장표와 데모 위주로 60분에 맞출 수 있습니다.</p></aside>
+</section>
+
+<section class="slide statement" data-chapter="migration" data-title="v1에서 v2로">
+  <div class="big">v1은 단발 터미널 도구였습니다.<br>v2는 <em>공유 서비스 플랫폼</em>입니다.</div>
+  <p>세션·MCP 연결·파일 감시·정책 평가가 하나의 백그라운드 서버로 통합되었습니다.</p>
+  <aside class="notes"><p>이 아키텍처 전환을 이해하면 v2의 모든 새 기능(pair, machine, 핫리로드, MCP 풀링, --standalone)이 한 번에 연결됩니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="migration" data-title="v1 vs v2 핵심 변화">
+  <h2>v1 → v2: 그대로 되는 것 vs 바뀌는 것</h2>
+  <table class="compact">
+    <tr><th>영역</th><th class="config">v1 (1.19.5)</th><th class="service">v2 (2.6.7)</th><th>호환</th></tr>
+    <tr><td><strong>스킬</strong></td><td><code>.opencode/skills/*/SKILL.md</code></td><td>그대로 + <code>.agents/skills/</code> + 핫리로드</td><td class="yes">유지</td></tr>
+    <tr><td><strong>설정·권한</strong></td><td><code>permission.bash</code> 객체</td><td><code>permissions: [{action:"shell",...}]</code></td><td class="yes">자동 변환</td></tr>
+    <tr><td><strong>MCP 설정</strong></td><td><code>mcp.&lt;이름&gt;</code></td><td><code>mcp.servers.&lt;이름&gt;</code> + <strong>Code Mode 기본</strong></td><td class="yes">자동 변환</td></tr>
+    <tr><td><strong>도구/인자명</strong></td><td><code>bash</code>, <code>task</code>, <code>filePath</code>, <code>skill.name</code></td><td><code>shell</code>, <code>subagent</code>, <code>path</code>, <code>skill.id</code></td><td class="no">변경</td></tr>
+    <tr><td><strong>플러그인</strong></td><td><code>@opencode-ai/plugin</code> 함수 반환</td><td><code>@opencode/plugin</code> 내장 + <code>Plugin.define</code></td><td class="no">비호환</td></tr>
+    <tr><td><strong>설정 키·TUI</strong></td><td><code>"plugin"</code>, <code>tui.json</code></td><td><code>"plugins"</code>, 전역 <code>cli.json</code></td><td class="no">변경</td></tr>
+  </table>
+  <div class="ref">docs/opencode-v2/guide/00-v1-to-v2-migration.md</div>
+  <aside class="notes"><p>실제로 2.6.7에서 가장 많이 놓치는 부분이 bash→shell, filePath→path, skill.name→skill.id 변경과 플러그인 API 전면 교체입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="migration" data-title="V2-01 설정 자동 정규화">
+  <h2><span class="tag migration">V2-01</span>v1 설정을 넣으면 v2가 이렇게 정규화합니다</h2>
+  <div class="cols">
+    <figure class="code sm" data-lang="json"><figcaption>v1-style/opencode.json</figcaption><pre><code>{
+  <span class="t-key">"permission"</span>: {
+    <span class="t-key">"bash"</span>: {
+      <span class="t-key">"*"</span>: <span class="t-str">"ask"</span>,
+      <span class="t-key">"git status*"</span>: <span class="t-str">"allow"</span>,
+      <span class="t-key">"rm -rf *"</span>: <span class="t-str">"deny"</span>
+    }
+  },
+  <span class="t-key">"mcp"</span>: {
+    <span class="t-key">"glossary"</span>: {
+      <span class="t-key">"type"</span>: <span class="t-str">"local"</span>,
+      <span class="t-key">"command"</span>: [<span class="t-str">"python3"</span>, <span class="t-str">"server.py"</span>]
+    }
+  }
+}</code></pre></figure>
+    <figure class="code sm" data-lang="json"><figcaption>opencode --standalone debug config 출력</figcaption><pre><code>{
+<span class="hl">  <span class="t-key">"permissions"</span>: [</span>
+<span class="hl">    { <span class="t-key">"action"</span>: <span class="t-str">"shell"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"*"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"ask"</span> },</span>
+<span class="hl">    { <span class="t-key">"action"</span>: <span class="t-str">"shell"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"git status*"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"allow"</span> },</span>
+<span class="hl">    { <span class="t-key">"action"</span>: <span class="t-str">"shell"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"rm -rf *"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"deny"</span> }</span>
+  ],
+<span class="hl">  <span class="t-key">"mcp"</span>: {</span>
+<span class="hl">    <span class="t-key">"servers"</span>: {</span>
+<span class="hl">      <span class="t-key">"glossary"</span>: { <span class="t-key">"type"</span>: <span class="t-str">"local"</span>, <span class="t-key">"command"</span>: [...] }</span>
+    }
+  }
+}</code></pre></figure>
+  </div>
+  <p class="small muted">새 프로젝트는 주석을 쓸 수 있는 <code>opencode.jsonc</code>에 v2 정규 형식으로 바로 작성하세요.</p>
+  <div class="ref">examples/opencode-v2/01-migration-v1-to-v2</div>
+  <aside class="notes"><p>v1 JSON을 그대로 올려도 권한과 MCP는 자동 정규화되지만, 디버깅 혼란을 줄이려면 opencode.jsonc의 새 스키마로 정리하는 편이 좋습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="migration" data-title="3단계 마이그레이션">
+  <h2>팀 저장소 v1 → v2 마이그레이션 3단계</h2>
+  <ol class="steps">
+    <li><strong>설정 검증</strong>: <code>opencode --standalone debug config</code>로 <code>permissions</code>·<code>mcp.servers</code> 정규화 확인</li>
+    <li><strong>도구명·인자 점검</strong>: 규칙·프롬프트·스크립트에서 <code>bash</code>→<code>shell</code>, <code>task</code>→<code>subagent</code>, <code>filePath</code>→<code>path</code>, <code>skill.name</code>→<code>skill.id</code> 수정</li>
+    <li><strong>플러그인 포팅</strong>: <code>.opencode/plugins/</code>를 <code>Plugin.define({ id, async setup(ctx) })</code>로 옮기고 <code>check.py</code>로 자동 검증</li>
+  </ol>
+  <div class="callout small"><p><strong>보너스:</strong> v2는 <code>@opencode/plugin</code>을 바이너리에 내장했기 때문에 v1에서 겪던 "폐쇄망 첫 실행 70초 npm 설치 멈춤"이 완전히 사라졌습니다.</p></div>
+  <aside class="notes"><p>폐쇄망 팀에서 v2로 넘어갈 가장 큰 실무 동기 중 하나가 내장 @opencode/plugin입니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="service" data-title="2. 공유 서비스와 워크트리">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">2</div>
+      <h2>서비스·워크트리</h2>
+      <p class="lead">백그라운드 데몬, 멀티 클라이언트, 실시간 핫리로드, 병렬 워크트리</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="OpenCode v2 공유 서비스, 스킬, Code Mode MCP, Plugin.define, 정책 구조">
+  <g data-part="model">
+    <rect x="460" y="14" width="680" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="54" text-anchor="middle" font-size="30" font-weight="700">멀티 클라이언트 &amp; 모델 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">TUI · run · Web/App (pair) · 원격 machine · IDE (acp) · Worktrees</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">opencode v2 서비스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">공유 백그라운드 서버 (service/serve) · 실시간 핫리로드</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">read</text>
+      <rect x="598" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="640" y="336" text-anchor="middle">edit</text>
+      <rect x="692" y="308" width="90" height="42" rx="8" fill="#e6ebe8"/><text x="737" y="336" text-anchor="middle">shell</text>
+      <rect x="792" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="835" y="336" text-anchor="middle">skill</text>
+      <rect x="888" y="308" width="110" height="42" rx="8" fill="#e6ebe8"/><text x="943" y="336" text-anchor="middle">subagent</text>
+      <rect x="1008" y="308" width="102" height="42" rx="8" fill="#dcebe4"/><text x="1059" y="336" text-anchor="middle" fill="#1f7356" font-weight="700">execute</text>
+    </g>
+  </g>
+  <g data-part="plugin" class="dim">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="514" y="416" width="572" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="30" font-weight="700" class="t-plugin">Plugin.define (@opencode/plugin)</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ctx.tool · ctx.shell · ctx.permission · ctx.session · ctx.storage</text>
+    <text x="800" y="536" text-anchor="middle" font-size="19" class="t-muted">런타임 내장(설치 지연 0) · Semver 자동 업데이트·롤백</text>
+  </g>
+  <g data-part="skill" class="dim">
+    <path class="wire w-skill" d="M350 350 C 410 350, 420 330, 470 330" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M50 220 H292 L350 278 V484 H50 Z" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <path d="M292 220 V278 H350" fill="none" class="w-skill" stroke-width="5"/>
+    <text x="76" y="302" font-size="36" font-weight="700" class="t-skill">스킬</text>
+    <text x="76" y="346" font-size="22">.opencode/skills</text>
+    <text x="76" y="380" font-size="22">.agents/skills 공용</text>
+    <text x="76" y="416" font-size="22" class="t-skill">+ MCP &lt;srv&gt;:&lt;skill&gt;</text>
+    <text x="76" y="458" font-size="20" class="t-muted">핫리로드 · 점진적 공개</text>
+  </g>
+  <g data-part="mcp" class="dim">
+    <path class="wire w-mcp" d="M1130 296 C 1190 296, 1195 266, 1252 266" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path class="wire w-mcp" d="M1130 470 C 1190 470, 1195 496, 1252 496" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1252" y="192" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1280" y="244" font-size="30" font-weight="700" class="t-mcp">로컬 MCP 서버</text>
+    <text x="1280" y="282" font-size="22">mcp.servers · stdio</text>
+    <text x="1280" y="316" font-size="20" class="t-muted">Code Mode(execute) 기본</text>
+    <rect x="1252" y="422" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5" stroke-dasharray="14 8"/>
+    <text x="1280" y="474" font-size="30" font-weight="700" class="t-mcp">원격 MCP 서버</text>
+    <text x="1280" y="512" font-size="22">Streamable HTTP · OAuth</text>
+    <text x="1280" y="546" font-size="20" class="t-muted">풀링 · 자동 재연결</text>
+  </g>
+  <g data-part="policy" class="dim">
+    <path d="M800 596 V642" class="w-rule" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="380" y="644" width="840" height="114" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-rule">Managed Policy · opencode.jsonc · cli.json</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">{ action, resource, effect } 규칙 배열 · 4계층 설정 소스</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>8분. v2를 플랫폼답게 만드는 실행 모델 전체를 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="service" data-title="세 가지 실행 모드">
+  <h2>공유 서비스 vs <code>--standalone</code> vs <code>--server</code></h2>
+  <table class="compact">
+    <tr><th class="service">모드</th><th class="service">동작 방식</th><th class="service">언제 쓰나</th></tr>
+    <tr><td><strong>공유 서비스 (기본)</strong></td><td>계정당 백그라운드 데몬 1개가 세션·MCP·파일 감시 유지</td><td>일상 개발, 여러 터미널·웹·앱 동시 사용</td></tr>
+    <tr><td><code>--standalone</code></td><td>명령 종료 시 사라지는 전용 프라이빗 서버 실행</td><td>CI, 자동화 테스트(<code>check.py</code>), 격리 실험</td></tr>
+    <tr><td><code>--server URL</code></td><td>원격이나 별도 <code>opencode serve</code> 서버에 붙음</td><td>원격 개발 서버, 팀 공용 워커</td></tr>
+  </table>
+  <div class="gap"></div>
+  <figure class="code term sm" data-lang="bash"><figcaption>서비스 &amp; 멀티 클라이언트 명령</figcaption><pre><code><span class="t-prompt">$</span> opencode service status          # 백그라운드 서비스 상태 · start/restart/stop
+<span class="t-prompt">$</span> opencode reload                  # 세션 유지한 채 설정·스킬·에이전트 리로드
+<span class="t-prompt">$</span> opencode pair                    # 브라우저/앱 연결용 일회용 페어링 링크 발급
+<span class="t-prompt">$</span> opencode machine add             # 원격 머신 워커 등록 (list/remove/update)
+<span class="t-prompt">$</span> opencode acp                     # 에디터/IDE용 Agent Client Protocol 서버</code></pre></figure>
+  <div class="ref">docs/opencode-v2/guide/01-service-and-config.md</div>
+  <aside class="notes"><p>자동화나 테스트 스크립트를 짤 때 --standalone을 빼먹으면 내 일상 세션 데몬과 설정이 섞입니다. 반드시 기억하세요.</p></aside>
+</section>
+
+<section class="slide" data-chapter="service" data-title="실시간 핫리로드">
+  <h2>세션을 끊지 않는 실시간 핫리로드</h2>
+  <div class="cols c64">
+    <div>
+      <ul>
+        <li>서버가 <code>/etc/opencode</code>, <code>~/.config/opencode</code>, 프로젝트 <code>.opencode/</code>를 <strong>inotify로 감시</strong>한다</li>
+        <li><code>opencode.jsonc</code>, 스킬, 에이전트, 커맨드, 플러그인 파일을 저장하면 다음 턴에 즉시 반영된다</li>
+        <li>수동 반영이 필요하면 <code>opencode reload</code> 또는 플러그인의 <code>ctx.skill.reload()</code> / <code>ctx.mcp.reload()</code> 호출</li>
+      </ul>
+    </div>
+    <div class="callout small">
+      <p><strong>v1과의 체감 차이</strong></p>
+      <p>v1에서는 스킬 문구나 플러그인 가드를 한 줄 고칠 때마다 프로세스를 껐다 켜야 했습니다. v2는 긴 작업 세션을 유지한 채 규칙과 스킬을 즉석에서 다듬을 수 있습니다.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>실제로 --log-level debug로 띄워 보면 watcher started가 /etc, ~/.config/opencode, 프로젝트 .opencode/ 각각에 붙는 것을 확인할 수 있습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="service" data-title="V2-03 워크트리 격리">
+  <h2><span class="tag service">V2-03</span><code>--worktree</code>로 메인 브랜치를 건드리지 않고 병렬 실행</h2>
+  <div class="cols c64">
+    <figure class="code term sm" data-lang="bash"><figcaption>격리된 Git worktree + 아카이브 + JSONL</figcaption><pre><code><span class="t-prompt">$</span> opencode run <span class="t-flag">--standalone</span> \
+    <span class="t-flag">--worktree</span> feature-exp \
+    <span class="t-flag">--archived</span> \
+    <span class="t-flag">--format</span> json \
+    <span class="t-flag">--auto</span> \
+    <span class="t-str">"리팩터링 초안을 작성해줘"</span>
+<span class="t-com"># stderr: worktree ~/.local/share/opencode/worktree/.../sunny-harbor</span>
+<span class="t-com"># stdout: {"type":"step_start",...} {"type":"tool_use",...}</span></code></pre></figure>
+    <div>
+      <ul class="small">
+        <li><code>--worktree</code>: detached HEAD Git worktree를 자동 생성해 작업 격리</li>
+        <li>메인 작업 트리 파일은 <strong>전혀 수정되지 않는다</strong></li>
+        <li><code>--archived</code>: CI·스크립트 실행이 TUI 세션 목록을 어지럽히지 않게 보관</li>
+        <li><code>--format json</code>: <code>step_start</code> / <code>tool_use</code> / <code>text</code> / <code>step_finish</code> JSONL 출력</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/03-standalone-worktree</div>
+  <aside class="notes"><p>V2-03 check.py에서 실제로 worktree 안에서 파일을 덮어쓰고 메인 repo의 원본 파일이 그대로인지 자동 검증합니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="service" data-title="데모: V2-03 워크트리">
+  <div class="demo-mark">데모</div>
+  <h2><code>--standalone</code> + <code>--worktree</code> 격리 실행</h2>
+  <div class="cols c64">
+    <figure class="code " data-lang="bash"><figcaption>Terminal</figcaption><pre><code><span class="t-prompt">$</span> cd examples/opencode-v2/03-standalone-worktree
+<span class="t-prompt">$</span> python3 check.py
+[PASS] <span class="t-flag">--worktree</span> 실행 정상 종료
+[PASS] stderr에 생성된 worktree 경로 출력
+[PASS] JSONL 이벤트 스트림 파싱 성공(text 이벤트 포함)
+[PASS] git worktree list에 새 worktree 등록됨
+[PASS] 메인 작업 트리의 app.txt는 원본 그대로 보존됨
+== 5 checks, 0 failed, 0 warnings</code></pre></figure>
+    <ol class="steps small">
+      <li>임시 git 저장소에 <code>app.txt</code> 생성</li>
+      <li><code>--worktree</code> 세션에서 파일 수정</li>
+      <li><code>git worktree list</code>와 메인 <code>app.txt</code> 무결성 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/opencode-v2/03-standalone-worktree</div>
+  <aside class="notes"><p>3.5초 만에 실제 opencode v2.6.7이 detached HEAD worktree를 만들고 격리된 수정을 수행합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="service" data-title="심화: serve · api · machine 원격 토폴로지">
+  <h2>심화: <code>serve</code> · <code>api</code> · <code>machine</code> 원격 아키텍처</h2>
+  <div class="cols">
+    <figure class="code term sm" data-lang="bash"><figcaption>원격 서비스와 REST API 제어</figcaption><pre><code><span class="t-com"># 1. 전용 v2 API + 웹 서버 직접 띄우기</span>
+<span class="t-prompt">$</span> opencode serve <span class="t-flag">--hostname</span> 127.0.0.1 <span class="t-flag">--port</span> 4096
+<span class="t-com">
+# 2. 실행 중인 서버에 REST 요청 (자동화·모니터링)</span>
+<span class="t-prompt">$</span> opencode api GET /session
+<span class="t-com">
+# 3. 원격 개발 머신 워커 붙이기</span>
+<span class="t-prompt">$</span> opencode machine add      # 일회용 join 문자열 출력
+<span class="t-prompt">$</span> opencode machine list</code></pre></figure>
+    <div>
+      <ul class="small">
+        <li><strong>클라이언트/서버 완전 분리</strong>: 로컬 TUI·웹 브라우저(`pair`)·원격 워커(`machine`)가 하나의 세션 DB(SQLite, 80+ 마이그레이션)를 공유</li>
+        <li><strong>보안 통제</strong>: Managed 정책에 <code>experimental.server.pair: deny</code>를 걸면 로컬 CLI/데스크톱만 허용하고 외부 페어링과 원격 머신 접속은 일괄 차단</li>
+        <li><strong><code>opencode mini</code></strong>: 경량 인터랙티브 인터페이스도 동일 서버에 연결</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">docs/opencode-v2/guide/01-service-and-config.md</div>
+  <aside class="notes"><p>사내 보안 정책상 원격 페어링을 막아야 한다면 /etc/opencode/opencode.json에 experimental.server.pair deny 한 줄을 넣으면 됩니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="policy" data-title="3. 설정 계층과 정책">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">3</div>
+      <h2>설정·정책</h2>
+      <p class="lead">4계층 설정 소스, cli.json 분리, { action, resource, effect } 정책 모델</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="OpenCode v2 공유 서비스, 스킬, Code Mode MCP, Plugin.define, 정책 구조">
+  <g data-part="model">
+    <rect x="460" y="14" width="680" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="54" text-anchor="middle" font-size="30" font-weight="700">멀티 클라이언트 &amp; 모델 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">TUI · run · Web/App (pair) · 원격 machine · IDE (acp) · Worktrees</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">opencode v2 서비스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">공유 백그라운드 서버 (service/serve) · 실시간 핫리로드</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">read</text>
+      <rect x="598" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="640" y="336" text-anchor="middle">edit</text>
+      <rect x="692" y="308" width="90" height="42" rx="8" fill="#e6ebe8"/><text x="737" y="336" text-anchor="middle">shell</text>
+      <rect x="792" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="835" y="336" text-anchor="middle">skill</text>
+      <rect x="888" y="308" width="110" height="42" rx="8" fill="#e6ebe8"/><text x="943" y="336" text-anchor="middle">subagent</text>
+      <rect x="1008" y="308" width="102" height="42" rx="8" fill="#dcebe4"/><text x="1059" y="336" text-anchor="middle" fill="#1f7356" font-weight="700">execute</text>
+    </g>
+  </g>
+  <g data-part="plugin" class="dim">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="514" y="416" width="572" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="30" font-weight="700" class="t-plugin">Plugin.define (@opencode/plugin)</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ctx.tool · ctx.shell · ctx.permission · ctx.session · ctx.storage</text>
+    <text x="800" y="536" text-anchor="middle" font-size="19" class="t-muted">런타임 내장(설치 지연 0) · Semver 자동 업데이트·롤백</text>
+  </g>
+  <g data-part="skill" class="dim">
+    <path class="wire w-skill" d="M350 350 C 410 350, 420 330, 470 330" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M50 220 H292 L350 278 V484 H50 Z" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <path d="M292 220 V278 H350" fill="none" class="w-skill" stroke-width="5"/>
+    <text x="76" y="302" font-size="36" font-weight="700" class="t-skill">스킬</text>
+    <text x="76" y="346" font-size="22">.opencode/skills</text>
+    <text x="76" y="380" font-size="22">.agents/skills 공용</text>
+    <text x="76" y="416" font-size="22" class="t-skill">+ MCP &lt;srv&gt;:&lt;skill&gt;</text>
+    <text x="76" y="458" font-size="20" class="t-muted">핫리로드 · 점진적 공개</text>
+  </g>
+  <g data-part="mcp" class="dim">
+    <path class="wire w-mcp" d="M1130 296 C 1190 296, 1195 266, 1252 266" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path class="wire w-mcp" d="M1130 470 C 1190 470, 1195 496, 1252 496" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1252" y="192" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1280" y="244" font-size="30" font-weight="700" class="t-mcp">로컬 MCP 서버</text>
+    <text x="1280" y="282" font-size="22">mcp.servers · stdio</text>
+    <text x="1280" y="316" font-size="20" class="t-muted">Code Mode(execute) 기본</text>
+    <rect x="1252" y="422" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5" stroke-dasharray="14 8"/>
+    <text x="1280" y="474" font-size="30" font-weight="700" class="t-mcp">원격 MCP 서버</text>
+    <text x="1280" y="512" font-size="22">Streamable HTTP · OAuth</text>
+    <text x="1280" y="546" font-size="20" class="t-muted">풀링 · 자동 재연결</text>
+  </g>
+  <g data-part="policy">
+    <path d="M800 596 V642" class="w-rule" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="380" y="644" width="840" height="114" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-rule">Managed Policy · opencode.jsonc · cli.json</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">{ action, resource, effect } 규칙 배열 · 4계층 설정 소스</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>9분. 사내 보안팀과 개발팀이 가장 관심 있어 하는 Managed Policy와 권한 배열을 다룹니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="policy" data-title="설정 4계층과 cli.json">
+  <h2>설정은 4계층으로 쌓이고, TUI 설정은 분리되었습니다</h2>
+  <div class="flow sm" style="margin:8px 0 28px">
+    <div class="node"><b>① 전역 사용자</b><code>~/.config/opencode/<br>opencode.jsonc</code></div>
+    <div class="arrow">›</div>
+    <div class="node config"><b>② 프로젝트</b><code>opencode.jsonc</code><br><code>.opencode/</code></div>
+    <div class="arrow">›</div>
+    <div class="node service"><b>③ 런타임 오버레이</b><code>OPENCODE_CONFIG</code><br><code>..._CONTENT</code></div>
+    <div class="arrow">›</div>
+    <div class="node rule fill"><b>④ Managed (최우선)</b><code>/etc/opencode/<br>opencode.json</code></div>
+  </div>
+  <div class="cols">
+    <ul class="small">
+      <li><strong>Managed 정책이 최우선</strong>: 조직이 금지한 규칙(원격 페어링 차단, 모델/MCP 제한)을 개인·프로젝트가 덮어쓸 수 없다</li>
+      <li><strong><code>cli.json</code> 분리</strong>: 키바인딩·화면 테마 같은 터미널 클라이언트 설정은 <code>~/.config/opencode/cli.json</code> 하나로 통합</li>
+    </ul>
+    <div class="callout small">
+      <p><strong>v2의 <code>debug config</code> 출력 변화</strong></p>
+      <p>v1처럼 합쳐진 단일 객체가 아니라 <strong>설정 소스 배열</strong>(<code>directory</code>, <code>document</code>)을 보여 줍니다. 어느 파일에서 어떤 설정이 들어왔는지 출처를 바로 추적합니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/02-config-layers-policy</div>
+  <aside class="notes"><p>Managed 정책이 최우선이라는 점이 엔터프라이즈 도입에서 결정적입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="policy" data-title="V2-02 정책 배열 모델">
+  <h2><span class="tag policy">V2-02</span>권한은 <code>{ action, resource, effect }</code> 순서 배열입니다</h2>
+  <div class="cols c64">
+    <figure class="code sm" data-lang="jsonc"><figcaption>opencode.jsonc</figcaption><pre><code>{
+  <span class="t-key">"$schema"</span>: <span class="t-str">"https://opencode.ai/config.json"</span>,
+  <span class="t-key">"permissions"</span>: [
+<span class="hl">    { <span class="t-key">"action"</span>: <span class="t-str">"shell"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"*"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"allow"</span> },</span>
+<span class="hl">    { <span class="t-key">"action"</span>: <span class="t-str">"shell"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"git push*"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"deny"</span> },</span>
+<span class="hl">    { <span class="t-key">"action"</span>: <span class="t-str">"read"</span>,  <span class="t-key">"resource"</span>: <span class="t-str">"*.secret"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"deny"</span> },</span>
+<span class="hl">    { <span class="t-key">"action"</span>: <span class="t-str">"experimental.server.pair"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"*"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"deny"</span> }</span>
+  ]
+}</code></pre></figure>
+    <div>
+      <ul class="small">
+        <li><strong>마지막 일치가 이긴다</strong>(last-match-wins)</li>
+        <li><code>deny</code> 규칙은 <code>--auto</code> 자동 승인 모드에서도 <strong>무조건 차단</strong></li>
+        <li>세분화된 기능 정책 지원: <code>mcp.use</code>, <code>skill.use</code>, <code>plugin.use</code>, <code>integration.use</code>, <code>experimental.server.pair</code></li>
+        <li>확인 명령: <code>opencode --standalone debug agents</code></li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/02-config-layers-policy</div>
+  <aside class="notes"><p>V2-02 check.py에서 --auto로 실행해도 git push* deny가 실제로 status:error로 막히는 것을 검증했습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="policy" data-title="기본 에이전트 정책과 external_directory">
+  <h2><code>debug agents</code>로 보는 v2 기본 정책과 주의점</h2>
+  <div class="cols">
+    <figure class="code sm" data-lang="json"><figcaption>opencode --standalone debug agents (build 발췌)</figcaption><pre><code><span class="t-key">"permissions"</span>: [
+  { <span class="t-key">"action"</span>: <span class="t-str">"*"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"*"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"allow"</span> },
+  { <span class="t-key">"action"</span>: <span class="t-str">"read"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"*.env"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"ask"</span> },
+  { <span class="t-key">"action"</span>: <span class="t-str">"read"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"*.env.*"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"ask"</span> },
+  { <span class="t-key">"action"</span>: <span class="t-str">"read"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"*.env.example"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"allow"</span> },
+  { <span class="t-key">"action"</span>: <span class="t-str">"browser"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"*"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"deny"</span> },
+  { <span class="t-key">"action"</span>: <span class="t-str">"skill"</span>, <span class="t-key">"resource"</span>: <span class="t-str">"browser"</span>, <span class="t-key">"effect"</span>: <span class="t-str">"deny"</span> }
+]</code></pre></figure>
+    <div>
+      <div class="callout warn small">
+        <p><strong>v2 기본값 변화: <code>external_directory</code> 기본 허용</strong></p>
+        <p>v1과 달리 프로젝트 바깥 폴더 파일 접근에 매번 승인 창을 띄우지 않습니다. <code>--worktree</code> 병렬 작업 시 형제 폴더로 넘어가지 않도록 민감 경로는 명시적 <code>deny</code>나 플러그인 가드로 경계를 잡으세요.</p>
+      </div>
+      <p class="small muted" style="margin-top:16px">또한 <code>*.env</code> 기본 <code>ask</code>는 <code>--auto</code>에서 통과되므로, 완전 차단은 <code>deny</code> 정책이나 플러그인(V2-07)이 필요합니다.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>이 JSON은 opencode v2.6.7의 debug agents 실제 출력입니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="policy" data-title="데모: V2-02 설정·정책">
+  <div class="demo-mark">데모</div>
+  <h2>설정 계층과 <code>deny</code> 정책 강제 검증</h2>
+  <div class="cols c64">
+    <figure class="code " data-lang="bash"><figcaption>Terminal</figcaption><pre><code><span class="t-prompt">$</span> cd examples/opencode-v2/02-config-layers-policy
+<span class="t-prompt">$</span> opencode <span class="t-flag">--standalone</span> debug config
+<span class="t-prompt">$</span> opencode <span class="t-flag">--standalone</span> debug agents | head <span class="t-flag">-n</span> 30
+<span class="t-prompt">$</span> python3 check.py
+[PASS] debug config가 전역/OPENCODE_CONFIG/프로젝트 소스를 모두 나열
+[PASS] build 에이전트 기본 정책에 *.env ask 및 *.env.example allow 포함
+[PASS] deny 규칙(git push*)은 <span class="t-flag">--auto에서도</span> 차단(status:error)
+[PASS] 허용된 shell 명령(echo ALLOWED-CMD)은 정상 실행</code></pre></figure>
+    <ol class="steps small">
+      <li><code>debug config</code>로 소스 배열 추적</li>
+      <li><code>debug agents</code>로 최종 적용 규칙 확인</li>
+      <li><code>--auto</code>에서도 <code>deny</code>가 이기는지 검증</li>
+    </ol>
+  </div>
+  <div class="ref">examples/opencode-v2/02-config-layers-policy</div>
+  <aside class="notes"><p>설정이 의도대로 안 먹을 때는 항상 debug config와 debug agents 두 명령부터 실행합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="policy" data-title="V2-13 커스텀 에이전트 & 명령">
+  <h2><span class="tag policy">V2-13</span>마크다운 커스텀 에이전트(<code>.opencode/agents/</code>) &amp; <code>/명령</code></h2>
+  <div class="cols">
+    <figure class="code sm" data-lang="md"><figcaption>.opencode/agents/reviewer.md</figcaption><pre><code><span class="t-com">---</span>
+<span class="hl"><span class="t-key">name</span>: Reviewer</span>
+<span class="t-key">description</span>: 읽기 전용 코드 리뷰 에이전트
+<span class="hl"><span class="t-key">mode</span>: primary</span>
+<span class="t-key">permissions</span>:
+  - { action: "*", resource: "*", effect: allow }
+  - { action: write, resource: "*", effect: deny }
+<span class="hl">  - { action: edit,  resource: "*", effect: deny }</span>
+<span class="hl">  - { action: shell, resource: "*", effect: deny }</span>
+<span class="hl"><span class="t-com">---</span></span>
+<span class="hl">코드를 수정하지 말고 리뷰 소견만 제시하세요.</span></code></pre></figure>
+    <div>
+      <figure class="code sm" data-lang="md"><figcaption>.opencode/commands/triage.md</figcaption><pre><code><span class="t-com">---</span>
+<span class="t-key">description</span>: 보안·성능 리스크 3줄 요약
+<span class="t-com">---</span>
+다음 대상의 보안·성능·롤백 리스크를
+3줄로 요약하세요: $ARGUMENTS</code></pre></figure>
+      <ul class="small">
+        <li><code>opencode --standalone debug agents</code>에 <code>Reviewer</code>가 자동 등록</li>
+        <li><code>--agent Reviewer</code> 실행 시 <code>--auto</code>여도 <code>shell</code>·<code>write</code>가 강제 차단되고 <code>read</code>만 허용됨</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/13-custom-agents-and-commands</div>
+  <aside class="notes"><p>JSON 설정에 긴 프롬프트를 넣지 않고 마크다운 파일로 에이전트와 명령을 관리하면 git 리뷰와 핫리로드가 훨씬 편합니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="skill" data-title="4. 스킬">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">4</div>
+      <h2>스킬</h2>
+      <p class="lead">크로스 하네스 공용 경로, 핫리로드, MCP 서버 제공 스킬</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="OpenCode v2 공유 서비스, 스킬, Code Mode MCP, Plugin.define, 정책 구조">
+  <g data-part="model">
+    <rect x="460" y="14" width="680" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="54" text-anchor="middle" font-size="30" font-weight="700">멀티 클라이언트 &amp; 모델 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">TUI · run · Web/App (pair) · 원격 machine · IDE (acp) · Worktrees</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">opencode v2 서비스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">공유 백그라운드 서버 (service/serve) · 실시간 핫리로드</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">read</text>
+      <rect x="598" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="640" y="336" text-anchor="middle">edit</text>
+      <rect x="692" y="308" width="90" height="42" rx="8" fill="#e6ebe8"/><text x="737" y="336" text-anchor="middle">shell</text>
+      <rect x="792" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="835" y="336" text-anchor="middle">skill</text>
+      <rect x="888" y="308" width="110" height="42" rx="8" fill="#e6ebe8"/><text x="943" y="336" text-anchor="middle">subagent</text>
+      <rect x="1008" y="308" width="102" height="42" rx="8" fill="#dcebe4"/><text x="1059" y="336" text-anchor="middle" fill="#1f7356" font-weight="700">execute</text>
+    </g>
+  </g>
+  <g data-part="plugin" class="dim">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="514" y="416" width="572" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="30" font-weight="700" class="t-plugin">Plugin.define (@opencode/plugin)</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ctx.tool · ctx.shell · ctx.permission · ctx.session · ctx.storage</text>
+    <text x="800" y="536" text-anchor="middle" font-size="19" class="t-muted">런타임 내장(설치 지연 0) · Semver 자동 업데이트·롤백</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M350 350 C 410 350, 420 330, 470 330" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M50 220 H292 L350 278 V484 H50 Z" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <path d="M292 220 V278 H350" fill="none" class="w-skill" stroke-width="5"/>
+    <text x="76" y="302" font-size="36" font-weight="700" class="t-skill">스킬</text>
+    <text x="76" y="346" font-size="22">.opencode/skills</text>
+    <text x="76" y="380" font-size="22">.agents/skills 공용</text>
+    <text x="76" y="416" font-size="22" class="t-skill">+ MCP &lt;srv&gt;:&lt;skill&gt;</text>
+    <text x="76" y="458" font-size="20" class="t-muted">핫리로드 · 점진적 공개</text>
+  </g>
+  <g data-part="mcp" class="dim">
+    <path class="wire w-mcp" d="M1130 296 C 1190 296, 1195 266, 1252 266" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path class="wire w-mcp" d="M1130 470 C 1190 470, 1195 496, 1252 496" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1252" y="192" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1280" y="244" font-size="30" font-weight="700" class="t-mcp">로컬 MCP 서버</text>
+    <text x="1280" y="282" font-size="22">mcp.servers · stdio</text>
+    <text x="1280" y="316" font-size="20" class="t-muted">Code Mode(execute) 기본</text>
+    <rect x="1252" y="422" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5" stroke-dasharray="14 8"/>
+    <text x="1280" y="474" font-size="30" font-weight="700" class="t-mcp">원격 MCP 서버</text>
+    <text x="1280" y="512" font-size="22">Streamable HTTP · OAuth</text>
+    <text x="1280" y="546" font-size="20" class="t-muted">풀링 · 자동 재연결</text>
+  </g>
+  <g data-part="policy" class="dim">
+    <path d="M800 596 V642" class="w-rule" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="380" y="644" width="840" height="114" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-rule">Managed Policy · opencode.jsonc · cli.json</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">{ action, resource, effect } 규칙 배열 · 4계층 설정 소스</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>8분. 스킬의 기본 구조는 v1과 완전히 호환되지만, v2에서 추가된 공용 경로·핫리로드·서버 스킬을 중점적으로 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="skill" data-title="크로스 하네스 공용 경로">
+  <h2>한 번 쓴 <code>SKILL.md</code>를 3개 하네스에서 그대로</h2>
+  <div class="cols">
+    <div>
+      <div class="tree"><b>프로젝트 루트/</b>
+├─ .opencode/skills/     <i>opencode 전용</i>
+├─ <b>.agents/skills/</b>       <i>opencode v2 · pi · omp 공용!</i>
+│  └─ release-checklist/
+│     ├─ SKILL.md
+│     ├─ references/
+│     └─ scripts/
+└─ .claude/skills/       <i>호환 경로</i></div>
+    </div>
+    <div>
+      <ul class="small">
+        <li>v1의 <code>SKILL.md</code>는 <strong>수정 없이 100% 호환</strong></li>
+        <li>초기 요청에는 <code>name</code>과 <code>description</code>만 전달 (<strong>점진적 공개</strong>)</li>
+        <li>v2에서 <code>skill</code> 도구 호출 인자는 <code>{ id: "스킬이름" }</code> (v1의 <code>name</code>에서 변경)</li>
+        <li>파일 수정 시 서버의 파일 감시로 <strong>즉시 핫리로드</strong></li>
+      </ul>
+      <div class="callout small"><p>팀이 opencode v2, pi, omp를 섞어 쓴다면 공통 업무 매뉴얼은 <code>.agents/skills/</code>에 두세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/04-skills-hotreload</div>
+  <aside class="notes"><p>실제로 V2-04 check.py에서 .opencode/skills와 .agents/skills 둘 다 초기 요청에 로드되고, 본문 마커는 skill(id=...) 호출 후에만 들어가는 것을 검증했습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="skill" data-title="MCP 서버 제공 스킬">
+  <h2>v2 신기능: MCP 서버가 직접 제공하는 <code>&lt;server&gt;:&lt;skill&gt;</code></h2>
+  <div class="cols c64">
+    <div>
+      <ul>
+        <li>로컬 파일뿐 아니라 <strong>원격 MCP 서버가 자체 업무 절차 스킬을 네임스페이스 형태(<code>&lt;server&gt;:&lt;skill&gt;</code>)로 배포</strong>할 수 있다</li>
+        <li>사내 플랫폼 팀이 API 사용법·장애 대응 절차를 서버 한 곳에서 갱신하면 전 팀원에 자동 반영된다</li>
+        <li><strong>버전별 보안 승인 플로우</strong>: 외부 서버 지시문의 프롬프트 인젝션을 막기 위해 처음 로드하거나 버전이 바뀔 때 사용자 승인을 거친다</li>
+      </ul>
+    </div>
+    <div class="callout warn small">
+      <p><strong>v1과 달라진 진단 명령</strong></p>
+      <p>v1의 <code>opencode debug skill</code>은 v2.6.7에 없습니다(<code>debug</code> 하위: <code>agents</code>, <code>config</code>, <code>heap-dump</code>, <code>paths</code>). 스킬 탐색 확인은 TUI, <code>ctx.skill.list()</code>, 또는 V2-04 <code>check.py</code>를 사용합니다.</p>
+    </div>
+  </div>
+  <div class="ref">docs/opencode-v2/guide/02-skills.md</div>
+  <aside class="notes"><p>서버 제공 스킬은 "도구(MCP) + 그 도구를 쓰는 팀 절차(Skill)"를 서버 측에서 한 묶음으로 배포할 수 있게 해 줍니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="skill" data-title="데모: V2-04 스킬">
+  <div class="demo-mark">데모</div>
+  <h2>다중 경로 스킬 탐지와 점진적 공개 검증</h2>
+  <div class="cols c64">
+    <figure class="code " data-lang="bash"><figcaption>Terminal</figcaption><pre><code><span class="t-prompt">$</span> cd examples/opencode-v2/04-skills-hotreload
+<span class="t-prompt">$</span> python3 check.py
+[PASS] opencode run 정상 종료
+[PASS] 초기 요청에 .opencode/skills의 release-checklist 메타데이터 포함
+[PASS] 초기 요청에 .agents/skills의 cross-harness-note 메타데이터 포함
+[PASS] 점진적 공개: 초기 요청에는 본문 마커([RELEASE-CHECK-OK])가 들어가지 않음
+[PASS] skill 도구 호출 후 본문([RELEASE-CHECK-OK])이 모델에게 전달됨</code></pre></figure>
+    <ol class="steps small">
+      <li><code>.opencode/skills</code>와 <code>.agents/skills</code> 동시 배치</li>
+      <li>초기 요청에 본문이 빠진 점진적 공개 확인</li>
+      <li><code>skill({ id: "release-checklist" })</code> 호출 시 본문 주입 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/opencode-v2/04-skills-hotreload</div>
+  <aside class="notes"><p>v1에서 넘어온 자동화 스크립트가 skill 도구 인자로 name을 쓰고 있다면 id로 바꿔야 합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="심화: SKILL.md 설계와 description 원칙">
+  <h2>심화: 잘 불리는 <code>SKILL.md</code>와 <code>scripts/</code>·<code>references/</code> 구조</h2>
+  <div class="cols">
+    <div>
+      <h3>description 작성 3원칙</h3>
+      <ul class="small">
+        <li><strong>무엇을 하는가 + 언제 쓰는가</strong>를 함께 적는다 (예: <code>"배포 체크리스트", "릴리스 점검" 요청에 사용</code>)</li>
+        <li>"도움을 주는 스킬" 같은 추상 문구는 모델이 선택하지 않는다</li>
+        <li>긴 체크리스트·예시·템플릿은 본문에 다 쓰지 말고 <code>references/</code>로 빼서 필요할 때만 <code>read</code>하게 한다</li>
+      </ul>
+    </div>
+    <div class="callout small">
+      <p><strong>결정적 작업은 <code>scripts/</code>로 분리</strong></p>
+      <p>로그 집계·커밋 분류·비밀값 스캔처럼 정확도가 중요한 단계는 스킬 안의 Python/Node 스크립트가 처리하고, 모델은 요약·해석만 맡깁니다.</p>
+      <p class="tiny muted" style="margin-top:10px">스킬 4단계 패턴(S1~S5)의 방대한 예제는 <a href="../opencode-v1/index.html">opencode v1 아카이브</a>에서도 그대로 참고할 수 있습니다(v2와 100% 호환).</p>
+    </div>
+  </div>
+  <div class="ref">docs/opencode-v2/guide/02-skills.md</div>
+  <aside class="notes"><p>스킬 파일 포맷 자체는 v1과 v2, pi, omp 모두 Agent Skills 표준을 공유합니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="mcp" data-title="5. MCP v2와 Code Mode">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">5</div>
+      <h2>MCP v2</h2>
+      <p class="lead">mcp.servers, Code Mode(execute), &lt;tool-repair&gt;, 풀링과 원격 재연결</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="OpenCode v2 공유 서비스, 스킬, Code Mode MCP, Plugin.define, 정책 구조">
+  <g data-part="model">
+    <rect x="460" y="14" width="680" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="54" text-anchor="middle" font-size="30" font-weight="700">멀티 클라이언트 &amp; 모델 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">TUI · run · Web/App (pair) · 원격 machine · IDE (acp) · Worktrees</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">opencode v2 서비스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">공유 백그라운드 서버 (service/serve) · 실시간 핫리로드</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">read</text>
+      <rect x="598" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="640" y="336" text-anchor="middle">edit</text>
+      <rect x="692" y="308" width="90" height="42" rx="8" fill="#e6ebe8"/><text x="737" y="336" text-anchor="middle">shell</text>
+      <rect x="792" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="835" y="336" text-anchor="middle">skill</text>
+      <rect x="888" y="308" width="110" height="42" rx="8" fill="#e6ebe8"/><text x="943" y="336" text-anchor="middle">subagent</text>
+      <rect x="1008" y="308" width="102" height="42" rx="8" fill="#dcebe4"/><text x="1059" y="336" text-anchor="middle" fill="#1f7356" font-weight="700">execute</text>
+    </g>
+  </g>
+  <g data-part="plugin" class="dim">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="514" y="416" width="572" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="30" font-weight="700" class="t-plugin">Plugin.define (@opencode/plugin)</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ctx.tool · ctx.shell · ctx.permission · ctx.session · ctx.storage</text>
+    <text x="800" y="536" text-anchor="middle" font-size="19" class="t-muted">런타임 내장(설치 지연 0) · Semver 자동 업데이트·롤백</text>
+  </g>
+  <g data-part="skill" class="dim">
+    <path class="wire w-skill" d="M350 350 C 410 350, 420 330, 470 330" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M50 220 H292 L350 278 V484 H50 Z" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <path d="M292 220 V278 H350" fill="none" class="w-skill" stroke-width="5"/>
+    <text x="76" y="302" font-size="36" font-weight="700" class="t-skill">스킬</text>
+    <text x="76" y="346" font-size="22">.opencode/skills</text>
+    <text x="76" y="380" font-size="22">.agents/skills 공용</text>
+    <text x="76" y="416" font-size="22" class="t-skill">+ MCP &lt;srv&gt;:&lt;skill&gt;</text>
+    <text x="76" y="458" font-size="20" class="t-muted">핫리로드 · 점진적 공개</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 296 C 1190 296, 1195 266, 1252 266" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path class="wire w-mcp" d="M1130 470 C 1190 470, 1195 496, 1252 496" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1252" y="192" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1280" y="244" font-size="30" font-weight="700" class="t-mcp">로컬 MCP 서버</text>
+    <text x="1280" y="282" font-size="22">mcp.servers · stdio</text>
+    <text x="1280" y="316" font-size="20" class="t-muted">Code Mode(execute) 기본</text>
+    <rect x="1252" y="422" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5" stroke-dasharray="14 8"/>
+    <text x="1280" y="474" font-size="30" font-weight="700" class="t-mcp">원격 MCP 서버</text>
+    <text x="1280" y="512" font-size="22">Streamable HTTP · OAuth</text>
+    <text x="1280" y="546" font-size="20" class="t-muted">풀링 · 자동 재연결</text>
+  </g>
+  <g data-part="policy" class="dim">
+    <path d="M800 596 V642" class="w-rule" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="380" y="644" width="840" height="114" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-rule">Managed Policy · opencode.jsonc · cli.json</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">{ action, resource, effect } 규칙 배열 · 4계층 설정 소스</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>10분. OpenCode v2.6.7에서 가장 인상적인 실전 개선 중 하나인 MCP Code Mode와 탄력적 재연결을 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="mcp" data-title="V2-05 Code Mode MCP">
+  <h2><span class="tag mcp">V2-05</span>MCP 도구는 기본으로 <em>Code Mode(<code>execute</code>)</em>로 묶입니다</h2>
+  <div class="cols">
+    <div>
+      <figure class="code sm" data-lang="jsonc"><figcaption>opencode.jsonc</figcaption><pre><code>{
+  <span class="t-key">"$schema"</span>: <span class="t-str">"https://opencode.ai/config.json"</span>,
+  <span class="t-key">"mcp"</span>: {
+    <span class="t-key">"servers"</span>: {
+      <span class="t-key">"glossary"</span>: {
+        <span class="t-key">"type"</span>: <span class="t-str">"local"</span>,
+        <span class="t-key">"command"</span>: [<span class="t-str">"python3"</span>, <span class="t-str">"server.py"</span>]
+      }
+    }
+  }
+}</code></pre></figure>
+      <p class="small">모델에 전달되는 도구 목록에 개별 <code>glossary_lookup_term</code> 대신 <strong><code>execute</code> 하나</strong>만 추가되어 컨텍스트 토큰을 대폭 아낍니다.</p>
+    </div>
+    <div>
+      <figure class="code sm" data-lang="js"><figcaption>모델이 execute 도구로 보내는 JS 코드</figcaption><pre><code><span class="t-com">// 여러 MCP 도구를 코드로 조합·필터링</span>
+<span class="t-kw">const</span> def = <span class="t-kw">await</span> tools.glossary.lookup_term({
+  term: <span class="t-str">"롤백"</span>
+});
+<span class="t-kw">return</span> def;</code></pre></figure>
+      <div class="callout small">
+        <p><strong>자동 <code>&lt;tool-repair&gt;</code></strong></p>
+        <p>모델이 예전 습관대로 <code>glossary_lookup_term</code>을 직접 불러도 실패시키지 않고, v2가 <code>execute</code> 안에서 실행해 결과를 돌려주며 다음 호출법을 교정해 줍니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/05-mcp-local-codemode</div>
+  <aside class="notes"><p>실제 v2.6.7에서 FakeLLM이 glossary_lookup_term을 직접 불렀더니 &lt;tool-repair&gt; 메시지와 함께 실제 결과(ADR 정의)가 그대로 돌아오는 것을 V2-05에서 확인했습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="mcp" data-title="V2-06 원격 HTTP MCP와 재연결">
+  <h2><span class="tag mcp">V2-06</span>원격 Streamable HTTP, 커넥션 풀링 &amp; 자동 재연결</h2>
+  <div class="cols c64">
+    <figure class="code sm" data-lang="jsonc"><figcaption>opencode.jsonc (원격 팀 서버)</figcaption><pre><code>{
+  <span class="t-key">"mcp"</span>: {
+    <span class="t-key">"servers"</span>: {
+      <span class="t-key">"team"</span>: {
+        <span class="t-key">"type"</span>: <span class="t-str">"remote"</span>,
+<span class="hl">        <span class="t-key">"url"</span>: <span class="t-str">"http://127.0.0.1:3927/mcp"</span>,</span>
+<span class="hl">        <span class="t-key">"oauth"</span>: <span class="t-kw">false</span>,</span>
+<span class="hl">        <span class="t-key">"headers"</span>: {</span>
+<span class="hl">          <span class="t-key">"Authorization"</span>: <span class="t-str">"Bearer {env:TEAM_MCP_TOKEN}"</span></span>
+<span class="hl">        }</span>
+      }
+    }
+  }
+}</code></pre></figure>
+    <div>
+      <ul class="small">
+        <li><strong>커넥션 풀링</strong>: 공유 백그라운드 서비스가 프로젝트 간 영속 MCP 연결을 재사용해 기동 비용 절감</li>
+        <li><strong>탄력적 재연결</strong>: 원격 서버가 재배포되어 끊겨도 다음 호출 시 자동 재연결 (<code>boot-1</code> → <code>boot-2</code>)</li>
+        <li><strong>CLI 관리</strong>: <code>opencode mcp add</code>, <code>list</code>, <code>auth</code>(OAuth), <code>logout</code></li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/06-mcp-remote-reconnect</div>
+  <aside class="notes"><p>직접 Streamable HTTP 서버를 구현할 때는 POST 외에 GET→405, DELETE→204를 깔끔히 응답하도록 처리해야 로그가 깨끗합니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="mcp" data-title="데모: V2-05 & V2-06">
+  <div class="demo-mark">데모</div>
+  <h2>Code Mode <code>execute</code>, <code>&lt;tool-repair&gt;</code>, 원격 재연결</h2>
+  <div class="cols c64">
+    <figure class="code " data-lang="bash"><figcaption>Terminal</figcaption><pre><code><span class="t-prompt">$</span> python3 tools/run_checks.py 05-mcp-local-codemode 06-mcp-remote-reconnect
+<span class="t-com">### examples/opencode-v2/05-mcp-local-codemode</span>
+[PASS] 메인 요청의 도구 목록에 execute가 포함되고 glossary_*는 직접 선언되지 않음
+[PASS] execute 내부에서 tools.glossary.lookup_term(<span class="t-str">'롤백'</span>) 호출 성공
+[PASS] 직접 호출(glossary_lookup_term) 시 v2가 &amp;lt;tool-repair&amp;gt;로 자동 복구 후 결과 반환
+<span class="t-com">### examples/opencode-v2/06-mcp-remote-reconnect</span>
+[PASS] boot-1 인스턴스 응답 수신
+[PASS] boot-2 인스턴스 응답 수신
+[PASS] 잘못된 토큰으로는 boot-2 데이터를 읽지 못함</code></pre></figure>
+    <ol class="steps small">
+      <li>로컬 stdio 서버가 <code>execute</code>로만 노출됨 확인</li>
+      <li>직접 호출 시 <code>&lt;tool-repair&gt;</code> 확인</li>
+      <li>원격 서버 재기동(<code>boot-1</code>→<code>boot-2</code>) 및 401 차단 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/opencode-v2/05-mcp-local-codemode · 06-mcp-remote-reconnect</div>
+  <aside class="notes"><p>두 예제 모두 15초 안에 실제 stdio/HTTP MCP 통신을 끝까지 검증합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="mcp" data-title="심화: Streamable HTTP 서버 체크리스트">
+  <h2>심화: 팀 원격 MCP 서버 직접 운영할 때의 체크리스트</h2>
+  <div class="cols">
+    <table class="compact">
+      <tr><th class="mcp">항목</th><th class="mcp">실무 권장 구현</th></tr>
+      <tr><td><strong>메서드 응답</strong></td><td><code>POST /mcp</code> JSON-RPC · 알림은 <code>202</code> · <code>GET</code>은 <code>405</code> · <code>DELETE</code>는 <code>204</code></td></tr>
+      <tr><td><strong>인증</strong></td><td>팀 공용은 <code>Authorization: Bearer {env:...}</code> + <code>oauth: false</code> 또는 OAuth</td></tr>
+      <tr><td><strong>작은 결과</strong></td><td>페이지네이션·필드 축약으로 응답 크기 제한 (컨텍스트 보호)</td></tr>
+      <tr><td><strong>오류 규약</strong></td><td>비즈니스 실패는 JSON-RPC 에러 대신 <code>isError: true</code> + 대안 안내</td></tr>
+    </table>
+    <div class="callout small">
+      <p><strong>v2 Code Mode와 찰떡궁합인 이유</strong></p>
+      <p>서버가 <code>structuredContent</code>나 깔끔한 JSON 텍스트를 반환하면, 모델이 <code>execute</code> 스크립트 안에서 여러 API 응답을 <code>Promise.all()</code>로 합치고 필터링해 토큰을 80% 이상 절감합니다.</p>
+    </div>
+  </div>
+  <div class="ref">docs/opencode-v2/guide/03-mcp.md</div>
+  <aside class="notes"><p>실제로 V2-06의 remote_server.py가 GET→405, DELETE→204, 알림→202를 깔끔히 처리하는 최소 표준 레퍼런스입니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="plugin" data-title="6. 플러그인 v2">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">6</div>
+      <h2>플러그인 v2</h2>
+      <p class="lead">Plugin.define, 내장 @opencode/plugin, 26개 ctx 네임스페이스</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="OpenCode v2 공유 서비스, 스킬, Code Mode MCP, Plugin.define, 정책 구조">
+  <g data-part="model">
+    <rect x="460" y="14" width="680" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="54" text-anchor="middle" font-size="30" font-weight="700">멀티 클라이언트 &amp; 모델 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">TUI · run · Web/App (pair) · 원격 machine · IDE (acp) · Worktrees</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">opencode v2 서비스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">공유 백그라운드 서버 (service/serve) · 실시간 핫리로드</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">read</text>
+      <rect x="598" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="640" y="336" text-anchor="middle">edit</text>
+      <rect x="692" y="308" width="90" height="42" rx="8" fill="#e6ebe8"/><text x="737" y="336" text-anchor="middle">shell</text>
+      <rect x="792" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="835" y="336" text-anchor="middle">skill</text>
+      <rect x="888" y="308" width="110" height="42" rx="8" fill="#e6ebe8"/><text x="943" y="336" text-anchor="middle">subagent</text>
+      <rect x="1008" y="308" width="102" height="42" rx="8" fill="#dcebe4"/><text x="1059" y="336" text-anchor="middle" fill="#1f7356" font-weight="700">execute</text>
+    </g>
+  </g>
+  <g data-part="plugin">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="514" y="416" width="572" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="30" font-weight="700" class="t-plugin">Plugin.define (@opencode/plugin)</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ctx.tool · ctx.shell · ctx.permission · ctx.session · ctx.storage</text>
+    <text x="800" y="536" text-anchor="middle" font-size="19" class="t-muted">런타임 내장(설치 지연 0) · Semver 자동 업데이트·롤백</text>
+  </g>
+  <g data-part="skill" class="dim">
+    <path class="wire w-skill" d="M350 350 C 410 350, 420 330, 470 330" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M50 220 H292 L350 278 V484 H50 Z" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <path d="M292 220 V278 H350" fill="none" class="w-skill" stroke-width="5"/>
+    <text x="76" y="302" font-size="36" font-weight="700" class="t-skill">스킬</text>
+    <text x="76" y="346" font-size="22">.opencode/skills</text>
+    <text x="76" y="380" font-size="22">.agents/skills 공용</text>
+    <text x="76" y="416" font-size="22" class="t-skill">+ MCP &lt;srv&gt;:&lt;skill&gt;</text>
+    <text x="76" y="458" font-size="20" class="t-muted">핫리로드 · 점진적 공개</text>
+  </g>
+  <g data-part="mcp" class="dim">
+    <path class="wire w-mcp" d="M1130 296 C 1190 296, 1195 266, 1252 266" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path class="wire w-mcp" d="M1130 470 C 1190 470, 1195 496, 1252 496" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1252" y="192" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1280" y="244" font-size="30" font-weight="700" class="t-mcp">로컬 MCP 서버</text>
+    <text x="1280" y="282" font-size="22">mcp.servers · stdio</text>
+    <text x="1280" y="316" font-size="20" class="t-muted">Code Mode(execute) 기본</text>
+    <rect x="1252" y="422" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5" stroke-dasharray="14 8"/>
+    <text x="1280" y="474" font-size="30" font-weight="700" class="t-mcp">원격 MCP 서버</text>
+    <text x="1280" y="512" font-size="22">Streamable HTTP · OAuth</text>
+    <text x="1280" y="546" font-size="20" class="t-muted">풀링 · 자동 재연결</text>
+  </g>
+  <g data-part="policy" class="dim">
+    <path d="M800 596 V642" class="w-rule" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="380" y="644" width="840" height="114" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-rule">Managed Policy · opencode.jsonc · cli.json</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">{ action, resource, effect } 규칙 배열 · 4계층 설정 소스</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>11분. v1에서 가장 크게 바뀐 플러그인 시스템을 실증 코드로 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="plugin" data-title="v1 vs v2 플러그인 코드 대조">
+  <h2>v1 플러그인은 v2에서 동작하지 않습니다 — 이렇게 바꿉니다</h2>
+  <div class="cols">
+    <figure class="code sm" data-lang="js"><figcaption>v1 (동작 불가 — PluginModule.LoadError)</figcaption><pre><code><span class="t-com">// @opencode-ai/plugin (npm 설치 필요)</span>
+<span class="t-kw">export</span> <span class="t-kw">const</span> EnvGuard = <span class="t-kw">async</span> ({ directory }) =&gt; {
+  <span class="t-kw">return</span> {
+    <span class="t-str">"tool.execute.before"</span>: <span class="t-kw">async</span> (input, output) =&gt; {
+      <span class="t-kw">if</span> (input.tool === <span class="t-str">"bash"</span>) { ... }
+    },
+  };
+};</code></pre></figure>
+    <figure class="code sm" data-lang="ts"><figcaption>v2 (런타임 내장 @opencode/plugin)</figcaption><pre><code><span class="hl"><span class="t-kw">import</span> { Plugin } <span class="t-kw">from</span> <span class="t-str">"@opencode/plugin"</span>;</span>
+
+<span class="hl"><span class="t-kw">export</span> <span class="t-kw">default</span> Plugin.define({</span>
+<span class="hl">  id: <span class="t-str">"v2-env-guard"</span>,</span>
+<span class="hl">  <span class="t-kw">async</span> setup(ctx) {</span>
+    <span class="t-com">// ctx.location.directory 로 작업 경로 접근</span>
+<span class="hl">    <span class="t-kw">await</span> ctx.tool.hook(<span class="t-str">"execute.before"</span>, (ev) =&gt; {</span>
+      <span class="t-kw">if</span> (ev.tool === <span class="t-str">"shell"</span>) { ... }
+    });
+  },
+});</code></pre></figure>
+  </div>
+  <p class="small muted"><code>@opencode/plugin</code>이 바이너리에 내장되어 별도 <code>node_modules</code> 설치가 필요 없습니다. v1의 "상수 export 시 파일 전체 무음 실패" 함정도 <code>export default Plugin.define(...)</code> 단일 진입점으로 해소되었습니다.</p>
+  <div class="ref">examples/opencode-v2/07-plugin-define-guard</div>
+  <aside class="notes"><p>v1에서 가장 고생했던 export 함정과 npm 설치 70초 정지가 v2에서 한 번에 해결되었습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="plugin" data-title="26개 ctx 네임스페이스">
+  <h2><code>setup(ctx)</code>가 열어 주는 26개 네임스페이스 (핵심 7종)</h2>
+  <table class="compact">
+    <tr><th class="plugin">네임스페이스</th><th class="plugin">주요 메서드 (v2.6.7 실증)</th><th class="plugin">실무 용도</th></tr>
+    <tr><td><code>ctx.tool</code></td><td><code>hook("execute.before" | "execute.after")</code>, <code>transform</code>, <code>list</code></td><td>차단·감사·출력 가공·도구 추가</td></tr>
+    <tr><td><code>ctx.shell</code></td><td><code>hook("create.before")</code></td><td>셸 <code>command</code>, <code>cwd</code>, <code>env</code>, <code>timeout</code> 주입/수정</td></tr>
+    <tr><td><code>ctx.permission</code></td><td><code>hook("evaluate")</code>, <code>list</code>, <code>reply</code>, <code>assert</code></td><td>동적 권한 판정(<code>event.effect = "deny"</code>)</td></tr>
+    <tr><td><code>ctx.session</code></td><td><code>hook("compaction")</code>, <code>prompt</code>, <code>compact</code>, <code>instructions</code></td><td>세션 압축 훅·시스템 지시 제어</td></tr>
+    <tr><td><code>ctx.storage</code></td><td><code>get</code>, <code>set</code>, <code>remove</code>, <code>scan</code></td><td>플러그인 전용 영속 KV 저장소</td></tr>
+    <tr><td><code>ctx.event</code></td><td><code>subscribe</code></td><td>서버 전역 이벤트 스트림 수신</td></tr>
+    <tr><td><code>ctx.skill</code> / <code>mcp</code> / <code>worktree</code></td><td><code>list</code>, <code>transform</code>, <code>reload</code>, <code>create</code></td><td>하네스 리소스 프로그래밍 제어</td></tr>
+  </table>
+  <div class="ref">docs/opencode-v2/guide/04-plugins.md</div>
+  <aside class="notes"><p>v1에는 없던 ctx.storage와 정식 ctx.permission.hook("evaluate"), ctx.worktree API가 v2 플러그인의 격을 완전히 바꿨습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="plugin" data-title="V2-07 .env 가드 포팅">
+  <h2><span class="tag plugin">V2-07</span><code>execute.before</code>로 <code>.env</code> 읽기 &amp; 셸 우회 차단</h2>
+  <div class="cols c64">
+    <figure class="code sm" data-lang="ts"><figcaption>.opencode/plugins/env-guard.ts (핵심)</figcaption><pre><code><span class="t-kw">export</span> <span class="t-kw">default</span> Plugin.define({
+  id: <span class="t-str">"v2-env-guard"</span>,
+  <span class="t-kw">async</span> setup(ctx) {
+    <span class="t-kw">await</span> ctx.tool.hook(<span class="t-str">"execute.before"</span>, (event) =&gt; {
+      <span class="t-kw">const</span> input = event.input <span class="t-kw">as</span> Record&amp;lt;string, any&amp;gt;;
+<span class="hl">      <span class="t-com">// v2 read/edit/write 인자는 path, 셸 도구명은 shell</span></span>
+      <span class="t-kw">if</span> (event.tool === <span class="t-str">"read"</span> &amp;amp;&amp;amp; /\.env(?!\.example)/.test(input?.path))
+<span class="hl">        <span class="t-kw">throw</span> <span class="t-kw">new</span> Error(<span class="t-str">"[v2-env-guard] .env 금지 — .env.example 사용"</span>);</span>
+<span class="hl">      <span class="t-kw">if</span> (event.tool === <span class="t-str">"shell"</span> &amp;amp;&amp;amp; /cat\s+.*\.env\b/.test(input?.command))</span>
+        <span class="t-kw">throw</span> <span class="t-kw">new</span> Error(<span class="t-str">"[v2-env-guard] shell .env 우회 금지"</span>);
+    });
+  },
+<span class="hl">});</span></code></pre></figure>
+    <div>
+      <ul class="small">
+        <li><code>throw new Error(...)</code>하면 도구를 실행하지 않고 <strong>오류와 대안을 모델에게 그대로 전달</strong></li>
+        <li><code>--auto</code> 실행에서도 예외 없이 차단</li>
+        <li><code>.env.example</code>은 허용해 작업 흐름 유지</li>
+        <li>비밀값 문자열이 모델 요청 본문 어디에도 남지 않음을 <code>check.py</code>로 검증</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/07-plugin-define-guard</div>
+  <aside class="notes"><p>v2에서 read/write/edit의 경로 키가 filePath에서 path로 바뀐 점에 꼭 주의하세요.</p></aside>
+</section>
+
+<section class="slide" data-chapter="plugin" data-title="V2-08 감사·셸·스토리지">
+  <h2><span class="tag plugin">V2-08</span>감사 로그 + 셸 환경 주입 + 내장 KV 스토리지</h2>
+  <div class="cols c64">
+    <figure class="code sm" data-lang="ts"><figcaption>.opencode/plugins/audit-shell.ts</figcaption><pre><code><span class="t-kw">export</span> <span class="t-kw">default</span> Plugin.define({
+  id: <span class="t-str">"v2-audit-and-shell"</span>,
+  <span class="t-kw">async</span> setup(ctx) {
+<span class="hl">    <span class="t-kw">const</span> n = Number((<span class="t-kw">await</span> ctx.storage.get(<span class="t-str">"bootCount"</span>)) ?? <span class="t-num">0</span>);</span>
+<span class="hl">    <span class="t-kw">await</span> ctx.storage.set(<span class="t-str">"bootCount"</span>, n + <span class="t-num">1</span>);</span>
+
+    <span class="t-kw">await</span> ctx.shell.hook(<span class="t-str">"create.before"</span>, (ev) =&gt; {
+      ev.env = { ...(ev.env || {}), SEMINAR_TRACE_ID: <span class="t-str">"trace-v2-demo"</span> };
+<span class="hl">    });</span>
+<span class="hl"></span>
+    <span class="t-kw">await</span> ctx.tool.hook(<span class="t-str">"execute.after"</span>, (ev) =&gt; {
+      <span class="t-com">// ev.tool, ev.codemode, ev.status, ev.agent 기록</span>
+      appendAudit({ tool: ev.tool, codemode: ev.codemode, status: ev.status });
+<span class="hl">    });</span>
+<span class="hl">  },</span>
+<span class="hl">});</span></code></pre></figure>
+    <div>
+      <ul class="small">
+        <li><strong><code>ctx.storage</code></strong>: 외부 파일/DB 없이 플러그인 상태 영속 저장</li>
+        <li><strong><code>ctx.shell.hook</code></strong>: 에이전트 셸 프로세스에만 추적 ID·프록시·환경 변수 주입</li>
+        <li><strong><code>execute.after</code></strong>: <code>codemode: true</code> 플래그와 함께 Code Mode 안쪽 MCP 호출까지 빠짐없이 기록</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/08-plugin-audit-shell</div>
+  <aside class="notes"><p>특히 execute.after가 Code Mode 내부에서 실행된 개별 MCP 도구까지 기록해 준다는 점이 보안 감사에서 매우 강력합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="V2-09 동적 권한 평가 훅">
+  <h2><span class="tag plugin">V2-09</span><code>ctx.permission.hook("evaluate")</code>: 정적 정책을 넘어 동적 <code>deny</code></h2>
+  <div class="cols c64">
+    <figure class="code sm" data-lang="ts"><figcaption>.opencode/plugins/policy-events.ts</figcaption><pre><code><span class="t-kw">await</span> ctx.permission.hook(<span class="t-str">"evaluate"</span>, (event) =&gt; {
+  <span class="t-com">// v2는 "echo prep &amp;&amp; git push --force"를</span>
+<span class="hl">  <span class="t-com">// resources: ["echo prep", "git push --force ..."] 배열로 AST 분해한다!</span></span>
+<span class="hl">  <span class="t-kw">const</span> list = (event.resources || []).map(String);</span>
+<span class="hl">  <span class="t-kw">if</span> (event.action === <span class="t-str">"shell"</span> &amp;amp;&amp;amp; list.some((r) =&gt; /git\s+push\b.*--force/i.test(r))) {</span>
+<span class="hl">    event.effect = <span class="t-str">"deny"</span>;</span>
+<span class="hl">  }</span>
+});</code></pre></figure>
+    <div>
+      <ul class="small">
+        <li>v1의 <code>permission.ask</code> 훅은 호출되지 않았지만, v2의 <code>permission.hook("evaluate")</code>는 정식으로 매 평가마다 실행</li>
+        <li><strong>셸 AST 분해</strong>: <code>&amp;&amp;</code>나 <code>|</code>로 묶은 복합 명령도 개별 명령 배열(<code>event.resources</code>)로 쪼개어 전달</li>
+        <li>브랜치 상태·시간대·사내 API를 조회해 동적으로 <code>event.effect = "deny"</code> 가능</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/09-plugin-policy-events</div>
+  <aside class="notes"><p>v2가 셸 파이프라인을 AST로 분해해 event.resources 배열로 넘겨 준다는 점은 V2-09를 검증하며 확인한 아주 유용한 디테일입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="패키지 플러그인 자동 업데이트">
+  <h2>패키지 플러그인 배포·자동 업데이트·자동 롤백</h2>
+  <div class="cols">
+    <figure class="code sm" data-lang="jsonc"><figcaption>opencode.jsonc</figcaption><pre><code>{
+  <span class="t-key">"plugins"</span>: [
+    <span class="t-str">"opencode-acme-plugin@^1.2.0"</span>,
+    {
+      <span class="t-key">"package"</span>: <span class="t-str">"./plugins/local-guard"</span>,
+      <span class="t-key">"options"</span>: { <span class="t-key">"strict"</span>: <span class="t-kw">true</span> }
+    }
+  ]
+}</code></pre></figure>
+    <div>
+      <figure class="code term sm" data-lang="bash"><figcaption>플러그인 관리 CLI</figcaption><pre><code><span class="t-prompt">$</span> opencode plugin add @acme/opencode-plugin
+<span class="t-prompt">$</span> opencode plugin list <span class="t-flag">--builtin</span>
+<span class="t-prompt">$</span> opencode plugin check
+<span class="t-prompt">$</span> opencode plugin update</code></pre></figure>
+      <p class="small muted">버전 범위(<code>^1.2.0</code>, <code>@latest</code>, Git 브랜치)로 선언하면 시작 시와 24시간마다 업데이트를 확인하고, 새 버전 로드에 실패하면 직전 버전으로 자동 롤백합니다.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>팀 공용 플러그인을 npm 사내 레지스트리나 git으로 배포할 때 운영 부담을 크게 줄여 줍니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="plugin" data-title="데모: V2-07 & V2-09">
+  <div class="demo-mark">데모</div>
+  <h2><code>Plugin.define</code> 가드와 동적 권한 평가 실행</h2>
+  <div class="cols c64">
+    <figure class="code " data-lang="bash"><figcaption>Terminal</figcaption><pre><code><span class="t-prompt">$</span> python3 tools/run_checks.py 07-plugin-define-guard 09-plugin-policy-events
+<span class="t-com">### examples/opencode-v2/07-plugin-define-guard</span>
+[PASS] read .env와 shell cat .env 모두 차단됨 (BLOCKED 2건)
+[PASS] .env.example 읽기는 허용되어 DEMO_API_KEY 반환
+[PASS] 실제 비밀값은 모델 요청 본문 어디에도 노출되지 않음
+<span class="t-com">### examples/opencode-v2/09-plugin-policy-events</span>
+[PASS] 복합 명령(echo &amp;amp;&amp;amp; git push <span class="t-flag">--force</span>)을 resources 배열로 분해해 동적 deny 격상
+[PASS] 동적 deny된 명령은 실제로 error 상태로 차단됨</code></pre></figure>
+    <ol class="steps small">
+      <li>내장 <code>@opencode/plugin</code>으로 지연 없이 로드</li>
+      <li><code>.env</code> 차단 + <code>.env.example</code> 허용 확인</li>
+      <li>복합 셸 명령의 AST 분해 및 동적 <code>deny</code> 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/opencode-v2/07-plugin-define-guard · 09-plugin-policy-events</div>
+  <aside class="notes"><p>v1에서 npm 설치 기다리던 시간 없이 몇 초 만에 플러그인 검증이 끝납니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="V2-11 커스텀 도구 등록 (reg.add)">
+  <h2><span class="tag plugin">V2-11</span><code>ctx.tool.transform</code>: <code>reg.add()</code>로 커스텀 도구 등록</h2>
+  <div class="cols c64">
+    <figure class="code sm" data-lang="ts"><figcaption>.opencode/plugins/custom-tool.ts</figcaption><pre><code><span class="t-kw">await</span> ctx.tool.transform((reg: any) =&gt; {
+<span class="hl">  reg.add({</span>
+<span class="hl">    id: <span class="t-str">"team_oncall"</span>, name: <span class="t-str">"team_oncall"</span>,</span>
+<span class="hl">    options: { codemode: <span class="t-kw">false</span> },   <span class="t-com">// 모델에 직접 노출 (true면 execute 내부)</span></span>
+<span class="hl">    description: <span class="t-str">"사내 서비스의 현재 온콜 담당자 조회"</span>,</span>
+    input:  { <span class="t-kw">type</span>: <span class="t-str">"object"</span>, properties: { service: { <span class="t-kw">type</span>: <span class="t-str">"string"</span> } }, required: [<span class="t-str">"service"</span>] },
+    output: { <span class="t-kw">type</span>: <span class="t-str">"object"</span>, properties: { found: { <span class="t-kw">type</span>: <span class="t-str">"boolean"</span> }, engineer: { <span class="t-kw">type</span>: <span class="t-str">"string"</span> } }, required: [<span class="t-str">"found"</span>] },
+    <span class="t-kw">async</span> execute(args: { service: string }) {
+      <span class="t-kw">const</span> hit = ONCALL[args.service];
+<span class="hl">      <span class="t-kw">return</span> { output: { found: <span class="t-kw">true</span>, engineer: hit.engineer },</span>
+<span class="hl">               content: [{ <span class="t-kw">type</span>: <span class="t-str">"text"</span>, text: <span class="t-str">`${hit.team} · ${hit.engineer}`</span> }] };</span>
+<span class="hl">    },</span>
+  });
+});</code></pre></figure>
+    <div>
+      <ul class="small">
+        <li><code>reg</code> 레지스트리 메서드: <code>list</code>, <code>get</code>, <code>namespace</code>, <code>add</code>, <code>update</code>, <code>remove</code></li>
+        <li>v1의 <code>@opencode-ai/plugin</code> <code>tool()</code>(npm 설치 필요) 없이 런타임 내장만으로 바로 동작</li>
+        <li><strong>실증 주의점</strong>: 반환값에 <code>output</code>을 넣으려면 도구 정의에 <code>output</code> JSON Schema를 함께 선언해야 합니다</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/11-plugin-custom-tool</div>
+  <aside class="notes"><p>output 스키마 없이 output 필드를 반환하면 "Tool result declared output without an output schema" 오류가 난다는 점도 v2.6.7에서 직접 검증했습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="V2-12 출력 시크릿 마스킹">
+  <h2><span class="tag plugin">V2-12</span><code>execute.after</code>에서 로그 속 API 키·JWT 자동 마스킹</h2>
+  <div class="cols c64">
+    <figure class="code sm" data-lang="ts"><figcaption>.opencode/plugins/output-redactor.ts</figcaption><pre><code><span class="t-kw">await</span> ctx.tool.hook(<span class="t-str">"execute.after"</span>, (ev: any) =&gt; {
+<span class="hl">  <span class="t-com">// v2에서 모델에게 돌아가는 텍스트는 ev.result.content[].text 에 있다</span></span>
+<span class="hl">  <span class="t-kw">if</span> (Array.isArray(ev.result?.content)) {</span>
+<span class="hl">    <span class="t-kw">for</span> (<span class="t-kw">const</span> part <span class="t-kw">of</span> ev.result.content) {</span>
+<span class="hl">      <span class="t-kw">if</span> (<span class="t-kw">typeof</span> part?.text === <span class="t-str">"string"</span>) {</span>
+<span class="hl">        part.text = part.text</span>
+<span class="hl">          .replace(/sk-live-[A-Za-z0-<span class="t-num">9</span>]{<span class="t-num">8</span>,}/g, <span class="t-str">"[REDACTED-API-KEY]"</span>)</span>
+<span class="hl">          .replace(/Bearer\s+[A-Za-z0-<span class="t-num">9</span>._-]{<span class="t-num">12</span>,}/g, <span class="t-str">"Bearer [REDACTED-TOKEN]"</span>);</span>
+      }
+    }
+  }
+});</code></pre></figure>
+    <div>
+      <ul class="small">
+        <li><code>.env</code>를 막아도 앱 로그(<code>sample-app.log</code>)에 찍힌 토큰이 모델로 유출될 수 있다</li>
+        <li><code>ev.result.content[].text</code>를 치환하면 일반 로그는 유지하면서 원본 비밀값만 <strong>모델 요청 본문에서 100% 제거</strong></li>
+        <li><code>shell</code> 출력 객체(<code>ev.result.output.output</code>)까지 함께 치환해 이중 보호</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/12-plugin-output-redaction</div>
+  <aside class="notes"><p>v1의 P11(output.output 치환)에서 v2(ev.result.content[].text 치환)로 구조가 바뀐 핵심 포인트입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="V2-14 내장 도구 보강 & 인트로스펙션">
+  <h2><span class="tag plugin">V2-14</span><code>reg.update()</code> 내장 도구 보강 &amp; 하네스 인트로스펙션</h2>
+  <div class="cols c64">
+    <figure class="code sm" data-lang="ts"><figcaption>.opencode/plugins/dynamic-transform.ts</figcaption><pre><code><span class="t-kw">await</span> ctx.tool.transform((reg: any) =&gt; {
+<span class="hl">  <span class="t-com">// 주의: reg.update 콜백은 반환값이 아니라 tool 객체를 제자리 수정(in-place)</span></span>
+<span class="hl">  reg.update(<span class="t-str">"read"</span>, (tool: any) =&gt; {</span>
+<span class="hl">    tool.description += <span class="t-str">" [TEAM-HINT: *.example 우선 확인]"</span>;</span>
+<span class="hl">  });</span>
+  reg.remove(<span class="t-str">"websearch"</span>);   <span class="t-com">// 불필요한 내장 도구 동적 제거</span>
+});
+<span class="hl"></span>
+<span class="t-kw">const</span> { data: agents } = <span class="t-kw">await</span> ctx.agent.list(); <span class="t-com">// ctx.app.version 도 조회 가능</span></code></pre></figure>
+    <div>
+      <ul class="small">
+        <li>v1의 <code>tool.definition</code> 훅을 v2에서는 <code>reg.update("read", ...)</code>로 깔끔하게 대체</li>
+        <li>내장 도구 설명에 팀 전용 힌트·제약을 주입하면 모델의 첫 도구 선택 정확도가 높아진다</li>
+        <li><code>ctx.skill.list()</code>, <code>ctx.agent.list()</code>, <code>ctx.app.version</code>으로 플러그인이 실행 환경을 스스로 점검</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/14-plugin-dynamic-transform</div>
+  <aside class="notes"><p>reg.remove("websearch")처럼 특정 내장 도구를 레지스트리에서 동적으로 빼는 패턴도 가능합니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="combined" data-title="7. 종합과 마무리">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">7</div>
+      <h2>종합과 마무리</h2>
+      <p class="lead">Policy + Skill + Code Mode MCP + Plugin.define이 협력하는 팀 아키텍처</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="OpenCode v2 공유 서비스, 스킬, Code Mode MCP, Plugin.define, 정책 구조">
+  <g data-part="model">
+    <rect x="460" y="14" width="680" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="54" text-anchor="middle" font-size="30" font-weight="700">멀티 클라이언트 &amp; 모델 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">TUI · run · Web/App (pair) · 원격 machine · IDE (acp) · Worktrees</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">opencode v2 서비스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">공유 백그라운드 서버 (service/serve) · 실시간 핫리로드</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">read</text>
+      <rect x="598" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="640" y="336" text-anchor="middle">edit</text>
+      <rect x="692" y="308" width="90" height="42" rx="8" fill="#e6ebe8"/><text x="737" y="336" text-anchor="middle">shell</text>
+      <rect x="792" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="835" y="336" text-anchor="middle">skill</text>
+      <rect x="888" y="308" width="110" height="42" rx="8" fill="#e6ebe8"/><text x="943" y="336" text-anchor="middle">subagent</text>
+      <rect x="1008" y="308" width="102" height="42" rx="8" fill="#dcebe4"/><text x="1059" y="336" text-anchor="middle" fill="#1f7356" font-weight="700">execute</text>
+    </g>
+  </g>
+  <g data-part="plugin">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="514" y="416" width="572" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="30" font-weight="700" class="t-plugin">Plugin.define (@opencode/plugin)</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ctx.tool · ctx.shell · ctx.permission · ctx.session · ctx.storage</text>
+    <text x="800" y="536" text-anchor="middle" font-size="19" class="t-muted">런타임 내장(설치 지연 0) · Semver 자동 업데이트·롤백</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M350 350 C 410 350, 420 330, 470 330" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M50 220 H292 L350 278 V484 H50 Z" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <path d="M292 220 V278 H350" fill="none" class="w-skill" stroke-width="5"/>
+    <text x="76" y="302" font-size="36" font-weight="700" class="t-skill">스킬</text>
+    <text x="76" y="346" font-size="22">.opencode/skills</text>
+    <text x="76" y="380" font-size="22">.agents/skills 공용</text>
+    <text x="76" y="416" font-size="22" class="t-skill">+ MCP &lt;srv&gt;:&lt;skill&gt;</text>
+    <text x="76" y="458" font-size="20" class="t-muted">핫리로드 · 점진적 공개</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 296 C 1190 296, 1195 266, 1252 266" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path class="wire w-mcp" d="M1130 470 C 1190 470, 1195 496, 1252 496" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1252" y="192" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1280" y="244" font-size="30" font-weight="700" class="t-mcp">로컬 MCP 서버</text>
+    <text x="1280" y="282" font-size="22">mcp.servers · stdio</text>
+    <text x="1280" y="316" font-size="20" class="t-muted">Code Mode(execute) 기본</text>
+    <rect x="1252" y="422" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5" stroke-dasharray="14 8"/>
+    <text x="1280" y="474" font-size="30" font-weight="700" class="t-mcp">원격 MCP 서버</text>
+    <text x="1280" y="512" font-size="22">Streamable HTTP · OAuth</text>
+    <text x="1280" y="546" font-size="20" class="t-muted">풀링 · 자동 재연결</text>
+  </g>
+  <g data-part="policy">
+    <path d="M800 596 V642" class="w-rule" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="380" y="644" width="840" height="114" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-rule">Managed Policy · opencode.jsonc · cli.json</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">{ action, resource, effect } 규칙 배열 · 4계층 설정 소스</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>3분. 네 확장 지점이 하나의 장애 분석 워크플로우에서 어떻게 역할을 나누는지 확인하고 마무리합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="combined" data-title="V2-10 종합 장애 분석">
+  <h2><span class="tag plugin">V2-10</span>네 확장 지점이 한 작업에서 협력할 때</h2>
+  <div class="flow sm" style="margin:10px 0 28px">
+    <div class="node rule"><b>① Policy</b><code>shell: deny</code><br>임의 셸 차단</div>
+    <div class="arrow">›</div>
+    <div class="node skill"><b>② Skill</b><code>incident-triage</code><br>조회·보고서 절차</div>
+    <div class="arrow">›</div>
+    <div class="node mcp"><b>③ Code Mode MCP</b><code>tools.tickets.list_open</code><br>INC-401 조회</div>
+    <div class="arrow">›</div>
+    <div class="node plugin"><b>④ Plugin.define</b><code>reports/</code> 외 쓰기 차단<br>+ 전체 감사 로그</div>
+  </div>
+  <div class="callout small">
+    <p><strong>감사 로그 검증 결과(V2-10):</strong> <code>execute</code> 바깥 호출뿐 아니라 Code Mode 내부에서 실행된 <code>tickets_list_open</code>까지 <code>incident-audit.jsonl</code>에 정확히 남고, <code>reports/</code> 바깥 파일 쓰기(<code>outside.md</code>)는 차단됩니다.</p>
+  </div>
+  <div class="ref">examples/opencode-v2/10-combined-team-platform</div>
+  <aside class="notes"><p>각 확장은 자기 역할만 맡습니다: 정책은 굵은 경계, 스킬은 절차, MCP는 외부 데이터, 플러그인은 세부 강제와 감사.</p></aside>
+</section>
+
+<section class="slide" data-chapter="wrap" data-title="팀 도입 체크리스트">
+  <h2>우리 팀에 OpenCode v2를 붙일 때</h2>
+  <div class="cols">
+    <ol class="steps small">
+      <li><strong>정책부터 깔기</strong>: Managed <code>/etc/opencode/</code>나 프로젝트 <code>permissions</code>로 위험 명령·원격 페어링 경계 고정</li>
+      <li><strong>스킬은 <code>.agents/skills/</code>에</strong>: opencode v2, pi, omp 어느 하네스로 옮겨도 재사용</li>
+      <li><strong>MCP는 Code Mode 전제로</strong>: 작고 명확한 도구 + Streamable HTTP 원격 서버로 팀 공용화</li>
+      <li><strong>강제 규칙은 <code>Plugin.define</code></strong>: <code>execute.before</code> + <code>permission.hook</code> + <code>execute.after</code> 감사</li>
+    </ol>
+    <div class="callout small">
+      <p><strong>전체 14개 예제 한 번에 검증</strong></p>
+      <figure class="code term sm" data-lang="bash"><pre><code><span class="t-prompt">$</span> python3 tools/run_checks.py opencode-v2
+== 14 examples, 0 failed</code></pre></figure>
+      <p class="tiny muted" style="margin-top:12px">다른 하네스 비교가 궁금하다면 <code>H</code> 키를 눌러 <a href="../index.html">메인 포털</a>에서 <strong>pi</strong>와 <strong>omp</strong> 덱도 살펴보세요.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>오늘 발표의 4줄 요약입니다. 질문 받겠습니다.</p></aside>
+</section>
+
+<section class="slide title" data-chapter="wrap" data-title="질문">
+  <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
+    <div>
+      <h1>감사합니다</h1>
+      <p class="lead" style="margin-top:24px">질문을 받겠습니다.</p>
+      <p class="small muted" style="margin-top:32px"><a href="../index.html">← 하네스 선택 포털 (H)</a></p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="OpenCode v2 공유 서비스, 스킬, Code Mode MCP, Plugin.define, 정책 구조">
+  <g data-part="model">
+    <rect x="460" y="14" width="680" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="54" text-anchor="middle" font-size="30" font-weight="700">멀티 클라이언트 &amp; 모델 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">TUI · run · Web/App (pair) · 원격 machine · IDE (acp) · Worktrees</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">opencode v2 서비스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">공유 백그라운드 서버 (service/serve) · 실시간 핫리로드</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">read</text>
+      <rect x="598" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="640" y="336" text-anchor="middle">edit</text>
+      <rect x="692" y="308" width="90" height="42" rx="8" fill="#e6ebe8"/><text x="737" y="336" text-anchor="middle">shell</text>
+      <rect x="792" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="835" y="336" text-anchor="middle">skill</text>
+      <rect x="888" y="308" width="110" height="42" rx="8" fill="#e6ebe8"/><text x="943" y="336" text-anchor="middle">subagent</text>
+      <rect x="1008" y="308" width="102" height="42" rx="8" fill="#dcebe4"/><text x="1059" y="336" text-anchor="middle" fill="#1f7356" font-weight="700">execute</text>
+    </g>
+  </g>
+  <g data-part="plugin">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="514" y="416" width="572" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="30" font-weight="700" class="t-plugin">Plugin.define (@opencode/plugin)</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ctx.tool · ctx.shell · ctx.permission · ctx.session · ctx.storage</text>
+    <text x="800" y="536" text-anchor="middle" font-size="19" class="t-muted">런타임 내장(설치 지연 0) · Semver 자동 업데이트·롤백</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M350 350 C 410 350, 420 330, 470 330" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M50 220 H292 L350 278 V484 H50 Z" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <path d="M292 220 V278 H350" fill="none" class="w-skill" stroke-width="5"/>
+    <text x="76" y="302" font-size="36" font-weight="700" class="t-skill">스킬</text>
+    <text x="76" y="346" font-size="22">.opencode/skills</text>
+    <text x="76" y="380" font-size="22">.agents/skills 공용</text>
+    <text x="76" y="416" font-size="22" class="t-skill">+ MCP &lt;srv&gt;:&lt;skill&gt;</text>
+    <text x="76" y="458" font-size="20" class="t-muted">핫리로드 · 점진적 공개</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 296 C 1190 296, 1195 266, 1252 266" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path class="wire w-mcp" d="M1130 470 C 1190 470, 1195 496, 1252 496" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1252" y="192" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1280" y="244" font-size="30" font-weight="700" class="t-mcp">로컬 MCP 서버</text>
+    <text x="1280" y="282" font-size="22">mcp.servers · stdio</text>
+    <text x="1280" y="316" font-size="20" class="t-muted">Code Mode(execute) 기본</text>
+    <rect x="1252" y="422" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5" stroke-dasharray="14 8"/>
+    <text x="1280" y="474" font-size="30" font-weight="700" class="t-mcp">원격 MCP 서버</text>
+    <text x="1280" y="512" font-size="22">Streamable HTTP · OAuth</text>
+    <text x="1280" y="546" font-size="20" class="t-muted">풀링 · 자동 재연결</text>
+  </g>
+  <g data-part="policy">
+    <path d="M800 596 V642" class="w-rule" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="380" y="644" width="840" height="114" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-rule">Managed Policy · opencode.jsonc · cli.json</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">{ action, resource, effect } 규칙 배열 · 4계층 설정 소스</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>질문이 나오면 부록 슬라이드의 마이그레이션 치트시트와 문제 해결표를 엽니다.</p></aside>
+</section>
+
+<section class="slide divider" data-optional data-chapter="appendix" data-title="부록">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">+</div>
+      <h2>부록</h2>
+      <p class="lead">v1 → v2 치트시트, 진단 명령, 문제 해결표</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="OpenCode v2 공유 서비스, 스킬, Code Mode MCP, Plugin.define, 정책 구조">
+  <g data-part="model">
+    <rect x="460" y="14" width="680" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="54" text-anchor="middle" font-size="30" font-weight="700">멀티 클라이언트 &amp; 모델 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">TUI · run · Web/App (pair) · 원격 machine · IDE (acp) · Worktrees</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">opencode v2 서비스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">공유 백그라운드 서버 (service/serve) · 실시간 핫리로드</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">read</text>
+      <rect x="598" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="640" y="336" text-anchor="middle">edit</text>
+      <rect x="692" y="308" width="90" height="42" rx="8" fill="#e6ebe8"/><text x="737" y="336" text-anchor="middle">shell</text>
+      <rect x="792" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="835" y="336" text-anchor="middle">skill</text>
+      <rect x="888" y="308" width="110" height="42" rx="8" fill="#e6ebe8"/><text x="943" y="336" text-anchor="middle">subagent</text>
+      <rect x="1008" y="308" width="102" height="42" rx="8" fill="#dcebe4"/><text x="1059" y="336" text-anchor="middle" fill="#1f7356" font-weight="700">execute</text>
+    </g>
+  </g>
+  <g data-part="plugin">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="514" y="416" width="572" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="30" font-weight="700" class="t-plugin">Plugin.define (@opencode/plugin)</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ctx.tool · ctx.shell · ctx.permission · ctx.session · ctx.storage</text>
+    <text x="800" y="536" text-anchor="middle" font-size="19" class="t-muted">런타임 내장(설치 지연 0) · Semver 자동 업데이트·롤백</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M350 350 C 410 350, 420 330, 470 330" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M50 220 H292 L350 278 V484 H50 Z" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <path d="M292 220 V278 H350" fill="none" class="w-skill" stroke-width="5"/>
+    <text x="76" y="302" font-size="36" font-weight="700" class="t-skill">스킬</text>
+    <text x="76" y="346" font-size="22">.opencode/skills</text>
+    <text x="76" y="380" font-size="22">.agents/skills 공용</text>
+    <text x="76" y="416" font-size="22" class="t-skill">+ MCP &lt;srv&gt;:&lt;skill&gt;</text>
+    <text x="76" y="458" font-size="20" class="t-muted">핫리로드 · 점진적 공개</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 296 C 1190 296, 1195 266, 1252 266" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path class="wire w-mcp" d="M1130 470 C 1190 470, 1195 496, 1252 496" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1252" y="192" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1280" y="244" font-size="30" font-weight="700" class="t-mcp">로컬 MCP 서버</text>
+    <text x="1280" y="282" font-size="22">mcp.servers · stdio</text>
+    <text x="1280" y="316" font-size="20" class="t-muted">Code Mode(execute) 기본</text>
+    <rect x="1252" y="422" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5" stroke-dasharray="14 8"/>
+    <text x="1280" y="474" font-size="30" font-weight="700" class="t-mcp">원격 MCP 서버</text>
+    <text x="1280" y="512" font-size="22">Streamable HTTP · OAuth</text>
+    <text x="1280" y="546" font-size="20" class="t-muted">풀링 · 자동 재연결</text>
+  </g>
+  <g data-part="policy">
+    <path d="M800 596 V642" class="w-rule" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="380" y="644" width="840" height="114" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-rule">Managed Policy · opencode.jsonc · cli.json</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">{ action, resource, effect } 규칙 배열 · 4계층 설정 소스</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>발표 시에는 건너뛰고 질문 대응용으로 사용합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="v1→v2 치트시트">
+  <h2>v1 → v2 마이그레이션 치트시트</h2>
+  <table class="compact">
+    <tr><th>항목</th><th>v1 (1.19.5)</th><th>v2 (2.6.7)</th></tr>
+    <tr><td>셸 / 서브에이전트 도구</td><td><code>bash</code> / <code>task</code></td><td><code>shell</code> / <code>subagent</code></td></tr>
+    <tr><td>파일/스킬 도구 인자</td><td><code>filePath</code> / <code>skill.name</code></td><td><code>path</code> / <code>skill.id</code></td></tr>
+    <tr><td>권한 설정</td><td><code>"permission": { "bash": { ... } }</code></td><td><code>"permissions": [{ "action": "shell", "resource": ..., "effect": ... }]</code></td></tr>
+    <tr><td>MCP 설정 &amp; 호출</td><td><code>"mcp": { "이름": ... }</code> (직접 노출)</td><td><code>"mcp": { "servers": { "이름": ... } }</code> (Code Mode <code>execute</code> 기본)</td></tr>
+    <tr><td>플러그인 API</td><td><code>@opencode-ai/plugin</code> 함수 반환</td><td><code>@opencode/plugin</code> 내장 + <code>Plugin.define({ id, setup(ctx) })</code></td></tr>
+    <tr><td>격리 실행</td><td>임시 <code>XDG_*</code>만으로 충분</td><td>임시 <code>XDG_*</code> + <strong><code>--standalone</code> 필수</strong></td></tr>
+  </table>
+  <div class="ref">docs/opencode-v2/guide/00-v1-to-v2-migration.md</div>
+  <aside class="notes"><p>v1 사용자에게 가장 실용적인 요약표입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="확인 명령 & 문제 해결">
+  <h2>v2 확인 명령과 자주 만나는 증상</h2>
+  <table class="compact">
+    <tr><th class="service">증상 / 확인 대상</th><th class="service">명령 / 해결 방법</th></tr>
+    <tr><td>설정 계층과 정규화 결과 확인</td><td><code>opencode --standalone debug config</code> (소스 배열 JSON)</td></tr>
+    <tr><td>에이전트별 최종 적용 권한</td><td><code>opencode --standalone debug agents</code></td></tr>
+    <tr><td>경로 확인 (<code>--standalone</code> 미지원)</td><td><code>opencode debug paths</code></td></tr>
+    <tr><td>플러그인 로드 오류 확인</td><td><code>opencode plugin list --standalone --print-logs --log-level debug</code> (소문자 주의)</td></tr>
+    <tr><td>v1 플러그인이 조용히 안 뜸</td><td><code>PluginModule.LoadError</code> — <code>Plugin.define</code>으로 포팅 필요</td></tr>
+    <tr><td>테스트가 개인 데몬에 간섭</td><td>모든 자동화 명령에 <code>--standalone</code> 추가</td></tr>
+  </table>
+  <div class="ref">docs/opencode-v2/guide/05-troubleshooting.md</div>
+  <aside class="notes"><p>모든 항목은 opencode v2.6.7에서 실제 검증된 내용입니다.</p></aside>
+</section>
+
+</div>
+<script src="../assets/deck.js"></script>
+</body>
+</html>

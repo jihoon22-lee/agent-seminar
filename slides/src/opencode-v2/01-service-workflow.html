@@ -1,0 +1,125 @@
+<section class="slide divider" data-chapter="service" data-title="2. 공유 서비스와 워크트리">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">2</div>
+      <h2>서비스·워크트리</h2>
+      <p class="lead">백그라운드 데몬, 멀티 클라이언트, 실시간 핫리로드, 병렬 워크트리</p>
+    </div>
+    <x-diagram focus="model core"></x-diagram>
+  </div>
+  <aside class="notes"><p>8분. v2를 플랫폼답게 만드는 실행 모델 전체를 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="service" data-title="세 가지 실행 모드">
+  <h2>공유 서비스 vs <code>--standalone</code> vs <code>--server</code></h2>
+  <table class="compact">
+    <tr><th class="service">모드</th><th class="service">동작 방식</th><th class="service">언제 쓰나</th></tr>
+    <tr><td><strong>공유 서비스 (기본)</strong></td><td>계정당 백그라운드 데몬 1개가 세션·MCP·파일 감시 유지</td><td>일상 개발, 여러 터미널·웹·앱 동시 사용</td></tr>
+    <tr><td><code>--standalone</code></td><td>명령 종료 시 사라지는 전용 프라이빗 서버 실행</td><td>CI, 자동화 테스트(<code>check.py</code>), 격리 실험</td></tr>
+    <tr><td><code>--server URL</code></td><td>원격이나 별도 <code>opencode serve</code> 서버에 붙음</td><td>원격 개발 서버, 팀 공용 워커</td></tr>
+  </table>
+  <div class="gap"></div>
+  <script type="text/x-code" data-lang="bash" class="term sm" data-title="서비스 & 멀티 클라이언트 명령">
+  $ opencode service status          # 백그라운드 서비스 상태 · start/restart/stop
+  $ opencode reload                  # 세션 유지한 채 설정·스킬·에이전트 리로드
+  $ opencode pair                    # 브라우저/앱 연결용 일회용 페어링 링크 발급
+  $ opencode machine add             # 원격 머신 워커 등록 (list/remove/update)
+  $ opencode acp                     # 에디터/IDE용 Agent Client Protocol 서버
+  </script>
+  <div class="ref">docs/opencode-v2/guide/01-service-and-config.md</div>
+  <aside class="notes"><p>자동화나 테스트 스크립트를 짤 때 --standalone을 빼먹으면 내 일상 세션 데몬과 설정이 섞입니다. 반드시 기억하세요.</p></aside>
+</section>
+
+<section class="slide" data-chapter="service" data-title="실시간 핫리로드">
+  <h2>세션을 끊지 않는 실시간 핫리로드</h2>
+  <div class="cols c64">
+    <div>
+      <ul>
+        <li>서버가 <code>/etc/opencode</code>, <code>~/.config/opencode</code>, 프로젝트 <code>.opencode/</code>를 <strong>inotify로 감시</strong>한다</li>
+        <li><code>opencode.jsonc</code>, 스킬, 에이전트, 커맨드, 플러그인 파일을 저장하면 다음 턴에 즉시 반영된다</li>
+        <li>수동 반영이 필요하면 <code>opencode reload</code> 또는 플러그인의 <code>ctx.skill.reload()</code> / <code>ctx.mcp.reload()</code> 호출</li>
+      </ul>
+    </div>
+    <div class="callout small">
+      <p><strong>v1과의 체감 차이</strong></p>
+      <p>v1에서는 스킬 문구나 플러그인 가드를 한 줄 고칠 때마다 프로세스를 껐다 켜야 했습니다. v2는 긴 작업 세션을 유지한 채 규칙과 스킬을 즉석에서 다듬을 수 있습니다.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>실제로 --log-level debug로 띄워 보면 watcher started가 /etc, ~/.config/opencode, 프로젝트 .opencode/ 각각에 붙는 것을 확인할 수 있습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="service" data-title="V2-03 워크트리 격리">
+  <h2><span class="tag service">V2-03</span><code>--worktree</code>로 메인 브랜치를 건드리지 않고 병렬 실행</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="격리된 Git worktree + 아카이브 + JSONL">
+    $ opencode run --standalone \
+        --worktree feature-exp \
+        --archived \
+        --format json \
+        --auto \
+        "리팩터링 초안을 작성해줘"
+    # stderr: worktree ~/.local/share/opencode/worktree/.../sunny-harbor
+    # stdout: {"type":"step_start",...} {"type":"tool_use",...}
+    </script>
+    <div>
+      <ul class="small">
+        <li><code>--worktree</code>: detached HEAD Git worktree를 자동 생성해 작업 격리</li>
+        <li>메인 작업 트리 파일은 <strong>전혀 수정되지 않는다</strong></li>
+        <li><code>--archived</code>: CI·스크립트 실행이 TUI 세션 목록을 어지럽히지 않게 보관</li>
+        <li><code>--format json</code>: <code>step_start</code> / <code>tool_use</code> / <code>text</code> / <code>step_finish</code> JSONL 출력</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/03-standalone-worktree</div>
+  <aside class="notes"><p>V2-03 check.py에서 실제로 worktree 안에서 파일을 덮어쓰고 메인 repo의 원본 파일이 그대로인지 자동 검증합니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="service" data-title="데모: V2-03 워크트리">
+  <div class="demo-mark">데모</div>
+  <h2><code>--standalone</code> + <code>--worktree</code> 격리 실행</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" data-title="Terminal">
+    $ cd examples/opencode-v2/03-standalone-worktree
+    $ python3 check.py
+    [PASS] --worktree 실행 정상 종료
+    [PASS] stderr에 생성된 worktree 경로 출력
+    [PASS] JSONL 이벤트 스트림 파싱 성공(text 이벤트 포함)
+    [PASS] git worktree list에 새 worktree 등록됨
+    [PASS] 메인 작업 트리의 app.txt는 원본 그대로 보존됨
+    == 5 checks, 0 failed, 0 warnings
+    </script>
+    <ol class="steps small">
+      <li>임시 git 저장소에 <code>app.txt</code> 생성</li>
+      <li><code>--worktree</code> 세션에서 파일 수정</li>
+      <li><code>git worktree list</code>와 메인 <code>app.txt</code> 무결성 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/opencode-v2/03-standalone-worktree</div>
+  <aside class="notes"><p>3.5초 만에 실제 opencode v2.6.7이 detached HEAD worktree를 만들고 격리된 수정을 수행합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="service" data-title="심화: serve · api · machine 원격 토폴로지">
+  <h2>심화: <code>serve</code> · <code>api</code> · <code>machine</code> 원격 아키텍처</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="원격 서비스와 REST API 제어">
+    # 1. 전용 v2 API + 웹 서버 직접 띄우기
+    $ opencode serve --hostname 127.0.0.1 --port 4096
+
+    # 2. 실행 중인 서버에 REST 요청 (자동화·모니터링)
+    $ opencode api GET /session
+
+    # 3. 원격 개발 머신 워커 붙이기
+    $ opencode machine add      # 일회용 join 문자열 출력
+    $ opencode machine list
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong>클라이언트/서버 완전 분리</strong>: 로컬 TUI·웹 브라우저(`pair`)·원격 워커(`machine`)가 하나의 세션 DB(SQLite, 80+ 마이그레이션)를 공유</li>
+        <li><strong>보안 통제</strong>: Managed 정책에 <code>experimental.server.pair: deny</code>를 걸면 로컬 CLI/데스크톱만 허용하고 외부 페어링과 원격 머신 접속은 일괄 차단</li>
+        <li><strong><code>opencode mini</code></strong>: 경량 인터랙티브 인터페이스도 동일 서버에 연결</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">docs/opencode-v2/guide/01-service-and-config.md</div>
+  <aside class="notes"><p>사내 보안 정책상 원격 페어링을 막아야 한다면 /etc/opencode/opencode.json에 experimental.server.pair deny 한 줄을 넣으면 됩니다.</p></aside>
+</section>

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "catalog": {
+      "command": "python3",
+      "args": ["catalog_mcp.py"],
+      "description": "사내 서비스 카탈로그 50종 조회 서버",
+      "exposure": "deferred",
+      "toolExposure": {
+        "search": "direct",
+        "get_*": "codemode",
+        "delete_*": "hidden"
+      }
+    }
+  }
+}

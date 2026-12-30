@@ -1,0 +1,4 @@
+2026-12-30 INFO api-gateway boot
+2026-12-30 WARN auth=Bearer eyJhbGciOiJIUzI1NiJ9.OMP_SECRET_JWT_PAYLOAD
+2026-12-30 ERROR token=sk-live-5566778899ABCDEF invalid
+2026-12-30 INFO healthcheck ok

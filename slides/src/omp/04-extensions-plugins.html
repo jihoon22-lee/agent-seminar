@@ -1,0 +1,97 @@
+<section class="slide divider" data-chapter="extension" data-title="5. Extensions와 Plugin 마켓플레이스">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">5</div>
+      <h2>확장·플러그인</h2>
+      <p class="lead">ExtensionAPI 가드레일과 omp plugin 마켓플레이스·doctor·feature flags</p>
+    </div>
+    <x-diagram focus="extension"></x-diagram>
+  </div>
+  <aside class="notes"><p>10분. Pi와 호환되는 ExtensionAPI와 OMP 고유의 Plugin 관리 명령을 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="extension" data-title="OMP-08 ExtensionAPI 가드">
+  <h2><span class="tag extension">OMP-08</span><code>ExtensionAPI</code> 가드와 필수 주의점</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title="guard.ts (-e ./guard.ts)" data-mark="2-3,5-8">
+    export default function ompGuard(pi: any) {
+      // 주의! const { on } = pi 구조분해 금지 (unbound 메서드 오류)
+      pi.on("tool_call", async (event: any) => {
+        if (event.toolName === "read" &amp;&amp; /\.env(?!\.example)/.test(String(event.input?.path || ""))) {
+          return { block: true, reason: "[omp-guard] .env 차단 — .env.example 사용" };
+        }
+      });
+      pi.on("tool_result", async (event: any) => {
+        appendAudit({ toolName: event.toolName, isError: Boolean(event.isError) });
+      });
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li>Pi와 동일한 <code>pi.on("tool_call" | "tool_result" | "before_agent_start")</code> 모델</li>
+        <li><strong>TTSR vs Extension 역할 분담</strong>:
+          <ul>
+            <li><strong>TTSR</strong>: 패턴 기반 스트림 교정·코딩 컨벤션</li>
+            <li><strong>Extension</strong>: 결정적 차단·외부 감사 로그·커스텀 도구</li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/08-extension-tool-guard</div>
+  <aside class="notes"><p>OMP ExtensionAPI에서 메서드를 구조분해하면 undefined is not an object 오류가 나는 함정을 꼭 짚어 주세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="omp plugin 마켓플레이스">
+  <h2><code>omp plugin</code>: 마켓플레이스, 피처 플래그, <code>doctor</code></h2>
+  <div class="cols">
+    <div class="tree"><b>my-omp-plugin/</b>
+├─ skills/       <i>스킬 번들</i>
+├─ commands/     <i>슬래시 명령 (.md)</i>
+├─ agents/       <i>커스텀 서브에이전트</i>
+├─ hooks/pre/    <i>전처리 훅</i>
+├─ hooks/post/   <i>후처리 훅</i>
+└─ .mcp.json     <i>연동 MCP 서버</i></div>
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="플러그인 관리 CLI">
+      $ omp plugin install &lt;pkg&gt; --scope project
+      $ omp plugin link ./local-plugin
+      $ omp plugin features &lt;name&gt; --enable &lt;feat&gt;
+      $ omp plugin doctor --fix
+      </script>
+      <p class="small muted">단일 플러그인 디렉터리에 스킬·명령·에이전트·훅·MCP를 표준 레이아웃으로 한 번에 묶고 <code>doctor --fix</code>로 상태를 진단합니다.</p>
+    </div>
+  </div>
+  <div class="ref">docs/omp/guide/04-extensions-plugins-and-agents.md</div>
+  <aside class="notes"><p>보안이 민감한 환경에서는 --trusted-extension /abs/path.ts로 허용 목록만 로드할 수도 있습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="OMP-12 동적 컨텍스트 & 출력 마스킹">
+  <h2><span class="tag extension">OMP-12</span><code>before_agent_start</code> 컨텍스트 주입 &amp; <code>tool_result</code> 마스킹</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title="ctx-redact.ts (-e ./ctx-redact.ts)" data-mark="2-5,7-11">
+    export default function (pi: any) {
+      pi.on("before_agent_start", async (ev: any) => ({
+        systemPrompt: `${ev.systemPrompt}\n[OMP-RUNTIME-CTX] cluster=${process.env.OMP_DEMO_CLUSTER}`,
+      }));
+
+      pi.on("tool_result", async (ev: any) => ({
+        content: (ev.content || []).map((c: any) =>
+          c?.type === "text"
+            ? { ...c, text: c.text.replace(/sk-live-[A-Za-z0-9]{8,}/g, "[OMP-REDACTED-KEY]") }
+            : c
+        ),
+      }));
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li>Pi와 동일한 <code>before_agent_start</code> / <code>tool_result</code> 시그니처로 확장 코드를 양쪽 하네스에서 쉽게 이식</li>
+        <li>로그 파일 안의 API 키와 Bearer JWT가 모델로 넘어가기 전에 자동 치환됨을 OMP-12에서 실증</li>
+        <li>운영 환경에서는 <code>--trusted-extension /abs/path.ts</code>로 허용된 확장만 로드 가능</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/12-extension-context-and-redaction</div>
+  <aside class="notes"><p>Pi용으로 만든 보안 마스킹 확장이 OMP에서도 거의 그대로 동작한다는 점은 두 하네스를 병행하는 팀에게 큰 장점입니다.</p></aside>
+</section>

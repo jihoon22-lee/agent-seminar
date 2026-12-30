@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "metrics": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["../07-mcp-and-only-mcp/mini_mcp.py", "metrics"]
+    }
+  }
+}

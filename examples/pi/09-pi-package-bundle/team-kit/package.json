@@ -1,0 +1,14 @@
+{
+  "name": "@demo/team-pi-kit",
+  "version": "1.0.0",
+  "keywords": ["pi-package"],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  },
+  "pi": {
+    "extensions": ["./extensions/*.ts"],
+    "skills": ["./skills"],
+    "prompts": ["./prompts/*.md"]
+  }
+}

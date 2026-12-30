@@ -1,0 +1,65 @@
+<svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="Oh-My-Pi 메타 하네스, 멀티모델 라우터, TTSR 스트림 룰, 스킬, MCP, Worktree 서브에이전트 구조">
+  <g data-part="model">
+    <rect x="420" y="14" width="760" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="52" text-anchor="middle" font-size="30" font-weight="700">멀티모델 역할 라우터 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">--model (구현) · --smol (경량) · --slow (추론) · --plan (설계) · --preset · --advisor</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">OMP 메타 하네스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">Batteries-Included IDE 엔진 · render-system · 내부 URI</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">lsp</text>
+      <rect x="598" y="308" width="108" height="42" rx="8" fill="#e6ebe8"/><text x="652" y="336" text-anchor="middle">ast_edit</text>
+      <rect x="716" y="308" width="96" height="42" rx="8" fill="#e6ebe8"/><text x="764" y="336" text-anchor="middle">debug</text>
+      <rect x="822" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="865" y="336" text-anchor="middle">eval</text>
+      <rect x="918" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="960" y="336" text-anchor="middle">task</text>
+      <rect x="1012" y="308" width="94" height="42" rx="8" fill="#e6ebe8"/><text x="1059" y="336" text-anchor="middle">memory</text>
+    </g>
+  </g>
+  <g data-part="extension">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="510" y="416" width="580" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="29" font-weight="700" class="t-plugin">Extensions &amp; Plugin 마켓플레이스</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ExtensionAPI (tool_call/result) · omp plugin doctor/features</text>
+    <text x="800" y="536" text-anchor="middle" font-size="18" class="t-muted">skills/ · commands/ · agents/ · hooks/ · .mcp.json 통합 번들</text>
+  </g>
+  <g data-part="ttsr">
+    <path class="wire w-rule" d="M358 268 C 415 268, 420 280, 470 280" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="186" width="324" height="176" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="62" y="236" font-size="32" font-weight="700" class="t-rule">Rules &amp; TTSR</text>
+    <text x="62" y="274" font-size="21">스트림 실시간 감시·되감기</text>
+    <text x="62" y="306" font-size="20" class="t-rule">regex · astCondition · agents</text>
+    <text x="62" y="338" font-size="19" class="t-muted">omp ttsr test / scan</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M358 474 C 415 474, 420 462, 470 462" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="394" width="324" height="162" rx="14" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <text x="62" y="444" font-size="32" font-weight="700" class="t-skill">스킬 &amp; Skillshare</text>
+    <text x="62" y="482" font-size="21">skill:// · .agents/skills</text>
+    <text x="62" y="514" font-size="20" class="t-muted">--skills 글롭 · omp skill publish</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 278 C 1180 278, 1185 268, 1226 268" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="186" width="352" height="168" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1252" y="236" font-size="28" font-weight="700" class="t-mcp">MCP (.omp/mcp.json)</text>
+    <text x="1252" y="274" font-size="20">stdio · Streamable HTTP</text>
+    <text x="1252" y="308" font-size="19" class="t-muted">--only-mcp 선택 로딩</text>
+  </g>
+  <g data-part="agents">
+    <path class="wire w-pkg" d="M1130 474 C 1180 474, 1185 474, 1226 474" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="394" width="352" height="162" rx="14" fill="#efedf7" class="w-pkg" stroke-width="5"/>
+    <text x="1252" y="444" font-size="27" font-weight="700" class="t-pkg">Worktree 서브에이전트</text>
+    <text x="1252" y="482" font-size="20">omp agents unpack (5종)</text>
+    <text x="1252" y="514" font-size="18" class="t-muted">agent:// · --restore · --output-schema</text>
+  </g>
+  <g data-part="config">
+    <path d="M800 596 V642" class="w-config" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="360" y="644" width="880" height="114" rx="14" fill="#e8f0f0" class="w-config" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-config">config.yml · models.yml · --profile · auth-broker / secrets</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">YAML 설정 계층 · 프로필 별칭(--alias) · 비용 상한(--max-cost) · 암호화 볼트</text>
+  </g>
+</svg>

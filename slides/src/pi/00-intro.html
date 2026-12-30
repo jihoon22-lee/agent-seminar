@@ -1,0 +1,91 @@
+<section class="slide title" data-chapter="intro" data-title="표지">
+  <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
+    <div>
+      <p class="tiny" style="margin-bottom:16px"><span class="tag codemode">pi 1.11.0</span></p>
+      <h1>Pi 에이전트<br>확장하기</h1>
+      <p class="lead" style="margin-top:26px">미니멀 코어 위에 프롬프트, 스킬,<br>Codemode MCP, TypeScript 확장을 조립하는 법</p>
+      <p class="tiny muted" style="margin-top:28px"><a href="../index.html">← 하네스 포털</a> · <code>@earendil-works/pi-coding-agent</code></p>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <aside class="notes"><p>Pi는 코어를 극도로 가볍게 유지하고 필요한 워크플로우를 사용자가 직접 조립·패키징하는 하네스입니다. 모든 내용은 pi 1.11.0에서 직접 검증했습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="오늘의 순서">
+  <h2>오늘의 순서 (60분)</h2>
+  <div class="cols c64">
+    <ol class="steps small">
+      <li><strong>미니멀 철학</strong> <span class="muted">도구 4개, 트리형 JSONL 세션, 4가지 인터페이스, 6분</span></li>
+      <li><strong>설정 · 모델 · Project Trust</strong> <span class="muted">settings.json, models.json, 신뢰 경계, 8분</span></li>
+      <li><strong>프롬프트 템플릿 &amp; 스킬</strong> <span class="muted">.pi/prompts, Agent Skills, /skill:, 9분</span></li>
+      <li><strong>MCP &amp; QuickJS Codemode</strong> <span class="muted">4종 Exposure, 샌드박스 필터링·store(), 12분</span></li>
+      <li><strong>TypeScript Extensions</strong> <span class="muted">tool_call 차단, registerTool, ctx.ui, 13분</span></li>
+      <li><strong>Pi Packages &amp; RPC 자동화</strong> <span class="muted">매니페스트 번들링, !필터, --mode rpc, 7분</span></li>
+      <li><strong>마무리 &amp; 질문</strong> <span class="muted">5분</span></li>
+    </ol>
+    <div class="callout small">
+      <p><strong>검증 예제 14개 (PI-01 ~ PI-14)</strong></p>
+      <p>실제 <code>pi 1.11.0</code>에서 <code>--agent-dir</code> 격리 샌드박스로 20초 이내 전체 검증됩니다.</p>
+      <p><code>python3 tools/run_checks.py pi</code></p>
+    </div>
+  </div>
+  <div class="ref">examples/pi/README.md</div>
+  <aside class="notes"><p>Pi는 실행 속도가 매우 빨라 발표 중 라이브 데모와 check.py 검증을 부담 없이 보여 줄 수 있습니다.</p></aside>
+</section>
+
+<section class="slide statement" data-chapter="intro" data-title="Pi 철학">
+  <div class="big">코어에는 <em>도구 4개</em>만 둡니다.<br>나머지는 내 방식대로 조립합니다.</div>
+  <p>서브에이전트·플랜 모드 같은 고정 워크플로우 대신, 확장 API와 패키지 생태계에 집중합니다.</p>
+  <aside class="notes"><p>OpenCode v2나 OMP가 많은 기능을 기본 내장하는 것과 대조적으로, Pi는 가벼운 시스템 프롬프트와 완벽한 제어권이 최대 강점입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="Pi의 핵심 구조">
+  <h2>트리형 세션과 4가지 동일한 인터페이스</h2>
+  <div class="cols">
+    <div>
+      <h3>트리형 JSONL 세션</h3>
+      <ul class="small">
+        <li>모든 메시지·도구 호출·압축이 부모 ID를 갖는 <strong>트리</strong>로 기록된다</li>
+        <li><code>/tree</code>로 이전 분기로 점프, <code>/fork</code>로 새 세션 분기</li>
+        <li><code>pi --export session.jsonl out.html</code>로 단일 HTML 리포트 내보내기</li>
+      </ul>
+    </div>
+    <div>
+      <h3>4가지 실행 모드</h3>
+      <table class="compact">
+        <tr><th>모드</th><th>용도</th></tr>
+        <tr><td><code>pi</code> (TUI)</td><td>대화형 풀스크린 터미널</td></tr>
+        <tr><td><code>pi -p "..."</code></td><td>1회성 프린트 실행</td></tr>
+        <tr><td><code>pi -p --mode json</code></td><td>CI·스크립트용 JSONL 스트림</td></tr>
+        <tr><td><code>pi --mode rpc</code> / SDK</td><td>외부 앱·에디터 양방향 JSONL 제어</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="ref">docs/pi/guide/00-philosophy-and-architecture.md</div>
+  <aside class="notes"><p>어느 모드로 실행하든 동일한 세션 엔진과 Extension 파이프라인을 공유합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="PI-14 트리형 세션 포크와 HTML 내보내기">
+  <h2><span class="tag config">PI-14</span>트리형 JSONL 세션: <code>--fork</code> 분기와 <code>--export</code> HTML 공유</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="세션 분기 및 단일 HTML 리포트 내보내기">
+    # 1. 영속 JSONL 세션 기록 (id + parentId 트리 구조)
+    $ pi --name "auth-refactor" -p "1차 분석해줘"
+
+    # 2. 원본 세션을 보존한 채 새 파일로 분기해 실험
+    $ pi --fork ~/.pi/agent/sessions/.../s.jsonl -p "대안 B 적용"
+
+    # 3. 팀 리뷰용 단일 HTML 문서로 내보내기
+    $ pi --export forked-session.jsonl review-report.html
+    </script>
+    <div>
+      <ul class="small">
+        <li>세션 파일은 일반 JSONL이라 <code>git</code>·<code>jq</code>·스크립트로 바로 분석 가능</li>
+        <li><code>--fork</code>는 원본 세션 파일을 1바이트도 건드리지 않고 새 분기를 만든다</li>
+        <li><code>/tree</code>로 TUI 안에서 같은 파일의 이전 노드로 점프해 다른 가지를 탐색할 수도 있다</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/14-session-tree-fork-export</div>
+  <aside class="notes"><p>PI-14 check.py에서 원본 파일 무변경, 분기 파일에 이전+새 대화 포함, 단일 HTML 생성을 모두 검증합니다.</p></aside>
+</section>

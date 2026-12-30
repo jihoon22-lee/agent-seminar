@@ -1,0 +1,116 @@
+<section class="slide divider" data-chapter="package" data-title="6. Pi Packages와 RPC 자동화">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">6</div>
+      <h2>패키지·자동화</h2>
+      <p class="lead">Extension·Skill·Prompt·Theme을 하나로 패키징하고 JSON/RPC로 제어하기</p>
+    </div>
+    <x-diagram focus="package"></x-diagram>
+  </div>
+  <aside class="notes"><p>7분. 팀 전체에 확장을 깔끔하게 배포하는 Pi Package와 외부 도구 연동용 RPC 모드를 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="package" data-title="PI-09 Pi Package 번들링">
+  <h2><span class="tag pkg">PI-09</span>Pi Package: 4종 리소스를 한 패키지로 배포·필터링</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="team-kit/package.json" data-mark="4-7,9-12">
+    {
+      "name": "@demo/team-pi-kit",
+      "keywords": ["pi-package"],
+      "peerDependencies": {
+        "@earendil-works/pi-coding-agent": "*",
+        "typebox": "*"
+      },
+      "pi": {
+        "extensions": ["./extensions/*.ts"],
+        "skills": ["./skills"],
+        "prompts": ["./prompts/*.md"]
+      }
+    }
+    </script>
+    <div>
+      <script type="text/x-code" data-lang="json" class="sm" data-title=".pi/settings.json (소비 프로젝트)" data-mark="4">
+      {
+        "packages": [{
+          "source": "../team-kit",
+          "extensions": ["extensions/*.ts", "!extensions/legacy.ts"],
+          "prompts": ["prompts/standup.md"]
+        }]
+      }
+      </script>
+      <p class="small muted"><code>pi install npm:@foo/bar@1.0.0</code> · <code>git:...</code> · <code>./local -l</code>, <code>pi config</code> TUI로 리소스별 on/off 토글!</p>
+    </div>
+  </div>
+  <div class="ref">examples/pi/09-pi-package-bundle</div>
+  <aside class="notes"><p>호스트 제공 패키지(@earendil-works/pi-*, typebox)를 dependencies가 아니라 peerDependencies: "*"에 두어야 중복 모듈 인스턴스 충돌이 생기지 않습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="package" data-title="PI-10 RPC 모드 제어">
+  <h2><span class="tag pkg">PI-10</span><code>pi --mode rpc</code>: 외부 앱·에디터에서 JSONL로 제어</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="json" class="term sm" data-title="stdin -> stdout JSONL 대화 (PI-10 실제 검증)">
+    >> {"id":"req-state","type":"get_state"}
+    &lt;&lt; {"id":"req-state","type":"response","command":"get_state",
+        "success":true,"data":{"model":{"id":"echo","provider":"fake"},
+        "thinkingLevel":"off","autoCompactionEnabled":true}}
+
+    >> {"id":"req-cmds","type":"get_commands"}
+    &lt;&lt; {"id":"req-cmds","type":"response","command":"get_commands",
+        "success":true,"data":{"commands":[
+          {"name":"standup",...}, {"name":"skill:kit-runbook",...}
+        ]}}
+    </script>
+    <div>
+      <ul class="small">
+        <li>한 번 띄운 Pi 프로세스에 JSONL 명령(<code>prompt</code>, <code>steer</code>, <code>abort</code>, <code>get_state</code>, <code>get_commands</code>)을 스트리밍으로 주고받는다</li>
+        <li>패키지로 로드된 <code>/standup</code> 프롬프트와 <code>/skill:kit-runbook</code>까지 RPC 명령 목록에 그대로 노출</li>
+        <li>OpenClaw 같은 상위 에이전트 앱의 백엔드 엔진으로 활용</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/10-rpc-and-combined</div>
+  <aside class="notes"><p>RPC 모드 덕분에 Pi는 CLI 도구이면서 동시에 나만의 AI 도구를 만드는 임베디드 코어 역할도 해냅니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="package" data-title="데모: PI-09 & PI-10">
+  <div class="demo-mark">데모</div>
+  <h2>Pi Package 리소스 필터링과 RPC 제어 검증</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" data-title="Terminal">
+    $ python3 tools/run_checks.py 09-pi-package-bundle 10-rpc-and-combined
+    ### examples/pi/09-pi-package-bundle
+    [PASS] 허용된 확장 도구 kit_ping 로드됨
+    [PASS] !extensions/legacy.ts 필터로 kit_legacy는 제외됨
+    [PASS] 번들된 스킬(kit-runbook)과 프롬프트(/standup) 확장됨
+    ### examples/pi/10-rpc-and-combined
+    [PASS] RPC get_state 성공 및 모델(fake/echo) 확인
+    [PASS] RPC get_commands에 패키지 프롬프트(standup)와 스킬 노출됨
+    </script>
+    <ol class="steps small">
+      <li>패키지 1개로 확장+스킬+프롬프트 통합 로드</li>
+      <li><code>!legacy.ts</code> 제외 패턴 동작 확인</li>
+      <li>RPC <code>get_state</code>/<code>get_commands</code> 응답 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/pi/09-pi-package-bundle · 10-rpc-and-combined</div>
+  <aside class="notes"><p>10개 예제를 전부 합쳐도 20초 안에 돌아갑니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="package" data-title="심화: 패키지 체인지로그 & TypeScript SDK 임베딩">
+  <h2>심화: 패키지 자동 변경 내역(<code>changelogPath</code>) &amp; TS SDK 임베딩</h2>
+  <div class="cols">
+    <div>
+      <h3>패키지 업데이트 안내</h3>
+      <ul class="small">
+        <li>확장이 포함된 Pi 패키지가 업데이트되면 다음 실행 시 <code>CHANGELOG.md</code>(또는 <code>pi.changelogPath</code>)의 새 버전 항목을 TUI에 자동 표시</li>
+        <li><code>pi update --extensions</code>로 팀 패키지 일괄 갱신 (정확한 버전 <code>@1.2.3</code>과 git 태그는 고정 유지)</li>
+      </ul>
+    </div>
+    <div class="callout small">
+      <p><strong>RPC vs TypeScript SDK 선택</strong></p>
+      <p>Python·Go·Rust 등 다른 언어에서 Pi를 제어할 때는 <strong><code>pi --mode rpc</code></strong>(JSONL over stdin/stdout), Node/TypeScript 앱 안에 인프로세스로 직접 내장할 때는 <strong>Pi SDK</strong>를 사용합니다. 단, SDK 세션은 내장 확장(MCP/codemode)을 자동 로드하지 않으므로 리소스 로더에 명시적으로 추가하세요.</p>
+    </div>
+  </div>
+  <div class="ref">docs/pi/guide/04-extensions-and-packages.md</div>
+  <aside class="notes"><p>사내 웹 포털이나 슬랙 봇 백엔드로 Pi를 심을 때 아주 유용한 선택 기준입니다.</p></aside>
+</section>

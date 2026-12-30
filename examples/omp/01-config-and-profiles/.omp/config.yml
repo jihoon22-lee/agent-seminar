@@ -1,0 +1,5 @@
+# 프로젝트 단위 OMP 설정 (.omp/config.yml)
+tools:
+  approvalMode: write
+tui:
+  motion: reduced

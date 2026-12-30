@@ -1,0 +1,108 @@
+<section class="slide title" data-chapter="intro" data-title="표지">
+  <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
+    <div>
+      <p class="tiny" style="margin-bottom:16px"><span class="tag service">opencode v2.6.7</span></p>
+      <h1>OpenCode v2<br>에이전트 확장</h1>
+      <p class="lead" style="margin-top:26px">공유 서비스, 정책, Code Mode MCP,<br>Plugin.define으로 팀 플랫폼 구축하기</p>
+      <p class="tiny muted" style="margin-top:28px"><a href="../index.html">← 하네스 포털</a> · <a href="../opencode-v1/index.html">v1 (1.19.5) 아카이브</a></p>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <aside class="notes">
+    <p>OpenCode v2는 v1의 단순 버전 업이 아니라 아키텍처 전면 개편입니다. 공유 백그라운드 서비스, 정책 배열, Code Mode MCP, 런타임 내장 @opencode/plugin까지 실증된 v2.6.7 기준으로 살펴봅니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="오늘의 순서">
+  <h2>오늘의 순서 (60분)</h2>
+  <div class="cols c64">
+    <ol class="steps small">
+      <li><strong>v1 → v2 변화</strong> <span class="muted">무엇이 유지되고 무엇이 깨지나, 6분</span></li>
+      <li><strong>공유 서비스 &amp; 워크트리</strong> <span class="muted">service, --standalone, --worktree, 핫리로드, 8분</span></li>
+      <li><strong>설정 계층 &amp; 정책</strong> <span class="muted">opencode.jsonc, cli.json, Managed Policy, 9분</span></li>
+      <li><strong>스킬</strong> <span class="muted">.agents/skills 공용화, 핫리로드, 서버 제공 스킬, 8분</span></li>
+      <li><strong>MCP v2 &amp; Code Mode</strong> <span class="muted">mcp.servers, execute, &lt;tool-repair&gt;, 재연결, 10분</span></li>
+      <li><strong>플러그인 v2</strong> <span class="muted">Plugin.define, 26개 ctx API, 동적 권한 훅, 11분</span></li>
+      <li><strong>종합 &amp; 질문</strong> <span class="muted">V2-10 장애 분석, 마이그레이션 체크리스트, 8분</span></li>
+    </ol>
+    <div class="callout small">
+      <p><strong>검증 예제 14개 (V2-01 ~ V2-14)</strong></p>
+      <p>모든 예제는 실제 <code>opencode v2.6.7</code>에서 <code>--standalone</code> 격리 샌드박스로 자동 검증을 통과했습니다.</p>
+      <p><code>python3 tools/run_checks.py opencode-v2</code></p>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/README.md</div>
+  <aside class="notes"><p>짧은 버전(S)으로 진행하면 핵심 장표와 데모 위주로 60분에 맞출 수 있습니다.</p></aside>
+</section>
+
+<section class="slide statement" data-chapter="migration" data-title="v1에서 v2로">
+  <div class="big">v1은 단발 터미널 도구였습니다.<br>v2는 <em>공유 서비스 플랫폼</em>입니다.</div>
+  <p>세션·MCP 연결·파일 감시·정책 평가가 하나의 백그라운드 서버로 통합되었습니다.</p>
+  <aside class="notes"><p>이 아키텍처 전환을 이해하면 v2의 모든 새 기능(pair, machine, 핫리로드, MCP 풀링, --standalone)이 한 번에 연결됩니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="migration" data-title="v1 vs v2 핵심 변화">
+  <h2>v1 → v2: 그대로 되는 것 vs 바뀌는 것</h2>
+  <table class="compact">
+    <tr><th>영역</th><th class="config">v1 (1.19.5)</th><th class="service">v2 (2.6.7)</th><th>호환</th></tr>
+    <tr><td><strong>스킬</strong></td><td><code>.opencode/skills/*/SKILL.md</code></td><td>그대로 + <code>.agents/skills/</code> + 핫리로드</td><td class="yes">유지</td></tr>
+    <tr><td><strong>설정·권한</strong></td><td><code>permission.bash</code> 객체</td><td><code>permissions: [{action:"shell",...}]</code></td><td class="yes">자동 변환</td></tr>
+    <tr><td><strong>MCP 설정</strong></td><td><code>mcp.&lt;이름&gt;</code></td><td><code>mcp.servers.&lt;이름&gt;</code> + <strong>Code Mode 기본</strong></td><td class="yes">자동 변환</td></tr>
+    <tr><td><strong>도구/인자명</strong></td><td><code>bash</code>, <code>task</code>, <code>filePath</code>, <code>skill.name</code></td><td><code>shell</code>, <code>subagent</code>, <code>path</code>, <code>skill.id</code></td><td class="no">변경</td></tr>
+    <tr><td><strong>플러그인</strong></td><td><code>@opencode-ai/plugin</code> 함수 반환</td><td><code>@opencode/plugin</code> 내장 + <code>Plugin.define</code></td><td class="no">비호환</td></tr>
+    <tr><td><strong>설정 키·TUI</strong></td><td><code>"plugin"</code>, <code>tui.json</code></td><td><code>"plugins"</code>, 전역 <code>cli.json</code></td><td class="no">변경</td></tr>
+  </table>
+  <div class="ref">docs/opencode-v2/guide/00-v1-to-v2-migration.md</div>
+  <aside class="notes"><p>실제로 2.6.7에서 가장 많이 놓치는 부분이 bash→shell, filePath→path, skill.name→skill.id 변경과 플러그인 API 전면 교체입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="migration" data-title="V2-01 설정 자동 정규화">
+  <h2><span class="tag migration">V2-01</span>v1 설정을 넣으면 v2가 이렇게 정규화합니다</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="v1-style/opencode.json">
+    {
+      "permission": {
+        "bash": {
+          "*": "ask",
+          "git status*": "allow",
+          "rm -rf *": "deny"
+        }
+      },
+      "mcp": {
+        "glossary": {
+          "type": "local",
+          "command": ["python3", "server.py"]
+        }
+      }
+    }
+    </script>
+    <script type="text/x-code" data-lang="json" class="sm" data-title="opencode --standalone debug config 출력" data-mark="2-5,7-9">
+    {
+      "permissions": [
+        { "action": "shell", "resource": "*", "effect": "ask" },
+        { "action": "shell", "resource": "git status*", "effect": "allow" },
+        { "action": "shell", "resource": "rm -rf *", "effect": "deny" }
+      ],
+      "mcp": {
+        "servers": {
+          "glossary": { "type": "local", "command": [...] }
+        }
+      }
+    }
+    </script>
+  </div>
+  <p class="small muted">새 프로젝트는 주석을 쓸 수 있는 <code>opencode.jsonc</code>에 v2 정규 형식으로 바로 작성하세요.</p>
+  <div class="ref">examples/opencode-v2/01-migration-v1-to-v2</div>
+  <aside class="notes"><p>v1 JSON을 그대로 올려도 권한과 MCP는 자동 정규화되지만, 디버깅 혼란을 줄이려면 opencode.jsonc의 새 스키마로 정리하는 편이 좋습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="migration" data-title="3단계 마이그레이션">
+  <h2>팀 저장소 v1 → v2 마이그레이션 3단계</h2>
+  <ol class="steps">
+    <li><strong>설정 검증</strong>: <code>opencode --standalone debug config</code>로 <code>permissions</code>·<code>mcp.servers</code> 정규화 확인</li>
+    <li><strong>도구명·인자 점검</strong>: 규칙·프롬프트·스크립트에서 <code>bash</code>→<code>shell</code>, <code>task</code>→<code>subagent</code>, <code>filePath</code>→<code>path</code>, <code>skill.name</code>→<code>skill.id</code> 수정</li>
+    <li><strong>플러그인 포팅</strong>: <code>.opencode/plugins/</code>를 <code>Plugin.define({ id, async setup(ctx) })</code>로 옮기고 <code>check.py</code>로 자동 검증</li>
+  </ol>
+  <div class="callout small"><p><strong>보너스:</strong> v2는 <code>@opencode/plugin</code>을 바이너리에 내장했기 때문에 v1에서 겪던 "폐쇄망 첫 실행 70초 npm 설치 멈춤"이 완전히 사라졌습니다.</p></div>
+  <aside class="notes"><p>폐쇄망 팀에서 v2로 넘어갈 가장 큰 실무 동기 중 하나가 내장 @opencode/plugin입니다.</p></aside>
+</section>

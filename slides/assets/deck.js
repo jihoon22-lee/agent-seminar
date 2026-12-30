@@ -13,12 +13,16 @@
   let index = 0;
   let jumpBuffer = "";
   let jumpTimer = null;
-  const channel = "BroadcastChannel" in window ? new BroadcastChannel("agent-seminar-deck") : null;
+  const deckId = deck?.dataset.deck || location.pathname;
+  const channel = "BroadcastChannel" in window ? new BroadcastChannel(`agent-seminar-deck:${deckId}`) : null;
 
   // ---------------------------------------------------------------- setup
   const chapterNames = {
-    intro: "들어가며", concept: "개념", config: "opencode.json", skill: "스킬", mcp: "MCP",
-    plugin: "플러그인", combined: "종합", wrap: "마무리", appendix: "부록",
+    intro: "들어가며", concept: "개념", migration: "v1 → v2", service: "서비스·워크플로우",
+    config: "설정", policy: "설정·정책", skill: "스킬", mcp: "MCP", codemode: "MCP·Codemode",
+    plugin: "플러그인", extension: "확장(Extensions)", package: "패키지·자동화",
+    rules: "규칙·TTSR", ttsr: "TTSR", agents: "서브에이전트·보안",
+    combined: "종합", wrap: "마무리", appendix: "부록",
   };
   slides.forEach((s, i) => {
     s.dataset.index = String(i);
@@ -50,9 +54,18 @@
     <div><kbd>숫자</kbd><kbd>Enter</kbd>해당 쪽으로 이동</div>
     <div><kbd>O</kbd>전체 보기 &nbsp; <kbd>N</kbd>발표자 메모 &nbsp; <kbd>P</kbd>발표자 창 &nbsp; <kbd>F</kbd>전체 화면</div>
     <div><kbd>S</kbd>짧은 버전(60분 발표용): "심화" 표시 슬라이드를 건너뛰며 넘기기</div>
+    <div><kbd>H</kbd>하네스 선택 메인 포털로 돌아가기</div>
     <div><kbd>Ctrl</kbd><kbd>P</kbd>인쇄(PDF 저장: 배경 그래픽 켜기)</div>
     <div><kbd>Esc</kbd>닫기 &nbsp; <kbd>?</kbd>이 도움말</div></div>`;
   document.body.append(progress, notesPanel, jumpBox, help);
+  if (deck?.dataset.deck && !isPresenter) {
+    const back = document.createElement("a");
+    back.className = "portal-link";
+    back.href = "../index.html";
+    back.title = "하네스 선택 포털로 이동 (H)";
+    back.textContent = "← 하네스 목록";
+    document.body.appendChild(back);
+  }
 
   function el(tag, cls) { const e = document.createElement(tag); e.className = cls; return e; }
 
@@ -115,7 +128,7 @@
   }
 
   // Short version: shared through localStorage so the presenter window follows the same path.
-  const SHORT_KEY = "agent-seminar-short";
+  const SHORT_KEY = `agent-seminar-short:${deckId}`;
   if (params.has("short")) try { localStorage.setItem(SHORT_KEY, "1"); } catch (e) { /* storage blocked */ }
   function shortMode() {
     try { return localStorage.getItem(SHORT_KEY) === "1"; } catch (e) { return params.has("short"); }
@@ -259,6 +272,7 @@
         if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.();
         break;
       case "s": case "S": toggleShort(); break;
+      case "h": case "H": if (deck?.dataset.deck && !isPresenter) location.href = "../index.html"; break;
       case "?": document.body.classList.toggle("show-help"); break;
       case "Escape": toggleOverview(false); document.body.classList.remove("show-help"); break;
       default: return;

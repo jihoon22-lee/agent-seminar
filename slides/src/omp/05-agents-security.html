@@ -1,0 +1,118 @@
+<section class="slide divider" data-chapter="agents" data-title="6. 서브에이전트, Worktree, 보안, CI">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">6</div>
+      <h2>서브에이전트·보안</h2>
+      <p class="lead">번들 에이전트 커스터마이징, Worktree 병렬 실행, auth-broker, --output-schema</p>
+    </div>
+    <x-diagram focus="agents config"></x-diagram>
+  </div>
+  <aside class="notes"><p>9분. 팀 규모 자동화와 보안 운영에 직결되는 네 가지 기능을 다룹니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="agents" data-title="OMP-06 번들 서브에이전트 & Worktree">
+  <h2><span class="tag agents">OMP-06</span><code>omp agents unpack</code> &amp; Worktree 병렬 실행</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="md" class="sm" data-title=".omp/agents/auditor.md (커스텀 읽기 전용)">
+    ---
+    name: auditor
+    description: 읽기 전용 보안 감사 서브에이전트
+    tools:
+      - read
+      - grep
+      - glob
+    ---
+    파일을 수정하지 말고 근거 파일과 줄 번호만 보고하세요.
+    </script>
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="에이전트 추출 & 크래시 복구">
+      # 내장 5종 추출 (reviewer, scout, security-reviewer, sonic, task)
+      $ omp agents unpack --project
+
+      # 관리 중인 Git/ovnfs worktree 목록
+      $ omp worktree list
+
+      # 중단된 턴 + 실행 중이던 서브에이전트까지 통째로 복구
+      $ omp --restore ~/.omp/agent/sessions/.../s.jsonl
+      </script>
+      <p class="small muted"><code>omp render-system --tool task</code>로 커스텀 <code>auditor</code>가 자동 등록된 것을 확인할 수 있습니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/06-agents-unpack-custom</div>
+  <aside class="notes"><p>--restore가 크래시 시 실행 중이던 백그라운드 서브에이전트까지 복구한다는 점이 장시간 작업에서 강력합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="agents" data-title="OMP-09 --output-schema & auth-broker">
+  <h2><span class="tag agents">OMP-09</span>CI 스키마 강제(<code>--output-schema</code>) &amp; <code>auth-broker</code></h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="JSON Schema 강제 헤드리스 실행">
+      $ omp -p --mode json --no-tools \
+          --output-schema report.schema.json \
+          --output-schema-mode strict \
+          "감사 결과를 JSON으로 제출해줘"
+      # → 전용 yield 도구 자동 주입
+      # → 스키마 통과: yielded:true (exit 0)
+      # → 미제출·위반: strict 실패 (exit 4)
+      </script>
+      <p class="small muted">자유 텍스트 파싱 없이 타입 안전한 CI 게이트를 만들 수 있습니다.</p>
+    </div>
+    <div class="callout small">
+      <p><strong>자격증명 보호: <code>secrets</code> &amp; <code>auth-broker</code></strong></p>
+      <ul class="small" style="margin-top:8px">
+        <li><code>omp secrets</code>: 암호화된 이름별 비밀값 관리</li>
+        <li><code>omp auth-broker</code> / <code>auth-gateway</code>: 에이전트 셸 환경 변수에 raw API 키를 주지 않고 프록시 볼트가 인증 헤더를 대리 주입</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/09-headless-output-schema</div>
+  <aside class="notes"><p>OMP-09 check.py에서 유효 JSON 제출 시 exit 0 + yielded:true, 텍스트만 반환 시 strict 모드 exit 4를 모두 실증했습니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="agents" data-title="데모: OMP-06 & OMP-09">
+  <div class="demo-mark">데모</div>
+  <h2>번들 에이전트 추출과 <code>--output-schema</code> strict 게이트</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" data-title="Terminal">
+    $ python3 tools/run_checks.py 06-agents-unpack-custom 09-headless-output-schema
+    ### examples/omp/06-agents-unpack-custom
+    [PASS] 번들 서브에이전트 5종 추출됨 (reviewer, scout, security-reviewer, sonic, task)
+    [PASS] omp render-system --tool task에 커스텀 에이전트 auditor가 노출됨
+    ### examples/omp/09-headless-output-schema
+    [PASS] --no-tools에서도 yield 도구가 자동 주입됨
+    [PASS] JSONL 출력에 yielded:true 및 제출 데이터 포함
+    [PASS] 스키마 제출 없이 텍스트만 반환하면 strict 모드가 exit 4로 실패시킴
+    </script>
+    <ol class="steps small">
+      <li>5종 번들 에이전트 추출 및 커스텀 등록 확인</li>
+      <li><code>--output-schema</code> 성공(exit 0) 확인</li>
+      <li>위반 시 strict 모드 exit 4 실패 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/omp/06-agents-unpack-custom · 09-headless-output-schema</div>
+  <aside class="notes"><p>CI/CD 파이프라인에 에이전트를 안전하게 태우고 싶은 팀에게 바로 쓸 수 있는 패턴입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="agents" data-title="심화: agent:// 메시징 & 세션 익명화 공유">
+  <h2>심화: <code>agent://</code> 서브에이전트 협업 &amp; <code>omp anonymize</code> 공유</h2>
+  <div class="cols">
+    <div>
+      <h3><code>agent://</code> 내부 협업 프로토콜</h3>
+      <ul class="small">
+        <li><code>agent://&lt;id&gt;</code>: 자식 서브에이전트의 최신 출력 조회 및 메시지 전송</li>
+        <li><code>agent://all</code>: 실행 중인 모든 서브에이전트에게 브로드캐스트</li>
+        <li><code>agent://peers</code>: 같은 폴더에서 실행 중인 다른 OMP 인스턴스 탐색</li>
+        <li><code>agent://&lt;id&gt;/model</code>: 실행 중인 자식 에이전트의 모델을 동적으로 승격/전환</li>
+      </ul>
+    </div>
+    <div class="callout small">
+      <p><strong>세션 공유·협업 유틸리티</strong></p>
+      <ul class="small" style="margin-top:8px">
+        <li><code>omp anonymize</code>: 경로·리터럴·비밀값을 일관된 모의 토큰으로 가려 안전한 공유용 세션 복사본 생성</li>
+        <li><code>omp share</code> / <code>omp collab</code>: 암호화 링크 공유 및 실시간 협업 세션(<code>--view</code> 읽기 전용 지원)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">docs/omp/guide/04-extensions-plugins-and-agents.md</div>
+  <aside class="notes"><p>사내 이슈 리포트나 세미나 자료에 실제 세션을 공유할 때 omp anonymize로 민감 경로와 토큰을 안전하게 치환할 수 있습니다.</p></aside>
+</section>

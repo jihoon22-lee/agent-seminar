@@ -1,0 +1,145 @@
+<section class="slide divider" data-chapter="policy" data-title="3. 설정 계층과 정책">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">3</div>
+      <h2>설정·정책</h2>
+      <p class="lead">4계층 설정 소스, cli.json 분리, { action, resource, effect } 정책 모델</p>
+    </div>
+    <x-diagram focus="policy"></x-diagram>
+  </div>
+  <aside class="notes"><p>9분. 사내 보안팀과 개발팀이 가장 관심 있어 하는 Managed Policy와 권한 배열을 다룹니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="policy" data-title="설정 4계층과 cli.json">
+  <h2>설정은 4계층으로 쌓이고, TUI 설정은 분리되었습니다</h2>
+  <div class="flow sm" style="margin:8px 0 28px">
+    <div class="node"><b>① 전역 사용자</b><code>~/.config/opencode/<br>opencode.jsonc</code></div>
+    <div class="arrow">›</div>
+    <div class="node config"><b>② 프로젝트</b><code>opencode.jsonc</code><br><code>.opencode/</code></div>
+    <div class="arrow">›</div>
+    <div class="node service"><b>③ 런타임 오버레이</b><code>OPENCODE_CONFIG</code><br><code>..._CONTENT</code></div>
+    <div class="arrow">›</div>
+    <div class="node rule fill"><b>④ Managed (최우선)</b><code>/etc/opencode/<br>opencode.json</code></div>
+  </div>
+  <div class="cols">
+    <ul class="small">
+      <li><strong>Managed 정책이 최우선</strong>: 조직이 금지한 규칙(원격 페어링 차단, 모델/MCP 제한)을 개인·프로젝트가 덮어쓸 수 없다</li>
+      <li><strong><code>cli.json</code> 분리</strong>: 키바인딩·화면 테마 같은 터미널 클라이언트 설정은 <code>~/.config/opencode/cli.json</code> 하나로 통합</li>
+    </ul>
+    <div class="callout small">
+      <p><strong>v2의 <code>debug config</code> 출력 변화</strong></p>
+      <p>v1처럼 합쳐진 단일 객체가 아니라 <strong>설정 소스 배열</strong>(<code>directory</code>, <code>document</code>)을 보여 줍니다. 어느 파일에서 어떤 설정이 들어왔는지 출처를 바로 추적합니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/02-config-layers-policy</div>
+  <aside class="notes"><p>Managed 정책이 최우선이라는 점이 엔터프라이즈 도입에서 결정적입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="policy" data-title="V2-02 정책 배열 모델">
+  <h2><span class="tag policy">V2-02</span>권한은 <code>{ action, resource, effect }</code> 순서 배열입니다</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="jsonc" class="sm" data-title="opencode.jsonc" data-mark="4-7">
+    {
+      "$schema": "https://opencode.ai/config.json",
+      "permissions": [
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "git push*", "effect": "deny" },
+        { "action": "read",  "resource": "*.secret", "effect": "deny" },
+        { "action": "experimental.server.pair", "resource": "*", "effect": "deny" }
+      ]
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong>마지막 일치가 이긴다</strong>(last-match-wins)</li>
+        <li><code>deny</code> 규칙은 <code>--auto</code> 자동 승인 모드에서도 <strong>무조건 차단</strong></li>
+        <li>세분화된 기능 정책 지원: <code>mcp.use</code>, <code>skill.use</code>, <code>plugin.use</code>, <code>integration.use</code>, <code>experimental.server.pair</code></li>
+        <li>확인 명령: <code>opencode --standalone debug agents</code></li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/02-config-layers-policy</div>
+  <aside class="notes"><p>V2-02 check.py에서 --auto로 실행해도 git push* deny가 실제로 status:error로 막히는 것을 검증했습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="policy" data-title="기본 에이전트 정책과 external_directory">
+  <h2><code>debug agents</code>로 보는 v2 기본 정책과 주의점</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="opencode --standalone debug agents (build 발췌)">
+    "permissions": [
+      { "action": "*", "resource": "*", "effect": "allow" },
+      { "action": "read", "resource": "*.env", "effect": "ask" },
+      { "action": "read", "resource": "*.env.*", "effect": "ask" },
+      { "action": "read", "resource": "*.env.example", "effect": "allow" },
+      { "action": "browser", "resource": "*", "effect": "deny" },
+      { "action": "skill", "resource": "browser", "effect": "deny" }
+    ]
+    </script>
+    <div>
+      <div class="callout warn small">
+        <p><strong>v2 기본값 변화: <code>external_directory</code> 기본 허용</strong></p>
+        <p>v1과 달리 프로젝트 바깥 폴더 파일 접근에 매번 승인 창을 띄우지 않습니다. <code>--worktree</code> 병렬 작업 시 형제 폴더로 넘어가지 않도록 민감 경로는 명시적 <code>deny</code>나 플러그인 가드로 경계를 잡으세요.</p>
+      </div>
+      <p class="small muted" style="margin-top:16px">또한 <code>*.env</code> 기본 <code>ask</code>는 <code>--auto</code>에서 통과되므로, 완전 차단은 <code>deny</code> 정책이나 플러그인(V2-07)이 필요합니다.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>이 JSON은 opencode v2.6.7의 debug agents 실제 출력입니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="policy" data-title="데모: V2-02 설정·정책">
+  <div class="demo-mark">데모</div>
+  <h2>설정 계층과 <code>deny</code> 정책 강제 검증</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" data-title="Terminal">
+    $ cd examples/opencode-v2/02-config-layers-policy
+    $ opencode --standalone debug config
+    $ opencode --standalone debug agents | head -n 30
+    $ python3 check.py
+    [PASS] debug config가 전역/OPENCODE_CONFIG/프로젝트 소스를 모두 나열
+    [PASS] build 에이전트 기본 정책에 *.env ask 및 *.env.example allow 포함
+    [PASS] deny 규칙(git push*)은 --auto에서도 차단(status:error)
+    [PASS] 허용된 shell 명령(echo ALLOWED-CMD)은 정상 실행
+    </script>
+    <ol class="steps small">
+      <li><code>debug config</code>로 소스 배열 추적</li>
+      <li><code>debug agents</code>로 최종 적용 규칙 확인</li>
+      <li><code>--auto</code>에서도 <code>deny</code>가 이기는지 검증</li>
+    </ol>
+  </div>
+  <div class="ref">examples/opencode-v2/02-config-layers-policy</div>
+  <aside class="notes"><p>설정이 의도대로 안 먹을 때는 항상 debug config와 debug agents 두 명령부터 실행합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="policy" data-title="V2-13 커스텀 에이전트 & 명령">
+  <h2><span class="tag policy">V2-13</span>마크다운 커스텀 에이전트(<code>.opencode/agents/</code>) &amp; <code>/명령</code></h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="md" class="sm" data-title=".opencode/agents/reviewer.md" data-mark="2,4,8-14">
+    ---
+    name: Reviewer
+    description: 읽기 전용 코드 리뷰 에이전트
+    mode: primary
+    permissions:
+      - { action: "*", resource: "*", effect: allow }
+      - { action: write, resource: "*", effect: deny }
+      - { action: edit,  resource: "*", effect: deny }
+      - { action: shell, resource: "*", effect: deny }
+    ---
+    코드를 수정하지 말고 리뷰 소견만 제시하세요.
+    </script>
+    <div>
+      <script type="text/x-code" data-lang="md" class="sm" data-title=".opencode/commands/triage.md">
+      ---
+      description: 보안·성능 리스크 3줄 요약
+      ---
+      다음 대상의 보안·성능·롤백 리스크를
+      3줄로 요약하세요: $ARGUMENTS
+      </script>
+      <ul class="small">
+        <li><code>opencode --standalone debug agents</code>에 <code>Reviewer</code>가 자동 등록</li>
+        <li><code>--agent Reviewer</code> 실행 시 <code>--auto</code>여도 <code>shell</code>·<code>write</code>가 강제 차단되고 <code>read</code>만 허용됨</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/13-custom-agents-and-commands</div>
+  <aside class="notes"><p>JSON 설정에 긴 프롬프트를 넣지 않고 마크다운 파일로 에이전트와 명령을 관리하면 git 리뷰와 핫리로드가 훨씬 편합니다.</p></aside>
+</section>

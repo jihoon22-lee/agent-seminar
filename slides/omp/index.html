@@ -1,0 +1,1277 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Oh-My-Pi(omp 19.8.11)의 IDE급 내장 도구, config.yml·멀티모델 라우팅, TTSR 실시간 스트림 룰, Skillshare, Worktree 서브에이전트 — 세미나 슬라이드">
+<title>AI 에이전트 확장하기 — omp 편</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%2317242e%22/%3E%3Crect x=%223%22 y=%223%22 width=%223%22 height=%2210%22 fill=%22%23a8322d%22/%3E%3Crect x=%227%22 y=%223%22 width=%223%22 height=%2210%22 fill=%22%232f6b70%22/%3E%3Crect x=%2211%22 y=%223%22 width=%222%22 height=%2210%22 fill=%22%23534696%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/deck.css">
+</head>
+<body>
+<div class="deck" data-deck="omp" data-total="35">
+<section class="slide title" data-chapter="intro" data-title="표지">
+  <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
+    <div>
+      <p class="tiny" style="margin-bottom:16px"><span class="tag ttsr">omp/19.8.11</span></p>
+      <h1>Oh-My-Pi (omp)<br>엔지니어링 확장</h1>
+      <p class="lead" style="margin-top:26px">IDE급 내장 도구, 멀티모델 라우팅,<br>TTSR 스트림 가드레일과 워크트리 오케스트레이션</p>
+      <p class="tiny muted" style="margin-top:28px"><a href="../index.html">← 하네스 포털</a> · <a href="../pi/index.html">pi 덱과 비교하기 →</a></p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="Oh-My-Pi 메타 하네스, 멀티모델 라우터, TTSR 스트림 룰, 스킬, MCP, Worktree 서브에이전트 구조">
+  <g data-part="model">
+    <rect x="420" y="14" width="760" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="52" text-anchor="middle" font-size="30" font-weight="700">멀티모델 역할 라우터 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">--model (구현) · --smol (경량) · --slow (추론) · --plan (설계) · --preset · --advisor</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">OMP 메타 하네스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">Batteries-Included IDE 엔진 · render-system · 내부 URI</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">lsp</text>
+      <rect x="598" y="308" width="108" height="42" rx="8" fill="#e6ebe8"/><text x="652" y="336" text-anchor="middle">ast_edit</text>
+      <rect x="716" y="308" width="96" height="42" rx="8" fill="#e6ebe8"/><text x="764" y="336" text-anchor="middle">debug</text>
+      <rect x="822" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="865" y="336" text-anchor="middle">eval</text>
+      <rect x="918" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="960" y="336" text-anchor="middle">task</text>
+      <rect x="1012" y="308" width="94" height="42" rx="8" fill="#e6ebe8"/><text x="1059" y="336" text-anchor="middle">memory</text>
+    </g>
+  </g>
+  <g data-part="extension">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="510" y="416" width="580" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="29" font-weight="700" class="t-plugin">Extensions &amp; Plugin 마켓플레이스</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ExtensionAPI (tool_call/result) · omp plugin doctor/features</text>
+    <text x="800" y="536" text-anchor="middle" font-size="18" class="t-muted">skills/ · commands/ · agents/ · hooks/ · .mcp.json 통합 번들</text>
+  </g>
+  <g data-part="ttsr">
+    <path class="wire w-rule" d="M358 268 C 415 268, 420 280, 470 280" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="186" width="324" height="176" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="62" y="236" font-size="32" font-weight="700" class="t-rule">Rules &amp; TTSR</text>
+    <text x="62" y="274" font-size="21">스트림 실시간 감시·되감기</text>
+    <text x="62" y="306" font-size="20" class="t-rule">regex · astCondition · agents</text>
+    <text x="62" y="338" font-size="19" class="t-muted">omp ttsr test / scan</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M358 474 C 415 474, 420 462, 470 462" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="394" width="324" height="162" rx="14" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <text x="62" y="444" font-size="32" font-weight="700" class="t-skill">스킬 &amp; Skillshare</text>
+    <text x="62" y="482" font-size="21">skill:// · .agents/skills</text>
+    <text x="62" y="514" font-size="20" class="t-muted">--skills 글롭 · omp skill publish</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 278 C 1180 278, 1185 268, 1226 268" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="186" width="352" height="168" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1252" y="236" font-size="28" font-weight="700" class="t-mcp">MCP (.omp/mcp.json)</text>
+    <text x="1252" y="274" font-size="20">stdio · Streamable HTTP</text>
+    <text x="1252" y="308" font-size="19" class="t-muted">--only-mcp 선택 로딩</text>
+  </g>
+  <g data-part="agents">
+    <path class="wire w-pkg" d="M1130 474 C 1180 474, 1185 474, 1226 474" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="394" width="352" height="162" rx="14" fill="#efedf7" class="w-pkg" stroke-width="5"/>
+    <text x="1252" y="444" font-size="27" font-weight="700" class="t-pkg">Worktree 서브에이전트</text>
+    <text x="1252" y="482" font-size="20">omp agents unpack (5종)</text>
+    <text x="1252" y="514" font-size="18" class="t-muted">agent:// · --restore · --output-schema</text>
+  </g>
+  <g data-part="config">
+    <path d="M800 596 V642" class="w-config" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="360" y="644" width="880" height="114" rx="14" fill="#e8f0f0" class="w-config" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-config">config.yml · models.yml · --profile · auth-broker / secrets</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">YAML 설정 계층 · 프로필 별칭(--alias) · 비용 상한(--max-cost) · 암호화 볼트</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>Oh-My-Pi(omp)는 Pi에서 갈라져 나와 "배터리 포함 엔지니어링 메타 하네스"로 진화한 도구입니다. 모든 내용은 omp/19.8.11에서 직접 검증했습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="오늘의 순서">
+  <h2>오늘의 순서 (60분)</h2>
+  <div class="cols c64">
+    <ol class="steps small">
+      <li><strong>Pi에서 왜 OMP로?</strong> <span class="muted">IDE급 내장 도구와 render-system 투명성, 6분</span></li>
+      <li><strong><code>config.yml</code> &amp; 멀티모델 라우팅</strong> <span class="muted">프로필, smol/slow/plan, 비용 가드, 10분</span></li>
+      <li><strong>Rules &amp; TTSR</strong> <span class="muted">실시간 스트림 되감기, regex/AST, ttsr test·scan, 12분</span></li>
+      <li><strong>스킬, Skillshare &amp; MCP</strong> <span class="muted">skill://, --skills, --only-mcp, 8분</span></li>
+      <li><strong>Extensions &amp; Plugin 마켓플레이스</strong> <span class="muted">ExtensionAPI, omp plugin doctor, 10분</span></li>
+      <li><strong>서브에이전트 · Worktree · 보안 · CI</strong> <span class="muted">agents unpack, auth-broker, --output-schema, 9분</span></li>
+      <li><strong>종합 &amp; 질문</strong> <span class="muted">OMP-10 종합 팀 셋업, 5분</span></li>
+    </ol>
+    <div class="callout small">
+      <p><strong>검증 예제 14개 (OMP-01 ~ OMP-14)</strong></p>
+      <p>실제 <code>omp/19.8.11</code>에서 <code>PI_CODING_AGENT_DIR</code> 격리 샌드박스로 자동 검증을 통과했습니다.</p>
+      <p><code>python3 tools/run_checks.py omp</code></p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/README.md</div>
+  <aside class="notes"><p>OMP만의 독보적 무기인 TTSR, render-system, 멀티모델 라우팅, --output-schema에 충분한 시간을 배분했습니다.</p></aside>
+</section>
+
+<section class="slide statement" data-chapter="intro" data-title="Pi vs OMP 철학">
+  <div class="big">Pi는 최소 코어입니다.<br>OMP는 <em>IDE와 오케스트레이터</em>를 내장합니다.</div>
+  <p>LSP · Tree-sitter AST · DAP 디버거 · Python/JS Eval · 장기 기억 · TTSR이 처음부터 들어 있습니다.</p>
+  <aside class="notes"><p>둘 다 훌륭한 도구이며 취향과 팀 상황에 따라 선택합니다. 직접 조립을 원하면 Pi, 엔지니어링 풀세트를 원하면 OMP입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="OMP-02 내장 도구와 render-system">
+  <h2><span class="tag config">OMP-02</span>IDE급 내장 도구와 <code>omp render-system</code> 투명성</h2>
+  <div class="cols">
+    <div>
+      <table class="compact">
+        <tr><th>영역</th><th>내장 도구</th></tr>
+        <tr><td><strong>코드 인텔리전스</strong></td><td><code>lsp</code>, <code>ast_edit</code>, <code>ast_grep</code>, <code>debug</code>(DAP), <code>find</code></td></tr>
+        <tr><td><strong>실행·브라우저</strong></td><td><code>eval</code> (Python/JS + Browser/Computer Use + <code>judge()</code>)</td></tr>
+        <tr><td><strong>오케스트레이션</strong></td><td><code>task</code>, <code>wait</code>, <code>todo</code>, <code>checkpoint</code>/<code>rewind</code></td></tr>
+        <tr><td><strong>장기 기억</strong></td><td><code>retain</code>, <code>recall</code>, <code>reflect</code>, <code>learn</code>, <code>manage_skill</code></td></tr>
+      </table>
+    </div>
+    <div>
+      <figure class="code term sm" data-lang="bash"><figcaption>모델 없이 프롬프트와 토큰 즉시 계측</figcaption><pre><code><span class="t-prompt">$</span> omp render-system <span class="t-flag">-p</span> | head <span class="t-flag">-n</span> 20
+<span class="t-com"># skill://&lt;name&gt;, agent://&lt;id&gt;, AGENTS.md 확인</span>
+<span class="t-prompt">$</span> omp render-system <span class="t-flag">--no-project</span> <span class="t-flag">--no-skills</span>
+<span class="t-prompt">$</span> omp render-system <span class="t-flag">--tool</span> bash
+<span class="t-prompt">$</span> omp toks AGENTS.md     # 내장 오프라인 토크나이저</code></pre></figure>
+      <p class="small muted">모델을 한 번도 부르지 않고 "지금 컨텍스트에 무엇이 몇 토큰 들어가나"를 바로 볼 수 있습니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/02-render-system-toks</div>
+  <aside class="notes"><p>프롬프트 엔지니어링과 스킬 디버깅에서 omp render-system은 압도적으로 편리합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="OMP-14 IDE 도구 & --no-tools 표면 잠금">
+  <h2><span class="tag config">OMP-14</span>IDE급 내장 도구(<code>ast_edit</code>·<code>eval</code>)와 <code>--no-tools</code> 표면 잠금</h2>
+  <div class="cols">
+    <div>
+      <h3>배터리 포함 IDE 도구 활용</h3>
+      <ul class="small">
+        <li><strong><code>ast_edit</code> / <code>ast_grep</code></strong>: 정규식 대신 Tree-sitter AST 패턴으로 안전한 구조 리팩터링</li>
+        <li><strong><code>lsp</code> / <code>debug</code>(DAP)</strong>: 심볼 참조 탐색과 실시간 브레이크포인트 디버깅</li>
+        <li><strong><code>eval</code></strong>: Python/JS 셀 + 브라우저·컴퓨터 유즈 + <code>judge()</code> 판별기</li>
+      </ul>
+    </div>
+    <div>
+      <figure class="code term sm" data-lang="bash"><figcaption>읽기 전용 CI 감사: 도구 표면 2개로 잠그기</figcaption><pre><code><span class="t-com"># MCP·확장·쓰기 도구 전면 차단, read·grep만 허용</span>
+<span class="t-prompt">$</span> omp <span class="t-flag">-p</span> <span class="t-flag">--mode</span> json <span class="t-flag">--no-tools</span> <span class="t-flag">--tools</span> read,grep \
+    <span class="t-str">"보안 설정을 감사해줘"</span>
+<span class="t-com"># → 모델 도구 목록: ["grep", "read"] 만 노출!</span></code></pre></figure>
+      <p class="small muted">평소엔 IDE 풀세트를 쓰다가도 CI 감사에서는 <code>--no-tools --tools read,grep</code>으로 공격 표면을 즉석에서 최소화할 수 있습니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/14-tools-and-approval-controls</div>
+  <aside class="notes"><p>OMP-14 check.py에서 ast_edit·eval 내장 도구 조회와 --no-tools --tools read,grep 잠금을 모두 검증합니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="config" data-title="2. config.yml, 프로필, 멀티모델 라우팅">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">2</div>
+      <h2>설정·멀티모델</h2>
+      <p class="lead">YAML 계층 설정, 프로필 격리, 역할별 모델 라우팅과 비용 상한</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="Oh-My-Pi 메타 하네스, 멀티모델 라우터, TTSR 스트림 룰, 스킬, MCP, Worktree 서브에이전트 구조">
+  <g data-part="model">
+    <rect x="420" y="14" width="760" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="52" text-anchor="middle" font-size="30" font-weight="700">멀티모델 역할 라우터 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">--model (구현) · --smol (경량) · --slow (추론) · --plan (설계) · --preset · --advisor</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">OMP 메타 하네스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">Batteries-Included IDE 엔진 · render-system · 내부 URI</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">lsp</text>
+      <rect x="598" y="308" width="108" height="42" rx="8" fill="#e6ebe8"/><text x="652" y="336" text-anchor="middle">ast_edit</text>
+      <rect x="716" y="308" width="96" height="42" rx="8" fill="#e6ebe8"/><text x="764" y="336" text-anchor="middle">debug</text>
+      <rect x="822" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="865" y="336" text-anchor="middle">eval</text>
+      <rect x="918" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="960" y="336" text-anchor="middle">task</text>
+      <rect x="1012" y="308" width="94" height="42" rx="8" fill="#e6ebe8"/><text x="1059" y="336" text-anchor="middle">memory</text>
+    </g>
+  </g>
+  <g data-part="extension" class="dim">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="510" y="416" width="580" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="29" font-weight="700" class="t-plugin">Extensions &amp; Plugin 마켓플레이스</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ExtensionAPI (tool_call/result) · omp plugin doctor/features</text>
+    <text x="800" y="536" text-anchor="middle" font-size="18" class="t-muted">skills/ · commands/ · agents/ · hooks/ · .mcp.json 통합 번들</text>
+  </g>
+  <g data-part="ttsr" class="dim">
+    <path class="wire w-rule" d="M358 268 C 415 268, 420 280, 470 280" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="186" width="324" height="176" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="62" y="236" font-size="32" font-weight="700" class="t-rule">Rules &amp; TTSR</text>
+    <text x="62" y="274" font-size="21">스트림 실시간 감시·되감기</text>
+    <text x="62" y="306" font-size="20" class="t-rule">regex · astCondition · agents</text>
+    <text x="62" y="338" font-size="19" class="t-muted">omp ttsr test / scan</text>
+  </g>
+  <g data-part="skill" class="dim">
+    <path class="wire w-skill" d="M358 474 C 415 474, 420 462, 470 462" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="394" width="324" height="162" rx="14" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <text x="62" y="444" font-size="32" font-weight="700" class="t-skill">스킬 &amp; Skillshare</text>
+    <text x="62" y="482" font-size="21">skill:// · .agents/skills</text>
+    <text x="62" y="514" font-size="20" class="t-muted">--skills 글롭 · omp skill publish</text>
+  </g>
+  <g data-part="mcp" class="dim">
+    <path class="wire w-mcp" d="M1130 278 C 1180 278, 1185 268, 1226 268" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="186" width="352" height="168" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1252" y="236" font-size="28" font-weight="700" class="t-mcp">MCP (.omp/mcp.json)</text>
+    <text x="1252" y="274" font-size="20">stdio · Streamable HTTP</text>
+    <text x="1252" y="308" font-size="19" class="t-muted">--only-mcp 선택 로딩</text>
+  </g>
+  <g data-part="agents" class="dim">
+    <path class="wire w-pkg" d="M1130 474 C 1180 474, 1185 474, 1226 474" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="394" width="352" height="162" rx="14" fill="#efedf7" class="w-pkg" stroke-width="5"/>
+    <text x="1252" y="444" font-size="27" font-weight="700" class="t-pkg">Worktree 서브에이전트</text>
+    <text x="1252" y="482" font-size="20">omp agents unpack (5종)</text>
+    <text x="1252" y="514" font-size="18" class="t-muted">agent:// · --restore · --output-schema</text>
+  </g>
+  <g data-part="config">
+    <path d="M800 596 V642" class="w-config" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="360" y="644" width="880" height="114" rx="14" fill="#e8f0f0" class="w-config" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-config">config.yml · models.yml · --profile · auth-broker / secrets</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">YAML 설정 계층 · 프로필 별칭(--alias) · 비용 상한(--max-cost) · 암호화 볼트</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>10분. OMP가 비용과 품질을 동시에 잡는 핵심 메커니즘인 프로필과 멀티모델 롤 라우팅을 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="config" data-title="OMP-01 config.yml과 프로필">
+  <h2><span class="tag config">OMP-01</span>YAML 설정 계층, <code>--config</code> 오버레이, <code>--profile</code></h2>
+  <div class="cols">
+    <figure class="code sm" data-lang="yaml"><figcaption>.omp/config.yml</figcaption><pre><code><span class="t-key">tools</span>:
+<span class="t-key">  approvalMode</span>: write   <span class="t-com"># always-ask | write | yolo</span>
+<span class="t-key">tui</span>:
+<span class="t-key">  motion</span>: reduced</code></pre></figure>
+    <div>
+      <figure class="code term sm" data-lang="bash"><figcaption>계층 확인과 프로필 별칭</figcaption><pre><code><span class="t-prompt">$</span> omp config path
+<span class="t-prompt">$</span> omp config list <span class="t-flag">--scope</span> project <span class="t-flag">--json</span>
+<span class="t-prompt">$</span> omp config list <span class="t-flag">--config</span> overlay.yml <span class="t-flag">--json</span>
+<span class="t-prompt">$</span> omp <span class="t-flag">--profile</span> work <span class="t-flag">--alias</span> omp-work</code></pre></figure>
+      <ul class="small">
+        <li>전역(<code>~/.omp/agent/config.yml</code>) &lt; 프로젝트(<code>.omp/config.yml</code>) &lt; <code>--config</code> 오버레이</li>
+        <li><code>--profile work --alias omp-work</code> 한 줄로 사내/개인 인증·세션·캐시 완전 분리</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/01-config-and-profiles</div>
+  <aside class="notes"><p>OMP-01 check.py에서 global(full) -> project(reduced) -> overlay(none) 우선순위를 실제 JSON으로 검증합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="config" data-title="멀티모델 역할 라우팅 & 비용 가드">
+  <h2>한 세션에서 역할별 모델을 자동 분업합니다</h2>
+  <table class="compact">
+    <tr><th class="config">플래그 / 기능</th><th class="config">역할</th></tr>
+    <tr><td><code>--model</code> / <code>--smol</code> / <code>--slow</code> / <code>--plan</code></td><td>구현 · 경량 요약 · 깊은 추론 · 설계 계획을 서로 다른 모델에 배정</td></tr>
+    <tr><td><code>--preset deep</code></td><td>저장된 모델 역할 조합 + 기본 thinking level을 한 번에 전환</td></tr>
+    <tr><td><code>--prewalk</code> / <code>--plan-yolo</code></td><td>강한 모델로 계획을 세운 뒤 첫 수정 시점에 자동으로 <code>--smol</code> 모델로 전환</td></tr>
+    <tr><td><code>--advisor</code></td><td>매 턴을 수동 검토해 보완 노트를 주입하는 어드바이저 런타임</td></tr>
+    <tr><td><code>--warn-cost</code> / <code>--max-cost</code> / <code>--max-time</code></td><td>서브에이전트 포함 총 달러 지출·시간 상한 강제 (초과 시 exit 3)</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:16px">CI나 야간 자동 작업에 <code>--max-cost 2.0 --max-time 15m</code>을 걸어 폭주를 원천 차단할 수 있습니다.</p>
+  <div class="ref">docs/omp/guide/01-config-profiles-and-models.md</div>
+  <aside class="notes"><p>비용 가드가 서브에이전트 지출까지 합산한다는 점이 대규모 병렬 작업에서 매우 중요합니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="config" data-title="데모: OMP-01 & OMP-02">
+  <div class="demo-mark">데모</div>
+  <h2>YAML 계층 오버레이와 <code>render-system</code> / <code>toks</code> 계측</h2>
+  <div class="cols c64">
+    <figure class="code " data-lang="bash"><figcaption>Terminal</figcaption><pre><code><span class="t-prompt">$</span> python3 tools/run_checks.py 01-config-and-profiles 02-render-system-toks
+<span class="t-com">### examples/omp/01-config-and-profiles</span>
+[PASS] <span class="t-flag">--scope</span> project로 .omp/config.yml의 tui.motion=reduced 확인
+[PASS] <span class="t-flag">--config</span> overlay.yml이 최우선으로 tui.motion=none 적용
+<span class="t-com">### examples/omp/02-render-system-toks</span>
+[PASS] omp render-system <span class="t-flag">-p에</span> AGENTS.md 내용([CTX-MARKER-AGENTS]) 포함
+[PASS] OMP 내부 URL 규약(skill://, agent://)이 시스템 프롬프트에 포함
+[PASS] omp toks가 오프라인에서 토큰 수 집계 출력</code></pre></figure>
+    <ol class="steps small">
+      <li>3계층 YAML 우선순위 JSON 확인</li>
+      <li><code>render-system</code>으로 내부 URI와 프로젝트 컨텍스트 확인</li>
+      <li><code>omp toks</code> 오프라인 토큰 수 계측</li>
+    </ol>
+  </div>
+  <div class="ref">examples/omp/01-config-and-profiles · 02-render-system-toks</div>
+  <aside class="notes"><p>두 예제 모두 모델 없이 2초 안에 실행됩니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="config" data-title="OMP-13 커스텀 시스템 프롬프트 템플릿">
+  <h2><span class="tag config">OMP-13</span><code>--system-prompt-template</code>으로 CI 프롬프트 토큰 절반 이하로 줄이기</h2>
+  <div class="cols">
+    <figure class="code term sm" data-lang="bash"><figcaption>기본 프롬프트 교체 + 1회성 규칙 덧붙이기</figcaption><pre><code><span class="t-com"># 1. 커스텀 템플릿으로 기본 시스템 프롬프트 교체 &amp; 미리보기</span>
+<span class="t-prompt">$</span> omp render-system <span class="t-flag">-p</span> \
+    <span class="t-flag">--system-prompt-template</span> minimal-prompt.md
+<span class="t-com">
+# 2. 실제 실행에 --append-system-prompt 조합</span>
+<span class="t-prompt">$</span> omp <span class="t-flag">-p</span> <span class="t-flag">--system-prompt-template</span> minimal-prompt.md \
+    <span class="t-flag">--append-system-prompt</span> <span class="t-str">"모든 응답은 5줄 이내로"</span> \
+    <span class="t-str">"변경 사항을 검토해줘"</span></code></pre></figure>
+    <div class="callout small">
+      <p><strong>언제 쓰나?</strong></p>
+      <p>배터리 포함 기본 프롬프트는 인터랙티브 코딩에 최적화되어 있습니다. PR 자동 라벨링·단순 보안 체크처럼 고빈도 헤드리스 작업은 경량 템플릿으로 교체해 입력 토큰과 응답 지연을 50% 이상 줄입니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/13-custom-system-prompt-template</div>
+  <aside class="notes"><p>OMP-13 check.py에서 커스텀 템플릿이 기본 프롬프트 대비 절반 이하 크기로 축소되고 --append-system-prompt까지 모델에 전달됨을 검증합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="config" data-title="심화: --prewalk · --plan-yolo 2단계 라우팅">
+  <h2>심화: <code>--prewalk</code> &amp; <code>--plan-yolo</code> 2단계 모델 전환</h2>
+  <div class="flow sm" style="margin:14px 0 28px">
+    <div class="node config"><b>1단계: 설계·분석</b>강한 추론 모델<br>(<code>--plan</code> / <code>--slow</code>)</div>
+    <div class="arrow">›</div>
+    <div class="node ttsr"><b>전환 트리거</b>플랜 승인 또는<br>첫 <code>edit</code>/<code>write</code> 시점</div>
+    <div class="arrow">›</div>
+    <div class="node codemode fill"><b>2단계: 코드 구현</b>빠르고 저렴한 모델<br>(<code>--prewalk-into smol</code>)</div>
+  </div>
+  <ul class="small">
+    <li><strong><code>--prewalk</code></strong>: 플랜의 todo 리스트가 만들어진 뒤 첫 파일 수정 순간에 자동으로 <code>smol</code> 모델로 교체</li>
+    <li><strong><code>--plan-yolo</code></strong>: 읽기 전용 플랜 모드로 시작해 첫 계획 수립 즉시 자동 승인 후 <code>--plan-yolo-into</code> 모델로 일괄 구현</li>
+    <li><strong><code>models.yml</code> 게이트웨이·보안</strong>: 사내 프록시(`ANTHROPIC_CUSTOM_HEADERS`)·mTLS 클라이언트 인증서(`CLAUDE_CODE_CLIENT_CERT`)까지 네이티브 지원</li>
+  </ul>
+  <div class="ref">docs/omp/guide/01-config-profiles-and-models.md</div>
+  <aside class="notes"><p>큰 모델로 설계만 하고 기계적인 구현은 빠른 모델에 넘기는 실전 비용 최적화 패턴을 CLI 플래그 하나로 자동화합니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="ttsr" data-title="3. Rules & TTSR">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">3</div>
+      <h2>Rules · TTSR</h2>
+      <p class="lead">금지 패턴이 나오는 그 순간 스트림을 되감아 교정하는 Time-Traveling Stream Rules</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="Oh-My-Pi 메타 하네스, 멀티모델 라우터, TTSR 스트림 룰, 스킬, MCP, Worktree 서브에이전트 구조">
+  <g data-part="model">
+    <rect x="420" y="14" width="760" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="52" text-anchor="middle" font-size="30" font-weight="700">멀티모델 역할 라우터 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">--model (구현) · --smol (경량) · --slow (추론) · --plan (설계) · --preset · --advisor</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">OMP 메타 하네스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">Batteries-Included IDE 엔진 · render-system · 내부 URI</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">lsp</text>
+      <rect x="598" y="308" width="108" height="42" rx="8" fill="#e6ebe8"/><text x="652" y="336" text-anchor="middle">ast_edit</text>
+      <rect x="716" y="308" width="96" height="42" rx="8" fill="#e6ebe8"/><text x="764" y="336" text-anchor="middle">debug</text>
+      <rect x="822" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="865" y="336" text-anchor="middle">eval</text>
+      <rect x="918" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="960" y="336" text-anchor="middle">task</text>
+      <rect x="1012" y="308" width="94" height="42" rx="8" fill="#e6ebe8"/><text x="1059" y="336" text-anchor="middle">memory</text>
+    </g>
+  </g>
+  <g data-part="extension" class="dim">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="510" y="416" width="580" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="29" font-weight="700" class="t-plugin">Extensions &amp; Plugin 마켓플레이스</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ExtensionAPI (tool_call/result) · omp plugin doctor/features</text>
+    <text x="800" y="536" text-anchor="middle" font-size="18" class="t-muted">skills/ · commands/ · agents/ · hooks/ · .mcp.json 통합 번들</text>
+  </g>
+  <g data-part="ttsr">
+    <path class="wire w-rule" d="M358 268 C 415 268, 420 280, 470 280" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="186" width="324" height="176" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="62" y="236" font-size="32" font-weight="700" class="t-rule">Rules &amp; TTSR</text>
+    <text x="62" y="274" font-size="21">스트림 실시간 감시·되감기</text>
+    <text x="62" y="306" font-size="20" class="t-rule">regex · astCondition · agents</text>
+    <text x="62" y="338" font-size="19" class="t-muted">omp ttsr test / scan</text>
+  </g>
+  <g data-part="skill" class="dim">
+    <path class="wire w-skill" d="M358 474 C 415 474, 420 462, 470 462" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="394" width="324" height="162" rx="14" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <text x="62" y="444" font-size="32" font-weight="700" class="t-skill">스킬 &amp; Skillshare</text>
+    <text x="62" y="482" font-size="21">skill:// · .agents/skills</text>
+    <text x="62" y="514" font-size="20" class="t-muted">--skills 글롭 · omp skill publish</text>
+  </g>
+  <g data-part="mcp" class="dim">
+    <path class="wire w-mcp" d="M1130 278 C 1180 278, 1185 268, 1226 268" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="186" width="352" height="168" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1252" y="236" font-size="28" font-weight="700" class="t-mcp">MCP (.omp/mcp.json)</text>
+    <text x="1252" y="274" font-size="20">stdio · Streamable HTTP</text>
+    <text x="1252" y="308" font-size="19" class="t-muted">--only-mcp 선택 로딩</text>
+  </g>
+  <g data-part="agents" class="dim">
+    <path class="wire w-pkg" d="M1130 474 C 1180 474, 1185 474, 1226 474" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="394" width="352" height="162" rx="14" fill="#efedf7" class="w-pkg" stroke-width="5"/>
+    <text x="1252" y="444" font-size="27" font-weight="700" class="t-pkg">Worktree 서브에이전트</text>
+    <text x="1252" y="482" font-size="20">omp agents unpack (5종)</text>
+    <text x="1252" y="514" font-size="18" class="t-muted">agent:// · --restore · --output-schema</text>
+  </g>
+  <g data-part="config" class="dim">
+    <path d="M800 596 V642" class="w-config" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="360" y="644" width="880" height="114" rx="14" fill="#e8f0f0" class="w-config" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-config">config.yml · models.yml · --profile · auth-broker / secrets</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">YAML 설정 계층 · 프로필 별칭(--alias) · 비용 상한(--max-cost) · 암호화 볼트</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>12분. OMP를 쓰는 가장 강력한 이유 중 하나인 TTSR을 깊이 있게 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="ttsr" data-title="왜 TTSR인가">
+  <h2>정적 규칙은 잊혀집니다 — TTSR은 <em>그 순간</em> 되감습니다</h2>
+  <div class="flow" style="margin:12px 0 30px">
+    <div class="node"><b>1. 스트림 생성</b>모델이 텍스트·사고·도구 인자를 실시간 출력</div>
+    <div class="arrow">›</div>
+    <div class="node ttsr fill"><b>2. TTSR 감지</b><code>condition</code>(regex) 또는 <code>astCondition</code> 일치!</div>
+    <div class="arrow">›</div>
+    <div class="node ttsr"><b>3. 되감기 + 주입</b>스트림 중단 후 해당 규칙 본문을 바로 주입</div>
+    <div class="arrow">›</div>
+    <div class="node"><b>4. 교정 재생성</b>규칙을 지키는 코드/명령으로 다시 생성</div>
+  </div>
+  <div class="callout small">
+    <p><strong>OMP 기본 내장 TTSR 26종 탑재!</strong> Go 1.24 <code>runtime.AddCleanup</code>·<code>b.Loop()</code>(AST 조건!) 같은 최신 언어 관용구 룰이 기본으로 들어 있습니다. 평소엔 컨텍스트 0토큰, 위반할 때만 주입됩니다.</p>
+  </div>
+  <div class="ref">docs/omp/guide/02-rules-and-ttsr.md</div>
+  <aside class="notes"><p>평소에 AGENTS.md에 50개 규칙을 잔뜩 넣지 않아도 되므로 컨텍스트가 깨끗하게 유지되면서도 준수율이 극적으로 올라갑니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="ttsr" data-title="OMP-03 TTSR 작성과 단위 테스트">
+  <h2><span class="tag ttsr">OMP-03</span><code>.omp/rules/*.md</code> 프론트매터와 <code>omp ttsr test</code></h2>
+  <div class="cols">
+    <figure class="code sm" data-lang="md"><figcaption>.omp/rules/no-any-ts.md</figcaption><pre><code><span class="t-com">---</span>
+<span class="t-key">description</span>: Disallow explicit any in TS edits
+<span class="hl"><span class="t-key">condition</span>:</span>
+<span class="hl">  - ':\s*any\b'</span>
+<span class="hl"><span class="t-key">scope</span>:</span>
+<span class="hl">  - 'tool:edit(*.ts)'</span>
+<span class="hl">  - 'tool:write(*.ts)'</span>
+<span class="t-com">---</span>
+TypeScript 코드에 <span class="t-str">`: any`</span>를 직접 쓰지 마세요.
+구체적 타입이나 <span class="t-str">`unknown`</span> + 타입 가드를 사용하세요.</code></pre></figure>
+    <div>
+      <table class="compact">
+        <tr><th class="ttsr">필드</th><th class="ttsr">역할</th></tr>
+        <tr><td><code>condition</code> / <code>astCondition</code></td><td>정규식 또는 Tree-sitter AST 패턴</td></tr>
+        <tr><td><code>scope</code></td><td><code>text</code>, <code>thinking</code>, <code>tool:bash</code>, <code>tool:edit(*.ts)</code></td></tr>
+        <tr><td><code>globs</code></td><td>세션 파일 경로 게이트</td></tr>
+        <tr><td><code>agents</code></td><td>특정 서브에이전트(<code>scout</code>, <code>main</code>)로 한정</td></tr>
+      </table>
+      <p class="tiny muted" style="margin-top:12px">주의: 정규식은 스트림 메인 스레드에서 동기 실행되므로 지수 백트래킹 패턴을 피하세요.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/03-ttsr-regex-guard</div>
+  <aside class="notes"><p>OMP-03에서는 --force는 막고 --force-with-lease는 통과하는 정규식, *.ts만 잡고 *.py는 통과하는 스코프를 자동 테스트합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="ttsr" data-title="OMP-04 에이전트 스코프 & ttsr scan">
+  <h2><span class="tag ttsr">OMP-04</span>에이전트별 룰(<code>agents:</code>)과 코드베이스 스캔(<code>ttsr scan</code>)</h2>
+  <div class="cols">
+    <figure class="code sm" data-lang="md"><figcaption>.omp/rules/scout-readonly.md</figcaption><pre><code><span class="t-com">---</span>
+<span class="t-key">description</span>: Prevent scout from running deploy
+<span class="t-key">condition</span>:
+  - 'kubectl apply|terraform apply'
+<span class="hl"><span class="t-key">agents</span>:</span>
+<span class="hl">  - scout</span>
+<span class="t-key">scope</span>: tool:bash
+<span class="t-com">---</span>
+scout 탐색 에이전트는 인프라 변경 명령을 실행할 수 없습니다.</code></pre></figure>
+    <div>
+      <figure class="code term sm" data-lang="bash"><figcaption>단위 테스트 &amp; 정적 스캔</figcaption><pre><code><span class="t-com"># 에이전트별 룰 테스트</span>
+<span class="t-prompt">$</span> omp ttsr test <span class="t-flag">--agent</span> scout <span class="t-flag">--source</span> tool \
+    <span class="t-flag">--tool</span> bash <span class="t-str">"kubectl apply -f prod.yaml"</span>
+<span class="t-com"># → triggered: [scout-readonly]</span>
+<span class="t-com"># (--agent main 에서는 미트리거!)</span>
+<span class="t-com">
+# 기존 소스 폴더 전체를 TTSR 룰로 CI 스캔</span>
+<span class="t-prompt">$</span> omp ttsr scan <span class="t-flag">-r</span> .omp/rules/no-hardcoded-secret.md src/</code></pre></figure>
+      <p class="small muted">에이전트용으로 만든 TTSR 룰을 그대로 <strong>CI 정적 분석기</strong>로 재활용할 수 있습니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/04-ttsr-agent-and-scan</div>
+  <aside class="notes"><p>규칙 파일 하나로 실시간 스트림 교정 + 서브에이전트 경계 + CI 코드 스캔 세 가지를 동시에 해결합니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="ttsr" data-title="데모: OMP-03 & OMP-04">
+  <div class="demo-mark">데모</div>
+  <h2>TTSR <code>list</code> · <code>test</code> · <code>scan</code> 모델 없는 자동 검증</h2>
+  <div class="cols c64">
+    <figure class="code " data-lang="bash"><figcaption>Terminal</figcaption><pre><code><span class="t-prompt">$</span> python3 tools/run_checks.py 03-ttsr-regex-guard 04-ttsr-agent-and-scan
+<span class="t-com">### examples/omp/03-ttsr-regex-guard</span>
+[PASS] bash <span class="t-str">'git push --force'</span> -&gt; no-force-push 트리거
+[PASS] bash <span class="t-str">'--force-with-lease'</span> -&gt; no-force-push 미트리거 (안전 허용)
+[PASS] edit src/app.ts <span class="t-str">': any'</span> -&gt; no-any-ts 트리거
+[PASS] edit src/app.py -&gt; *.ts 스코프 외이므로 미트리거
+<span class="t-com">### examples/omp/04-ttsr-agent-and-scan</span>
+[PASS] <span class="t-flag">--agent</span> scout -&gt; scout-readonly 트리거됨 / <span class="t-flag">--agent</span> main 미트리거
+[PASS] omp ttsr scan이 sample-src/bad.ts 위반을 탐지함 (good.ts 미보고)</code></pre></figure>
+    <ol class="steps small">
+      <li><code>git push --force</code> vs <code>--force-with-lease</code> 정밀 구분</li>
+      <li><code>*.ts</code> / <code>--agent scout</code> 스코프 격리 확인</li>
+      <li><code>omp ttsr scan</code>으로 기존 코드 위반 파일 탐지</li>
+    </ol>
+  </div>
+  <div class="ref">examples/omp/03-ttsr-regex-guard · 04-ttsr-agent-and-scan</div>
+  <aside class="notes"><p>규칙을 작성하자마자 모델 토큰을 1원도 쓰지 않고 CI에서 단위 테스트할 수 있다는 점이 압도적입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="ttsr" data-title="OMP-11 Tree-sitter astCondition TTSR">
+  <h2><span class="tag ttsr">OMP-11</span>Tree-sitter <code>astCondition</code>: 주석·문자열 오탐 없는 AST 룰</h2>
+  <div class="cols">
+    <figure class="code sm" data-lang="md"><figcaption>.omp/rules/no-console-ast.md</figcaption><pre><code><span class="t-com">---</span>
+<span class="t-key">description</span>: Disallow console.log via AST
+<span class="hl"><span class="t-key">astCondition</span>:</span>
+<span class="hl">  - 'console.log($$$ARGS)'</span>
+<span class="hl"><span class="t-key">scope</span>:</span>
+<span class="hl">  - 'tool:edit(*.ts)'</span>
+<span class="hl">  - 'tool:write(*.ts)'</span>
+<span class="t-com">---</span>
+<span class="t-str">`console.log(...)`</span> 대신 구조화된 <span class="t-str">`logger.info(...)`</span>를 쓰세요.</code></pre></figure>
+    <div>
+      <table class="compact">
+        <tr><th class="ttsr">테스트 스니펫 (<code>src/app.ts</code>)</th><th class="ttsr">결과</th></tr>
+        <tr><td><code>console.log('debug', userId);</code></td><td class="no">트리거 (차단·교정)</td></tr>
+        <tr><td><code>// console.log('commented out')</code></td><td class="yes">미트리거 (주석 무시!)</td></tr>
+        <tr><td><code>const msg = "avoid console.log(x)";</code></td><td class="yes">미트리거 (문자열 무시!)</td></tr>
+      </table>
+      <p class="tiny muted" style="margin-top:14px"><code>omp ttsr test</code>에서 AST를 검증하려면 확장자 추론을 위해 반드시 <code>--source tool --path src/app.ts</code>를 함께 넘기세요.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/11-ttsr-ast-condition</div>
+  <aside class="notes"><p>정규식 가드레일의 고질병인 주석·문서 문자열 오탐을 Tree-sitter AST 매칭으로 깔끔하게 없애는 OMP만의 독보적 기능입니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="skill" data-title="4. 스킬, Skillshare, MCP">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">4</div>
+      <h2>스킬 · MCP</h2>
+      <p class="lead">skill:// 글롭 필터링, Skillshare 레지스트리, .omp/mcp.json &amp; --only-mcp</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="Oh-My-Pi 메타 하네스, 멀티모델 라우터, TTSR 스트림 룰, 스킬, MCP, Worktree 서브에이전트 구조">
+  <g data-part="model">
+    <rect x="420" y="14" width="760" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="52" text-anchor="middle" font-size="30" font-weight="700">멀티모델 역할 라우터 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">--model (구현) · --smol (경량) · --slow (추론) · --plan (설계) · --preset · --advisor</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">OMP 메타 하네스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">Batteries-Included IDE 엔진 · render-system · 내부 URI</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">lsp</text>
+      <rect x="598" y="308" width="108" height="42" rx="8" fill="#e6ebe8"/><text x="652" y="336" text-anchor="middle">ast_edit</text>
+      <rect x="716" y="308" width="96" height="42" rx="8" fill="#e6ebe8"/><text x="764" y="336" text-anchor="middle">debug</text>
+      <rect x="822" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="865" y="336" text-anchor="middle">eval</text>
+      <rect x="918" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="960" y="336" text-anchor="middle">task</text>
+      <rect x="1012" y="308" width="94" height="42" rx="8" fill="#e6ebe8"/><text x="1059" y="336" text-anchor="middle">memory</text>
+    </g>
+  </g>
+  <g data-part="extension" class="dim">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="510" y="416" width="580" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="29" font-weight="700" class="t-plugin">Extensions &amp; Plugin 마켓플레이스</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ExtensionAPI (tool_call/result) · omp plugin doctor/features</text>
+    <text x="800" y="536" text-anchor="middle" font-size="18" class="t-muted">skills/ · commands/ · agents/ · hooks/ · .mcp.json 통합 번들</text>
+  </g>
+  <g data-part="ttsr" class="dim">
+    <path class="wire w-rule" d="M358 268 C 415 268, 420 280, 470 280" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="186" width="324" height="176" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="62" y="236" font-size="32" font-weight="700" class="t-rule">Rules &amp; TTSR</text>
+    <text x="62" y="274" font-size="21">스트림 실시간 감시·되감기</text>
+    <text x="62" y="306" font-size="20" class="t-rule">regex · astCondition · agents</text>
+    <text x="62" y="338" font-size="19" class="t-muted">omp ttsr test / scan</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M358 474 C 415 474, 420 462, 470 462" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="394" width="324" height="162" rx="14" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <text x="62" y="444" font-size="32" font-weight="700" class="t-skill">스킬 &amp; Skillshare</text>
+    <text x="62" y="482" font-size="21">skill:// · .agents/skills</text>
+    <text x="62" y="514" font-size="20" class="t-muted">--skills 글롭 · omp skill publish</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 278 C 1180 278, 1185 268, 1226 268" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="186" width="352" height="168" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1252" y="236" font-size="28" font-weight="700" class="t-mcp">MCP (.omp/mcp.json)</text>
+    <text x="1252" y="274" font-size="20">stdio · Streamable HTTP</text>
+    <text x="1252" y="308" font-size="19" class="t-muted">--only-mcp 선택 로딩</text>
+  </g>
+  <g data-part="agents" class="dim">
+    <path class="wire w-pkg" d="M1130 474 C 1180 474, 1185 474, 1226 474" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="394" width="352" height="162" rx="14" fill="#efedf7" class="w-pkg" stroke-width="5"/>
+    <text x="1252" y="444" font-size="27" font-weight="700" class="t-pkg">Worktree 서브에이전트</text>
+    <text x="1252" y="482" font-size="20">omp agents unpack (5종)</text>
+    <text x="1252" y="514" font-size="18" class="t-muted">agent:// · --restore · --output-schema</text>
+  </g>
+  <g data-part="config" class="dim">
+    <path d="M800 596 V642" class="w-config" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="360" y="644" width="880" height="114" rx="14" fill="#e8f0f0" class="w-config" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-config">config.yml · models.yml · --profile · auth-broker / secrets</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">YAML 설정 계층 · 프로필 별칭(--alias) · 비용 상한(--max-cost) · 암호화 볼트</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>8분. OMP에서 스킬과 MCP를 필터링하고 레지스트리로 공유하는 방법을 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="skill" data-title="OMP-05 스킬 필터링과 Skillshare">
+  <h2><span class="tag skill">OMP-05</span><code>--skills</code> 글롭 필터링 &amp; Skillshare 레지스트리</h2>
+  <div class="cols">
+    <div>
+      <ul class="small">
+        <li><code>.omp/skills/</code> + 크로스 하네스 공용 <strong><code>.agents/skills/</code></strong> 자동 탐지</li>
+        <li>내부 URI <code>skill://&lt;name&gt;</code>으로 모델이 본문·하위 파일 참조</li>
+        <li>작업에 필요한 스킬만 고르기: <code>--skills "release-*"</code> / <code>--no-skills</code> / <code>--skill ./one-off</code></li>
+        <li>에이전트가 직접 스킬을 생성·갱신하는 <code>manage_skill</code> 내장 도구 지원</li>
+      </ul>
+    </div>
+    <div>
+      <figure class="code term sm" data-lang="bash"><figcaption>Skillshare 레지스트리 (skills.omp.sh)</figcaption><pre><code><span class="t-prompt">$</span> omp skill search <span class="t-str">"pdf"</span> <span class="t-flag">--sort</span> downloads
+<span class="t-prompt">$</span> omp skill install @alice/pdf-tools@^1.2
+<span class="t-prompt">$</span> omp skill version minor
+<span class="t-prompt">$</span> omp skill publish ./skills/my-skill <span class="t-flag">--dry-run</span></code></pre></figure>
+      <div class="callout small"><p><code>--dry-run</code>과 기본 비밀값 검사(<code>--allow-secrets</code> 없을 시 차단)로 안전한 사내/공개 스킬 배포를 지원합니다.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/omp/05-skills-and-filtering</div>
+  <aside class="notes"><p>OMP-05 check.py에서 --skills release-*로 docker-audit가 깔끔하게 제외되는 것을 확인합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="mcp" data-title="OMP-07 .omp/mcp.json과 --only-mcp">
+  <h2><span class="tag mcp">OMP-07</span><code>.omp/mcp.json</code>과 <code>--only-mcp</code> 선택 로딩</h2>
+  <div class="cols">
+    <figure class="code sm" data-lang="json"><figcaption>.omp/mcp.json</figcaption><pre><code>{
+  <span class="t-key">"mcpServers"</span>: {
+    <span class="t-key">"alpha"</span>: {
+      <span class="t-key">"type"</span>: <span class="t-str">"stdio"</span>,
+      <span class="t-key">"command"</span>: <span class="t-str">"python3"</span>,
+      <span class="t-key">"args"</span>: [<span class="t-str">"mini_mcp.py"</span>, <span class="t-str">"alpha"</span>]
+    },
+    <span class="t-key">"beta"</span>: {
+      <span class="t-key">"type"</span>: <span class="t-str">"stdio"</span>,
+      <span class="t-key">"command"</span>: <span class="t-str">"python3"</span>,
+      <span class="t-key">"args"</span>: [<span class="t-str">"mini_mcp.py"</span>, <span class="t-str">"beta"</span>]
+    }
+  }
+}</code></pre></figure>
+    <div>
+      <ul class="small">
+        <li>OMP는 프로젝트 <code>.omp/mcp.json</code> 도구를 <code>mcp__&lt;server&gt;_&lt;tool&gt;</code>로 등록</li>
+        <li><code>omp render-system --tool-prompts</code>로 모델 없이 MCP 도구 등록 확인</li>
+        <li><strong><code>--only-mcp alpha</code></strong>: 여러 서버 중 지금 작업에 필요한 서버만 연결해 기동 시간·토큰 절약</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/07-mcp-and-only-mcp</div>
+  <aside class="notes"><p>여러 사내 MCP가 등록된 레포에서 특정 자동화 작업만 가볍게 띄울 때 --only-mcp가 매우 유용합니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="extension" data-title="5. Extensions와 Plugin 마켓플레이스">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">5</div>
+      <h2>확장·플러그인</h2>
+      <p class="lead">ExtensionAPI 가드레일과 omp plugin 마켓플레이스·doctor·feature flags</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="Oh-My-Pi 메타 하네스, 멀티모델 라우터, TTSR 스트림 룰, 스킬, MCP, Worktree 서브에이전트 구조">
+  <g data-part="model">
+    <rect x="420" y="14" width="760" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="52" text-anchor="middle" font-size="30" font-weight="700">멀티모델 역할 라우터 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">--model (구현) · --smol (경량) · --slow (추론) · --plan (설계) · --preset · --advisor</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">OMP 메타 하네스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">Batteries-Included IDE 엔진 · render-system · 내부 URI</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">lsp</text>
+      <rect x="598" y="308" width="108" height="42" rx="8" fill="#e6ebe8"/><text x="652" y="336" text-anchor="middle">ast_edit</text>
+      <rect x="716" y="308" width="96" height="42" rx="8" fill="#e6ebe8"/><text x="764" y="336" text-anchor="middle">debug</text>
+      <rect x="822" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="865" y="336" text-anchor="middle">eval</text>
+      <rect x="918" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="960" y="336" text-anchor="middle">task</text>
+      <rect x="1012" y="308" width="94" height="42" rx="8" fill="#e6ebe8"/><text x="1059" y="336" text-anchor="middle">memory</text>
+    </g>
+  </g>
+  <g data-part="extension">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="510" y="416" width="580" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="29" font-weight="700" class="t-plugin">Extensions &amp; Plugin 마켓플레이스</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ExtensionAPI (tool_call/result) · omp plugin doctor/features</text>
+    <text x="800" y="536" text-anchor="middle" font-size="18" class="t-muted">skills/ · commands/ · agents/ · hooks/ · .mcp.json 통합 번들</text>
+  </g>
+  <g data-part="ttsr" class="dim">
+    <path class="wire w-rule" d="M358 268 C 415 268, 420 280, 470 280" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="186" width="324" height="176" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="62" y="236" font-size="32" font-weight="700" class="t-rule">Rules &amp; TTSR</text>
+    <text x="62" y="274" font-size="21">스트림 실시간 감시·되감기</text>
+    <text x="62" y="306" font-size="20" class="t-rule">regex · astCondition · agents</text>
+    <text x="62" y="338" font-size="19" class="t-muted">omp ttsr test / scan</text>
+  </g>
+  <g data-part="skill" class="dim">
+    <path class="wire w-skill" d="M358 474 C 415 474, 420 462, 470 462" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="394" width="324" height="162" rx="14" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <text x="62" y="444" font-size="32" font-weight="700" class="t-skill">스킬 &amp; Skillshare</text>
+    <text x="62" y="482" font-size="21">skill:// · .agents/skills</text>
+    <text x="62" y="514" font-size="20" class="t-muted">--skills 글롭 · omp skill publish</text>
+  </g>
+  <g data-part="mcp" class="dim">
+    <path class="wire w-mcp" d="M1130 278 C 1180 278, 1185 268, 1226 268" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="186" width="352" height="168" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1252" y="236" font-size="28" font-weight="700" class="t-mcp">MCP (.omp/mcp.json)</text>
+    <text x="1252" y="274" font-size="20">stdio · Streamable HTTP</text>
+    <text x="1252" y="308" font-size="19" class="t-muted">--only-mcp 선택 로딩</text>
+  </g>
+  <g data-part="agents" class="dim">
+    <path class="wire w-pkg" d="M1130 474 C 1180 474, 1185 474, 1226 474" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="394" width="352" height="162" rx="14" fill="#efedf7" class="w-pkg" stroke-width="5"/>
+    <text x="1252" y="444" font-size="27" font-weight="700" class="t-pkg">Worktree 서브에이전트</text>
+    <text x="1252" y="482" font-size="20">omp agents unpack (5종)</text>
+    <text x="1252" y="514" font-size="18" class="t-muted">agent:// · --restore · --output-schema</text>
+  </g>
+  <g data-part="config" class="dim">
+    <path d="M800 596 V642" class="w-config" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="360" y="644" width="880" height="114" rx="14" fill="#e8f0f0" class="w-config" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-config">config.yml · models.yml · --profile · auth-broker / secrets</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">YAML 설정 계층 · 프로필 별칭(--alias) · 비용 상한(--max-cost) · 암호화 볼트</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>10분. Pi와 호환되는 ExtensionAPI와 OMP 고유의 Plugin 관리 명령을 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="extension" data-title="OMP-08 ExtensionAPI 가드">
+  <h2><span class="tag extension">OMP-08</span><code>ExtensionAPI</code> 가드와 필수 주의점</h2>
+  <div class="cols c64">
+    <figure class="code sm" data-lang="ts"><figcaption>guard.ts (-e ./guard.ts)</figcaption><pre><code><span class="t-kw">export</span> <span class="t-kw">default</span> <span class="t-kw">function</span> ompGuard(pi: any) {
+<span class="hl">  <span class="t-com">// 주의! const { on } = pi 구조분해 금지 (unbound 메서드 오류)</span></span>
+<span class="hl">  pi.on(<span class="t-str">"tool_call"</span>, <span class="t-kw">async</span> (event: any) =&gt; {</span>
+    <span class="t-kw">if</span> (event.toolName === <span class="t-str">"read"</span> &amp;amp;&amp;amp; /\.env(?!\.example)/.test(String(event.input?.path || <span class="t-str">""</span>))) {
+<span class="hl">      <span class="t-kw">return</span> { block: <span class="t-kw">true</span>, reason: <span class="t-str">"[omp-guard] .env 차단 — .env.example 사용"</span> };</span>
+<span class="hl">    }</span>
+<span class="hl">  });</span>
+<span class="hl">  pi.on(<span class="t-str">"tool_result"</span>, <span class="t-kw">async</span> (event: any) =&gt; {</span>
+    appendAudit({ toolName: event.toolName, isError: Boolean(event.isError) });
+  });
+}</code></pre></figure>
+    <div>
+      <ul class="small">
+        <li>Pi와 동일한 <code>pi.on("tool_call" | "tool_result" | "before_agent_start")</code> 모델</li>
+        <li><strong>TTSR vs Extension 역할 분담</strong>:
+          <ul>
+            <li><strong>TTSR</strong>: 패턴 기반 스트림 교정·코딩 컨벤션</li>
+            <li><strong>Extension</strong>: 결정적 차단·외부 감사 로그·커스텀 도구</li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/08-extension-tool-guard</div>
+  <aside class="notes"><p>OMP ExtensionAPI에서 메서드를 구조분해하면 undefined is not an object 오류가 나는 함정을 꼭 짚어 주세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="omp plugin 마켓플레이스">
+  <h2><code>omp plugin</code>: 마켓플레이스, 피처 플래그, <code>doctor</code></h2>
+  <div class="cols">
+    <div class="tree"><b>my-omp-plugin/</b>
+├─ skills/       <i>스킬 번들</i>
+├─ commands/     <i>슬래시 명령 (.md)</i>
+├─ agents/       <i>커스텀 서브에이전트</i>
+├─ hooks/pre/    <i>전처리 훅</i>
+├─ hooks/post/   <i>후처리 훅</i>
+└─ .mcp.json     <i>연동 MCP 서버</i></div>
+    <div>
+      <figure class="code term sm" data-lang="bash"><figcaption>플러그인 관리 CLI</figcaption><pre><code><span class="t-prompt">$</span> omp plugin install &amp;lt;pkg&amp;gt; <span class="t-flag">--scope</span> project
+<span class="t-prompt">$</span> omp plugin link ./local-plugin
+<span class="t-prompt">$</span> omp plugin features &amp;lt;name&amp;gt; <span class="t-flag">--enable</span> &amp;lt;feat&amp;gt;
+<span class="t-prompt">$</span> omp plugin doctor <span class="t-flag">--fix</span></code></pre></figure>
+      <p class="small muted">단일 플러그인 디렉터리에 스킬·명령·에이전트·훅·MCP를 표준 레이아웃으로 한 번에 묶고 <code>doctor --fix</code>로 상태를 진단합니다.</p>
+    </div>
+  </div>
+  <div class="ref">docs/omp/guide/04-extensions-plugins-and-agents.md</div>
+  <aside class="notes"><p>보안이 민감한 환경에서는 --trusted-extension /abs/path.ts로 허용 목록만 로드할 수도 있습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="OMP-12 동적 컨텍스트 & 출력 마스킹">
+  <h2><span class="tag extension">OMP-12</span><code>before_agent_start</code> 컨텍스트 주입 &amp; <code>tool_result</code> 마스킹</h2>
+  <div class="cols c64">
+    <figure class="code sm" data-lang="ts"><figcaption>ctx-redact.ts (-e ./ctx-redact.ts)</figcaption><pre><code><span class="t-kw">export</span> <span class="t-kw">default</span> <span class="t-kw">function</span> (pi: any) {
+<span class="hl">  pi.on(<span class="t-str">"before_agent_start"</span>, <span class="t-kw">async</span> (ev: any) =&gt; ({</span>
+<span class="hl">    systemPrompt: <span class="t-str">`${ev.systemPrompt}\n[OMP-RUNTIME-CTX] cluster=${process.env.OMP_DEMO_CLUSTER}`</span>,</span>
+<span class="hl">  }));</span>
+<span class="hl"></span>
+  pi.on(<span class="t-str">"tool_result"</span>, <span class="t-kw">async</span> (ev: any) =&gt; ({
+<span class="hl">    content: (ev.content || []).map((c: any) =&gt;</span>
+<span class="hl">      c?.<span class="t-kw">type</span> === <span class="t-str">"text"</span></span>
+<span class="hl">        ? { ...c, text: c.text.replace(/sk-live-[A-Za-z0-<span class="t-num">9</span>]{<span class="t-num">8</span>,}/g, <span class="t-str">"[OMP-REDACTED-KEY]"</span>) }</span>
+<span class="hl">        : c</span>
+<span class="hl">    ),</span>
+  }));
+}</code></pre></figure>
+    <div>
+      <ul class="small">
+        <li>Pi와 동일한 <code>before_agent_start</code> / <code>tool_result</code> 시그니처로 확장 코드를 양쪽 하네스에서 쉽게 이식</li>
+        <li>로그 파일 안의 API 키와 Bearer JWT가 모델로 넘어가기 전에 자동 치환됨을 OMP-12에서 실증</li>
+        <li>운영 환경에서는 <code>--trusted-extension /abs/path.ts</code>로 허용된 확장만 로드 가능</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/12-extension-context-and-redaction</div>
+  <aside class="notes"><p>Pi용으로 만든 보안 마스킹 확장이 OMP에서도 거의 그대로 동작한다는 점은 두 하네스를 병행하는 팀에게 큰 장점입니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="agents" data-title="6. 서브에이전트, Worktree, 보안, CI">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">6</div>
+      <h2>서브에이전트·보안</h2>
+      <p class="lead">번들 에이전트 커스터마이징, Worktree 병렬 실행, auth-broker, --output-schema</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="Oh-My-Pi 메타 하네스, 멀티모델 라우터, TTSR 스트림 룰, 스킬, MCP, Worktree 서브에이전트 구조">
+  <g data-part="model">
+    <rect x="420" y="14" width="760" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="52" text-anchor="middle" font-size="30" font-weight="700">멀티모델 역할 라우터 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">--model (구현) · --smol (경량) · --slow (추론) · --plan (설계) · --preset · --advisor</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">OMP 메타 하네스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">Batteries-Included IDE 엔진 · render-system · 내부 URI</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">lsp</text>
+      <rect x="598" y="308" width="108" height="42" rx="8" fill="#e6ebe8"/><text x="652" y="336" text-anchor="middle">ast_edit</text>
+      <rect x="716" y="308" width="96" height="42" rx="8" fill="#e6ebe8"/><text x="764" y="336" text-anchor="middle">debug</text>
+      <rect x="822" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="865" y="336" text-anchor="middle">eval</text>
+      <rect x="918" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="960" y="336" text-anchor="middle">task</text>
+      <rect x="1012" y="308" width="94" height="42" rx="8" fill="#e6ebe8"/><text x="1059" y="336" text-anchor="middle">memory</text>
+    </g>
+  </g>
+  <g data-part="extension" class="dim">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="510" y="416" width="580" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="29" font-weight="700" class="t-plugin">Extensions &amp; Plugin 마켓플레이스</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ExtensionAPI (tool_call/result) · omp plugin doctor/features</text>
+    <text x="800" y="536" text-anchor="middle" font-size="18" class="t-muted">skills/ · commands/ · agents/ · hooks/ · .mcp.json 통합 번들</text>
+  </g>
+  <g data-part="ttsr" class="dim">
+    <path class="wire w-rule" d="M358 268 C 415 268, 420 280, 470 280" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="186" width="324" height="176" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="62" y="236" font-size="32" font-weight="700" class="t-rule">Rules &amp; TTSR</text>
+    <text x="62" y="274" font-size="21">스트림 실시간 감시·되감기</text>
+    <text x="62" y="306" font-size="20" class="t-rule">regex · astCondition · agents</text>
+    <text x="62" y="338" font-size="19" class="t-muted">omp ttsr test / scan</text>
+  </g>
+  <g data-part="skill" class="dim">
+    <path class="wire w-skill" d="M358 474 C 415 474, 420 462, 470 462" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="394" width="324" height="162" rx="14" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <text x="62" y="444" font-size="32" font-weight="700" class="t-skill">스킬 &amp; Skillshare</text>
+    <text x="62" y="482" font-size="21">skill:// · .agents/skills</text>
+    <text x="62" y="514" font-size="20" class="t-muted">--skills 글롭 · omp skill publish</text>
+  </g>
+  <g data-part="mcp" class="dim">
+    <path class="wire w-mcp" d="M1130 278 C 1180 278, 1185 268, 1226 268" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="186" width="352" height="168" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1252" y="236" font-size="28" font-weight="700" class="t-mcp">MCP (.omp/mcp.json)</text>
+    <text x="1252" y="274" font-size="20">stdio · Streamable HTTP</text>
+    <text x="1252" y="308" font-size="19" class="t-muted">--only-mcp 선택 로딩</text>
+  </g>
+  <g data-part="agents">
+    <path class="wire w-pkg" d="M1130 474 C 1180 474, 1185 474, 1226 474" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="394" width="352" height="162" rx="14" fill="#efedf7" class="w-pkg" stroke-width="5"/>
+    <text x="1252" y="444" font-size="27" font-weight="700" class="t-pkg">Worktree 서브에이전트</text>
+    <text x="1252" y="482" font-size="20">omp agents unpack (5종)</text>
+    <text x="1252" y="514" font-size="18" class="t-muted">agent:// · --restore · --output-schema</text>
+  </g>
+  <g data-part="config">
+    <path d="M800 596 V642" class="w-config" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="360" y="644" width="880" height="114" rx="14" fill="#e8f0f0" class="w-config" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-config">config.yml · models.yml · --profile · auth-broker / secrets</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">YAML 설정 계층 · 프로필 별칭(--alias) · 비용 상한(--max-cost) · 암호화 볼트</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>9분. 팀 규모 자동화와 보안 운영에 직결되는 네 가지 기능을 다룹니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="agents" data-title="OMP-06 번들 서브에이전트 & Worktree">
+  <h2><span class="tag agents">OMP-06</span><code>omp agents unpack</code> &amp; Worktree 병렬 실행</h2>
+  <div class="cols">
+    <figure class="code sm" data-lang="md"><figcaption>.omp/agents/auditor.md (커스텀 읽기 전용)</figcaption><pre><code><span class="t-com">---</span>
+<span class="t-key">name</span>: auditor
+<span class="t-key">description</span>: 읽기 전용 보안 감사 서브에이전트
+<span class="t-key">tools</span>:
+  - read
+  - grep
+  - glob
+<span class="t-com">---</span>
+파일을 수정하지 말고 근거 파일과 줄 번호만 보고하세요.</code></pre></figure>
+    <div>
+      <figure class="code term sm" data-lang="bash"><figcaption>에이전트 추출 &amp; 크래시 복구</figcaption><pre><code><span class="t-com"># 내장 5종 추출 (reviewer, scout, security-reviewer, sonic, task)</span>
+<span class="t-prompt">$</span> omp agents unpack <span class="t-flag">--project</span>
+<span class="t-com">
+# 관리 중인 Git/ovnfs worktree 목록</span>
+<span class="t-prompt">$</span> omp worktree list
+<span class="t-com">
+# 중단된 턴 + 실행 중이던 서브에이전트까지 통째로 복구</span>
+<span class="t-prompt">$</span> omp <span class="t-flag">--restore</span> ~/.omp/agent/sessions/.../s.jsonl</code></pre></figure>
+      <p class="small muted"><code>omp render-system --tool task</code>로 커스텀 <code>auditor</code>가 자동 등록된 것을 확인할 수 있습니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/06-agents-unpack-custom</div>
+  <aside class="notes"><p>--restore가 크래시 시 실행 중이던 백그라운드 서브에이전트까지 복구한다는 점이 장시간 작업에서 강력합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="agents" data-title="OMP-09 --output-schema & auth-broker">
+  <h2><span class="tag agents">OMP-09</span>CI 스키마 강제(<code>--output-schema</code>) &amp; <code>auth-broker</code></h2>
+  <div class="cols">
+    <div>
+      <figure class="code term sm" data-lang="bash"><figcaption>JSON Schema 강제 헤드리스 실행</figcaption><pre><code><span class="t-prompt">$</span> omp <span class="t-flag">-p</span> <span class="t-flag">--mode</span> json <span class="t-flag">--no-tools</span> \
+    <span class="t-flag">--output-schema</span> report.schema.json \
+    <span class="t-flag">--output-schema-mode</span> strict \
+    <span class="t-str">"감사 결과를 JSON으로 제출해줘"</span>
+<span class="t-com"># → 전용 yield 도구 자동 주입</span>
+<span class="t-com"># → 스키마 통과: yielded:true (exit 0)</span>
+<span class="t-com"># → 미제출·위반: strict 실패 (exit 4)</span></code></pre></figure>
+      <p class="small muted">자유 텍스트 파싱 없이 타입 안전한 CI 게이트를 만들 수 있습니다.</p>
+    </div>
+    <div class="callout small">
+      <p><strong>자격증명 보호: <code>secrets</code> &amp; <code>auth-broker</code></strong></p>
+      <ul class="small" style="margin-top:8px">
+        <li><code>omp secrets</code>: 암호화된 이름별 비밀값 관리</li>
+        <li><code>omp auth-broker</code> / <code>auth-gateway</code>: 에이전트 셸 환경 변수에 raw API 키를 주지 않고 프록시 볼트가 인증 헤더를 대리 주입</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/09-headless-output-schema</div>
+  <aside class="notes"><p>OMP-09 check.py에서 유효 JSON 제출 시 exit 0 + yielded:true, 텍스트만 반환 시 strict 모드 exit 4를 모두 실증했습니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="agents" data-title="데모: OMP-06 & OMP-09">
+  <div class="demo-mark">데모</div>
+  <h2>번들 에이전트 추출과 <code>--output-schema</code> strict 게이트</h2>
+  <div class="cols c64">
+    <figure class="code " data-lang="bash"><figcaption>Terminal</figcaption><pre><code><span class="t-prompt">$</span> python3 tools/run_checks.py 06-agents-unpack-custom 09-headless-output-schema
+<span class="t-com">### examples/omp/06-agents-unpack-custom</span>
+[PASS] 번들 서브에이전트 5종 추출됨 (reviewer, scout, security-reviewer, sonic, task)
+[PASS] omp render-system <span class="t-flag">--tool</span> task에 커스텀 에이전트 auditor가 노출됨
+<span class="t-com">### examples/omp/09-headless-output-schema</span>
+[PASS] <span class="t-flag">--no-tools에서도</span> yield 도구가 자동 주입됨
+[PASS] JSONL 출력에 yielded:true 및 제출 데이터 포함
+[PASS] 스키마 제출 없이 텍스트만 반환하면 strict 모드가 exit 4로 실패시킴</code></pre></figure>
+    <ol class="steps small">
+      <li>5종 번들 에이전트 추출 및 커스텀 등록 확인</li>
+      <li><code>--output-schema</code> 성공(exit 0) 확인</li>
+      <li>위반 시 strict 모드 exit 4 실패 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/omp/06-agents-unpack-custom · 09-headless-output-schema</div>
+  <aside class="notes"><p>CI/CD 파이프라인에 에이전트를 안전하게 태우고 싶은 팀에게 바로 쓸 수 있는 패턴입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="agents" data-title="심화: agent:// 메시징 & 세션 익명화 공유">
+  <h2>심화: <code>agent://</code> 서브에이전트 협업 &amp; <code>omp anonymize</code> 공유</h2>
+  <div class="cols">
+    <div>
+      <h3><code>agent://</code> 내부 협업 프로토콜</h3>
+      <ul class="small">
+        <li><code>agent://&lt;id&gt;</code>: 자식 서브에이전트의 최신 출력 조회 및 메시지 전송</li>
+        <li><code>agent://all</code>: 실행 중인 모든 서브에이전트에게 브로드캐스트</li>
+        <li><code>agent://peers</code>: 같은 폴더에서 실행 중인 다른 OMP 인스턴스 탐색</li>
+        <li><code>agent://&lt;id&gt;/model</code>: 실행 중인 자식 에이전트의 모델을 동적으로 승격/전환</li>
+      </ul>
+    </div>
+    <div class="callout small">
+      <p><strong>세션 공유·협업 유틸리티</strong></p>
+      <ul class="small" style="margin-top:8px">
+        <li><code>omp anonymize</code>: 경로·리터럴·비밀값을 일관된 모의 토큰으로 가려 안전한 공유용 세션 복사본 생성</li>
+        <li><code>omp share</code> / <code>omp collab</code>: 암호화 링크 공유 및 실시간 협업 세션(<code>--view</code> 읽기 전용 지원)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">docs/omp/guide/04-extensions-plugins-and-agents.md</div>
+  <aside class="notes"><p>사내 이슈 리포트나 세미나 자료에 실제 세션을 공유할 때 omp anonymize로 민감 경로와 토큰을 안전하게 치환할 수 있습니다.</p></aside>
+</section>
+
+<section class="slide divider" data-chapter="combined" data-title="7. 종합과 마무리">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">7</div>
+      <h2>종합과 마무리</h2>
+      <p class="lead">config.yml + TTSR + Skill + MCP + Extension 통합 팀 엔지니어링 셋업</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="Oh-My-Pi 메타 하네스, 멀티모델 라우터, TTSR 스트림 룰, 스킬, MCP, Worktree 서브에이전트 구조">
+  <g data-part="model">
+    <rect x="420" y="14" width="760" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="52" text-anchor="middle" font-size="30" font-weight="700">멀티모델 역할 라우터 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">--model (구현) · --smol (경량) · --slow (추론) · --plan (설계) · --preset · --advisor</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">OMP 메타 하네스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">Batteries-Included IDE 엔진 · render-system · 내부 URI</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">lsp</text>
+      <rect x="598" y="308" width="108" height="42" rx="8" fill="#e6ebe8"/><text x="652" y="336" text-anchor="middle">ast_edit</text>
+      <rect x="716" y="308" width="96" height="42" rx="8" fill="#e6ebe8"/><text x="764" y="336" text-anchor="middle">debug</text>
+      <rect x="822" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="865" y="336" text-anchor="middle">eval</text>
+      <rect x="918" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="960" y="336" text-anchor="middle">task</text>
+      <rect x="1012" y="308" width="94" height="42" rx="8" fill="#e6ebe8"/><text x="1059" y="336" text-anchor="middle">memory</text>
+    </g>
+  </g>
+  <g data-part="extension">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="510" y="416" width="580" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="29" font-weight="700" class="t-plugin">Extensions &amp; Plugin 마켓플레이스</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ExtensionAPI (tool_call/result) · omp plugin doctor/features</text>
+    <text x="800" y="536" text-anchor="middle" font-size="18" class="t-muted">skills/ · commands/ · agents/ · hooks/ · .mcp.json 통합 번들</text>
+  </g>
+  <g data-part="ttsr">
+    <path class="wire w-rule" d="M358 268 C 415 268, 420 280, 470 280" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="186" width="324" height="176" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="62" y="236" font-size="32" font-weight="700" class="t-rule">Rules &amp; TTSR</text>
+    <text x="62" y="274" font-size="21">스트림 실시간 감시·되감기</text>
+    <text x="62" y="306" font-size="20" class="t-rule">regex · astCondition · agents</text>
+    <text x="62" y="338" font-size="19" class="t-muted">omp ttsr test / scan</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M358 474 C 415 474, 420 462, 470 462" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="394" width="324" height="162" rx="14" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <text x="62" y="444" font-size="32" font-weight="700" class="t-skill">스킬 &amp; Skillshare</text>
+    <text x="62" y="482" font-size="21">skill:// · .agents/skills</text>
+    <text x="62" y="514" font-size="20" class="t-muted">--skills 글롭 · omp skill publish</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 278 C 1180 278, 1185 268, 1226 268" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="186" width="352" height="168" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1252" y="236" font-size="28" font-weight="700" class="t-mcp">MCP (.omp/mcp.json)</text>
+    <text x="1252" y="274" font-size="20">stdio · Streamable HTTP</text>
+    <text x="1252" y="308" font-size="19" class="t-muted">--only-mcp 선택 로딩</text>
+  </g>
+  <g data-part="agents">
+    <path class="wire w-pkg" d="M1130 474 C 1180 474, 1185 474, 1226 474" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="394" width="352" height="162" rx="14" fill="#efedf7" class="w-pkg" stroke-width="5"/>
+    <text x="1252" y="444" font-size="27" font-weight="700" class="t-pkg">Worktree 서브에이전트</text>
+    <text x="1252" y="482" font-size="20">omp agents unpack (5종)</text>
+    <text x="1252" y="514" font-size="18" class="t-muted">agent:// · --restore · --output-schema</text>
+  </g>
+  <g data-part="config">
+    <path d="M800 596 V642" class="w-config" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="360" y="644" width="880" height="114" rx="14" fill="#e8f0f0" class="w-config" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-config">config.yml · models.yml · --profile · auth-broker / secrets</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">YAML 설정 계층 · 프로필 별칭(--alias) · 비용 상한(--max-cost) · 암호화 볼트</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>5분. 5개 확장 축의 결합(OMP-10)과 팀 도입 체크리스트로 마무리합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="combined" data-title="OMP-10 종합 팀 셋업">
+  <h2><span class="tag ttsr">OMP-10</span>5개 확장 축이 한 저장소에서 맞물릴 때</h2>
+  <div class="flow sm" style="margin:10px 0 26px">
+    <div class="node config"><b>① config.yml</b><code>approvalMode</code><br>프로필 정책</div>
+    <div class="arrow">›</div>
+    <div class="node ttsr"><b>② TTSR</b><code>DROP TABLE</code><br>스트림 실시간 차단</div>
+    <div class="arrow">›</div>
+    <div class="node skill"><b>③ Skill</b><code>skill://</code><br>마이그레이션 절차</div>
+    <div class="arrow">›</div>
+    <div class="node mcp"><b>④ MCP</b><code>metrics</code><br>외부 지표 조회</div>
+    <div class="arrow">›</div>
+    <div class="node extension"><b>⑤ Extension</b><code>.env</code> 차단<br>감사 로그</div>
+  </div>
+  <div class="callout small">
+    <p><strong>전체 14개 예제 한 번에 검증:</strong> <code>python3 tools/run_checks.py omp</code> — <code>config.yml</code> 계층, TTSR(정규식 &amp; Tree-sitter AST) 테스트·스캔, 스킬 글롭, 번들 에이전트, <code>--only-mcp</code>, Extension 가드·마스킹, 커스텀 템플릿, 도구 잠금, <code>--output-schema</code> strict 게이트까지 모두 자동 검증됩니다.</p>
+  </div>
+  <div class="ref">examples/omp/10-combined-engineering</div>
+  <aside class="notes"><p>OMP-10 하나로 팀 저장소 템플릿의 뼈대를 그대로 가져다 쓸 수 있습니다.</p></aside>
+</section>
+
+<section class="slide title" data-chapter="wrap" data-title="질문">
+  <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
+    <div>
+      <h1>감사합니다</h1>
+      <p class="lead" style="margin-top:24px">질문을 받겠습니다.</p>
+      <p class="small muted" style="margin-top:32px"><a href="../index.html">← 하네스 선택 포털 (H)</a></p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="Oh-My-Pi 메타 하네스, 멀티모델 라우터, TTSR 스트림 룰, 스킬, MCP, Worktree 서브에이전트 구조">
+  <g data-part="model">
+    <rect x="420" y="14" width="760" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="52" text-anchor="middle" font-size="30" font-weight="700">멀티모델 역할 라우터 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">--model (구현) · --smol (경량) · --slow (추론) · --plan (설계) · --preset · --advisor</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">OMP 메타 하네스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">Batteries-Included IDE 엔진 · render-system · 내부 URI</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">lsp</text>
+      <rect x="598" y="308" width="108" height="42" rx="8" fill="#e6ebe8"/><text x="652" y="336" text-anchor="middle">ast_edit</text>
+      <rect x="716" y="308" width="96" height="42" rx="8" fill="#e6ebe8"/><text x="764" y="336" text-anchor="middle">debug</text>
+      <rect x="822" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="865" y="336" text-anchor="middle">eval</text>
+      <rect x="918" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="960" y="336" text-anchor="middle">task</text>
+      <rect x="1012" y="308" width="94" height="42" rx="8" fill="#e6ebe8"/><text x="1059" y="336" text-anchor="middle">memory</text>
+    </g>
+  </g>
+  <g data-part="extension">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="510" y="416" width="580" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="29" font-weight="700" class="t-plugin">Extensions &amp; Plugin 마켓플레이스</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ExtensionAPI (tool_call/result) · omp plugin doctor/features</text>
+    <text x="800" y="536" text-anchor="middle" font-size="18" class="t-muted">skills/ · commands/ · agents/ · hooks/ · .mcp.json 통합 번들</text>
+  </g>
+  <g data-part="ttsr">
+    <path class="wire w-rule" d="M358 268 C 415 268, 420 280, 470 280" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="186" width="324" height="176" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="62" y="236" font-size="32" font-weight="700" class="t-rule">Rules &amp; TTSR</text>
+    <text x="62" y="274" font-size="21">스트림 실시간 감시·되감기</text>
+    <text x="62" y="306" font-size="20" class="t-rule">regex · astCondition · agents</text>
+    <text x="62" y="338" font-size="19" class="t-muted">omp ttsr test / scan</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M358 474 C 415 474, 420 462, 470 462" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="394" width="324" height="162" rx="14" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <text x="62" y="444" font-size="32" font-weight="700" class="t-skill">스킬 &amp; Skillshare</text>
+    <text x="62" y="482" font-size="21">skill:// · .agents/skills</text>
+    <text x="62" y="514" font-size="20" class="t-muted">--skills 글롭 · omp skill publish</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 278 C 1180 278, 1185 268, 1226 268" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="186" width="352" height="168" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1252" y="236" font-size="28" font-weight="700" class="t-mcp">MCP (.omp/mcp.json)</text>
+    <text x="1252" y="274" font-size="20">stdio · Streamable HTTP</text>
+    <text x="1252" y="308" font-size="19" class="t-muted">--only-mcp 선택 로딩</text>
+  </g>
+  <g data-part="agents">
+    <path class="wire w-pkg" d="M1130 474 C 1180 474, 1185 474, 1226 474" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="394" width="352" height="162" rx="14" fill="#efedf7" class="w-pkg" stroke-width="5"/>
+    <text x="1252" y="444" font-size="27" font-weight="700" class="t-pkg">Worktree 서브에이전트</text>
+    <text x="1252" y="482" font-size="20">omp agents unpack (5종)</text>
+    <text x="1252" y="514" font-size="18" class="t-muted">agent:// · --restore · --output-schema</text>
+  </g>
+  <g data-part="config">
+    <path d="M800 596 V642" class="w-config" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="360" y="644" width="880" height="114" rx="14" fill="#e8f0f0" class="w-config" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-config">config.yml · models.yml · --profile · auth-broker / secrets</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">YAML 설정 계층 · 프로필 별칭(--alias) · 비용 상한(--max-cost) · 암호화 볼트</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>부록 슬라이드에 Pi vs OMP 핵심 비교표와 진단 명령 모음이 있습니다.</p></aside>
+</section>
+
+<section class="slide divider" data-optional data-chapter="appendix" data-title="부록">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">+</div>
+      <h2>부록</h2>
+      <p class="lead">Pi vs OMP 핵심 비교표와 진단 명령 모음</p>
+    </div>
+    <svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="Oh-My-Pi 메타 하네스, 멀티모델 라우터, TTSR 스트림 룰, 스킬, MCP, Worktree 서브에이전트 구조">
+  <g data-part="model">
+    <rect x="420" y="14" width="760" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="52" text-anchor="middle" font-size="30" font-weight="700">멀티모델 역할 라우터 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">--model (구현) · --smol (경량) · --slow (추론) · --plan (설계) · --preset · --advisor</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">OMP 메타 하네스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">Batteries-Included IDE 엔진 · render-system · 내부 URI</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">lsp</text>
+      <rect x="598" y="308" width="108" height="42" rx="8" fill="#e6ebe8"/><text x="652" y="336" text-anchor="middle">ast_edit</text>
+      <rect x="716" y="308" width="96" height="42" rx="8" fill="#e6ebe8"/><text x="764" y="336" text-anchor="middle">debug</text>
+      <rect x="822" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="865" y="336" text-anchor="middle">eval</text>
+      <rect x="918" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="960" y="336" text-anchor="middle">task</text>
+      <rect x="1012" y="308" width="94" height="42" rx="8" fill="#e6ebe8"/><text x="1059" y="336" text-anchor="middle">memory</text>
+    </g>
+  </g>
+  <g data-part="extension">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="510" y="416" width="580" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="29" font-weight="700" class="t-plugin">Extensions &amp; Plugin 마켓플레이스</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ExtensionAPI (tool_call/result) · omp plugin doctor/features</text>
+    <text x="800" y="536" text-anchor="middle" font-size="18" class="t-muted">skills/ · commands/ · agents/ · hooks/ · .mcp.json 통합 번들</text>
+  </g>
+  <g data-part="ttsr">
+    <path class="wire w-rule" d="M358 268 C 415 268, 420 280, 470 280" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="186" width="324" height="176" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="62" y="236" font-size="32" font-weight="700" class="t-rule">Rules &amp; TTSR</text>
+    <text x="62" y="274" font-size="21">스트림 실시간 감시·되감기</text>
+    <text x="62" y="306" font-size="20" class="t-rule">regex · astCondition · agents</text>
+    <text x="62" y="338" font-size="19" class="t-muted">omp ttsr test / scan</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M358 474 C 415 474, 420 462, 470 462" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="394" width="324" height="162" rx="14" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <text x="62" y="444" font-size="32" font-weight="700" class="t-skill">스킬 &amp; Skillshare</text>
+    <text x="62" y="482" font-size="21">skill:// · .agents/skills</text>
+    <text x="62" y="514" font-size="20" class="t-muted">--skills 글롭 · omp skill publish</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 278 C 1180 278, 1185 268, 1226 268" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="186" width="352" height="168" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1252" y="236" font-size="28" font-weight="700" class="t-mcp">MCP (.omp/mcp.json)</text>
+    <text x="1252" y="274" font-size="20">stdio · Streamable HTTP</text>
+    <text x="1252" y="308" font-size="19" class="t-muted">--only-mcp 선택 로딩</text>
+  </g>
+  <g data-part="agents">
+    <path class="wire w-pkg" d="M1130 474 C 1180 474, 1185 474, 1226 474" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1226" y="394" width="352" height="162" rx="14" fill="#efedf7" class="w-pkg" stroke-width="5"/>
+    <text x="1252" y="444" font-size="27" font-weight="700" class="t-pkg">Worktree 서브에이전트</text>
+    <text x="1252" y="482" font-size="20">omp agents unpack (5종)</text>
+    <text x="1252" y="514" font-size="18" class="t-muted">agent:// · --restore · --output-schema</text>
+  </g>
+  <g data-part="config">
+    <path d="M800 596 V642" class="w-config" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="360" y="644" width="880" height="114" rx="14" fill="#e8f0f0" class="w-config" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-config">config.yml · models.yml · --profile · auth-broker / secrets</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">YAML 설정 계층 · 프로필 별칭(--alias) · 비용 상한(--max-cost) · 암호화 볼트</text>
+  </g>
+</svg>
+  </div>
+  <aside class="notes"><p>질문 대응용 부록입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="Pi vs OMP 비교">
+  <h2>Pi (`1.11.0`) vs OMP (`19.8.11`) 한눈에 비교</h2>
+  <table class="compact">
+    <tr><th>관점</th><th class="codemode">Pi</th><th class="ttsr">OMP</th></tr>
+    <tr><td><strong>기본 도구</strong></td><td>4개 (<code>read/bash/edit/write</code>)</td><td>LSP · <code>ast_edit</code> · DAP · <code>eval</code> · <code>task</code> · 장기 기억</td></tr>
+    <tr><td><strong>설정 형식</strong></td><td>JSON (<code>settings.json</code>, <code>models.json</code>)</td><td>YAML (<code>config.yml</code>, <code>models.yml</code>, <code>--profile</code>)</td></tr>
+    <tr><td><strong>MCP 컨텍스트 전략</strong></td><td>4종 Exposure + QuickJS <code>codemode</code></td><td><code>.omp/mcp.json</code> + <code>--only-mcp</code> 선택 로딩</td></tr>
+    <tr><td><strong>가드레일</strong></td><td>Project Trust + <code>ExtensionAPI</code></td><td><strong>TTSR 실시간 스트림 룰</strong> + <code>ExtensionAPI</code> + <code>approvalMode</code></td></tr>
+    <tr><td><strong>CI / 배포</strong></td><td><code>--mode rpc</code> · Pi Packages (<code>pi install</code>)</td><td><code>--output-schema</code> · Skillshare · <code>omp plugin</code> · <code>auth-broker</code></td></tr>
+  </table>
+  <div class="ref">docs/omp/guide/00-architecture-and-tools.md</div>
+  <aside class="notes"><p>둘 다 .agents/skills와 ExtensionAPI를 공유하므로 팀 내에서도 취향에 따라 병행 사용이 가능합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="OMP 진단 명령 모음">
+  <h2>모델 없이 확인하는 OMP 진단 명령</h2>
+  <table class="compact">
+    <tr><th class="config">명령</th><th class="config">확인하는 것</th></tr>
+    <tr><td><code>omp config list --scope project --json</code></td><td>프로젝트 <code>.omp/config.yml</code>에 설정된 키만 JSON으로 조회</td></tr>
+    <tr><td><code>omp render-system -p</code> / <code>--tool-prompts</code></td><td>실제 시스템 프롬프트·스킬·MCP 도구 프롬프트 원문 출력</td></tr>
+    <tr><td><code>omp toks &lt;파일&gt;</code></td><td>내장 오프라인 토크나이저로 토큰 수 계산</td></tr>
+    <tr><td><code>omp ttsr list --json</code> / <code>test</code> / <code>scan</code></td><td>TTSR 룰 목록 조회, 스니펫 단위 테스트, 코드베이스 위반 스캔</td></tr>
+    <tr><td><code>omp agents unpack --project</code></td><td>번들 서브에이전트 5종 원본 추출</td></tr>
+    <tr><td><code>omp plugin doctor --fix</code></td><td>플러그인 상태 진단 및 자동 복구</td></tr>
+  </table>
+  <div class="ref">docs/omp/guide/05-security-and-troubleshooting.md</div>
+  <aside class="notes"><p>모든 명령은 omp/19.8.11에서 직접 실행해 검증했습니다.</p></aside>
+</section>
+
+</div>
+<script src="../assets/deck.js"></script>
+</body>
+</html>

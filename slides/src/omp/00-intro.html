@@ -1,0 +1,92 @@
+<section class="slide title" data-chapter="intro" data-title="표지">
+  <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
+    <div>
+      <p class="tiny" style="margin-bottom:16px"><span class="tag ttsr">omp/19.8.11</span></p>
+      <h1>Oh-My-Pi (omp)<br>엔지니어링 확장</h1>
+      <p class="lead" style="margin-top:26px">IDE급 내장 도구, 멀티모델 라우팅,<br>TTSR 스트림 가드레일과 워크트리 오케스트레이션</p>
+      <p class="tiny muted" style="margin-top:28px"><a href="../index.html">← 하네스 포털</a> · <a href="../pi/index.html">pi 덱과 비교하기 →</a></p>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <aside class="notes"><p>Oh-My-Pi(omp)는 Pi에서 갈라져 나와 "배터리 포함 엔지니어링 메타 하네스"로 진화한 도구입니다. 모든 내용은 omp/19.8.11에서 직접 검증했습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="오늘의 순서">
+  <h2>오늘의 순서 (60분)</h2>
+  <div class="cols c64">
+    <ol class="steps small">
+      <li><strong>Pi에서 왜 OMP로?</strong> <span class="muted">IDE급 내장 도구와 render-system 투명성, 6분</span></li>
+      <li><strong><code>config.yml</code> &amp; 멀티모델 라우팅</strong> <span class="muted">프로필, smol/slow/plan, 비용 가드, 10분</span></li>
+      <li><strong>Rules &amp; TTSR</strong> <span class="muted">실시간 스트림 되감기, regex/AST, ttsr test·scan, 12분</span></li>
+      <li><strong>스킬, Skillshare &amp; MCP</strong> <span class="muted">skill://, --skills, --only-mcp, 8분</span></li>
+      <li><strong>Extensions &amp; Plugin 마켓플레이스</strong> <span class="muted">ExtensionAPI, omp plugin doctor, 10분</span></li>
+      <li><strong>서브에이전트 · Worktree · 보안 · CI</strong> <span class="muted">agents unpack, auth-broker, --output-schema, 9분</span></li>
+      <li><strong>종합 &amp; 질문</strong> <span class="muted">OMP-10 종합 팀 셋업, 5분</span></li>
+    </ol>
+    <div class="callout small">
+      <p><strong>검증 예제 14개 (OMP-01 ~ OMP-14)</strong></p>
+      <p>실제 <code>omp/19.8.11</code>에서 <code>PI_CODING_AGENT_DIR</code> 격리 샌드박스로 자동 검증을 통과했습니다.</p>
+      <p><code>python3 tools/run_checks.py omp</code></p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/README.md</div>
+  <aside class="notes"><p>OMP만의 독보적 무기인 TTSR, render-system, 멀티모델 라우팅, --output-schema에 충분한 시간을 배분했습니다.</p></aside>
+</section>
+
+<section class="slide statement" data-chapter="intro" data-title="Pi vs OMP 철학">
+  <div class="big">Pi는 최소 코어입니다.<br>OMP는 <em>IDE와 오케스트레이터</em>를 내장합니다.</div>
+  <p>LSP · Tree-sitter AST · DAP 디버거 · Python/JS Eval · 장기 기억 · TTSR이 처음부터 들어 있습니다.</p>
+  <aside class="notes"><p>둘 다 훌륭한 도구이며 취향과 팀 상황에 따라 선택합니다. 직접 조립을 원하면 Pi, 엔지니어링 풀세트를 원하면 OMP입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="OMP-02 내장 도구와 render-system">
+  <h2><span class="tag config">OMP-02</span>IDE급 내장 도구와 <code>omp render-system</code> 투명성</h2>
+  <div class="cols">
+    <div>
+      <table class="compact">
+        <tr><th>영역</th><th>내장 도구</th></tr>
+        <tr><td><strong>코드 인텔리전스</strong></td><td><code>lsp</code>, <code>ast_edit</code>, <code>ast_grep</code>, <code>debug</code>(DAP), <code>find</code></td></tr>
+        <tr><td><strong>실행·브라우저</strong></td><td><code>eval</code> (Python/JS + Browser/Computer Use + <code>judge()</code>)</td></tr>
+        <tr><td><strong>오케스트레이션</strong></td><td><code>task</code>, <code>wait</code>, <code>todo</code>, <code>checkpoint</code>/<code>rewind</code></td></tr>
+        <tr><td><strong>장기 기억</strong></td><td><code>retain</code>, <code>recall</code>, <code>reflect</code>, <code>learn</code>, <code>manage_skill</code></td></tr>
+      </table>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="모델 없이 프롬프트와 토큰 즉시 계측">
+      $ omp render-system -p | head -n 20
+      # skill://<name>, agent://<id>, AGENTS.md 확인
+      $ omp render-system --no-project --no-skills
+      $ omp render-system --tool bash
+      $ omp toks AGENTS.md     # 내장 오프라인 토크나이저
+      </script>
+      <p class="small muted">모델을 한 번도 부르지 않고 "지금 컨텍스트에 무엇이 몇 토큰 들어가나"를 바로 볼 수 있습니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/02-render-system-toks</div>
+  <aside class="notes"><p>프롬프트 엔지니어링과 스킬 디버깅에서 omp render-system은 압도적으로 편리합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="OMP-14 IDE 도구 & --no-tools 표면 잠금">
+  <h2><span class="tag config">OMP-14</span>IDE급 내장 도구(<code>ast_edit</code>·<code>eval</code>)와 <code>--no-tools</code> 표면 잠금</h2>
+  <div class="cols">
+    <div>
+      <h3>배터리 포함 IDE 도구 활용</h3>
+      <ul class="small">
+        <li><strong><code>ast_edit</code> / <code>ast_grep</code></strong>: 정규식 대신 Tree-sitter AST 패턴으로 안전한 구조 리팩터링</li>
+        <li><strong><code>lsp</code> / <code>debug</code>(DAP)</strong>: 심볼 참조 탐색과 실시간 브레이크포인트 디버깅</li>
+        <li><strong><code>eval</code></strong>: Python/JS 셀 + 브라우저·컴퓨터 유즈 + <code>judge()</code> 판별기</li>
+      </ul>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="읽기 전용 CI 감사: 도구 표면 2개로 잠그기">
+      # MCP·확장·쓰기 도구 전면 차단, read·grep만 허용
+      $ omp -p --mode json --no-tools --tools read,grep \
+          "보안 설정을 감사해줘"
+      # → 모델 도구 목록: ["grep", "read"] 만 노출!
+      </script>
+      <p class="small muted">평소엔 IDE 풀세트를 쓰다가도 CI 감사에서는 <code>--no-tools --tools read,grep</code>으로 공격 표면을 즉석에서 최소화할 수 있습니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/omp/14-tools-and-approval-controls</div>
+  <aside class="notes"><p>OMP-14 check.py에서 ast_edit·eval 내장 도구 조회와 --no-tools --tools read,grep 잠금을 모두 검증합니다.</p></aside>
+</section>

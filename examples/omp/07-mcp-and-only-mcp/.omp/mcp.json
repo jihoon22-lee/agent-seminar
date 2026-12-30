@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "alpha": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["mini_mcp.py", "alpha"]
+    },
+    "beta": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["mini_mcp.py", "beta"]
+    }
+  }
+}

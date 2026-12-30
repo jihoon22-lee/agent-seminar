@@ -1,0 +1,43 @@
+<section class="slide divider" data-chapter="combined" data-title="7. 종합과 마무리">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">7</div>
+      <h2>종합과 마무리</h2>
+      <p class="lead">config.yml + TTSR + Skill + MCP + Extension 통합 팀 엔지니어링 셋업</p>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <aside class="notes"><p>5분. 5개 확장 축의 결합(OMP-10)과 팀 도입 체크리스트로 마무리합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="combined" data-title="OMP-10 종합 팀 셋업">
+  <h2><span class="tag ttsr">OMP-10</span>5개 확장 축이 한 저장소에서 맞물릴 때</h2>
+  <div class="flow sm" style="margin:10px 0 26px">
+    <div class="node config"><b>① config.yml</b><code>approvalMode</code><br>프로필 정책</div>
+    <div class="arrow">›</div>
+    <div class="node ttsr"><b>② TTSR</b><code>DROP TABLE</code><br>스트림 실시간 차단</div>
+    <div class="arrow">›</div>
+    <div class="node skill"><b>③ Skill</b><code>skill://</code><br>마이그레이션 절차</div>
+    <div class="arrow">›</div>
+    <div class="node mcp"><b>④ MCP</b><code>metrics</code><br>외부 지표 조회</div>
+    <div class="arrow">›</div>
+    <div class="node extension"><b>⑤ Extension</b><code>.env</code> 차단<br>감사 로그</div>
+  </div>
+  <div class="callout small">
+    <p><strong>전체 14개 예제 한 번에 검증:</strong> <code>python3 tools/run_checks.py omp</code> — <code>config.yml</code> 계층, TTSR(정규식 &amp; Tree-sitter AST) 테스트·스캔, 스킬 글롭, 번들 에이전트, <code>--only-mcp</code>, Extension 가드·마스킹, 커스텀 템플릿, 도구 잠금, <code>--output-schema</code> strict 게이트까지 모두 자동 검증됩니다.</p>
+  </div>
+  <div class="ref">examples/omp/10-combined-engineering</div>
+  <aside class="notes"><p>OMP-10 하나로 팀 저장소 템플릿의 뼈대를 그대로 가져다 쓸 수 있습니다.</p></aside>
+</section>
+
+<section class="slide title" data-chapter="wrap" data-title="질문">
+  <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
+    <div>
+      <h1>감사합니다</h1>
+      <p class="lead" style="margin-top:24px">질문을 받겠습니다.</p>
+      <p class="small muted" style="margin-top:32px"><a href="../index.html">← 하네스 선택 포털 (H)</a></p>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <aside class="notes"><p>부록 슬라이드에 Pi vs OMP 핵심 비교표와 진단 명령 모음이 있습니다.</p></aside>
+</section>

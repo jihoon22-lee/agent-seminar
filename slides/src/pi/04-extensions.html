@@ -1,0 +1,163 @@
+<section class="slide divider" data-chapter="extension" data-title="5. TypeScript Extensions">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">5</div>
+      <h2>Extensions</h2>
+      <p class="lead">도구 차단, 커스텀 도구·명령, 커스텀 TUI까지 TypeScript 파일 하나로</p>
+    </div>
+    <x-diagram focus="extension"></x-diagram>
+  </div>
+  <aside class="notes"><p>13분. Pi에서 모든 워크플로우 확장의 중심인 ExtensionAPI를 실전 예제로 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="extension" data-title="PI-07 tool_call 가드">
+  <h2><span class="tag extension">PI-07</span><code>pi.on("tool_call")</code>로 차단, <code>tool_result</code>로 감사</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/env-guard.ts" data-mark="5-10,13-15">
+    import { type ExtensionAPI, isToolCallEventType } from "@earendil-works/pi-coding-agent";
+
+    export default function envGuard(pi: ExtensionAPI) {
+      pi.on("tool_call", async (event) => {
+        if (isToolCallEventType("read", event) &amp;&amp; /\.env(?!\.example)/.test(event.input.path)) {
+          return { block: true, reason: "[pi-guard] .env 차단 — .env.example 사용" };
+        }
+        if (isToolCallEventType("bash", event) &amp;&amp; /\bcat\s+.*\.env\b/.test(event.input.command)) {
+          return { block: true, reason: "[pi-guard] 위험한 bash 명령 차단" };
+        }
+      });
+
+      pi.on("tool_result", async (event) => {
+        appendAudit({ toolName: event.toolName, isError: event.isError });
+      });
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li><code>{ block: true, reason }</code>을 반환하면 도구가 실행되지 않고 모델에 이유 전달</li>
+        <li><code>isToolCallEventType("bash", event)</code>로 안전하게 타입 좁히기</li>
+        <li><strong>MCP와 Codemode 호출도 동일한 <code>tool_call</code> 훅 통과</strong></li>
+        <li>대화형에서는 <code>await ctx.ui.confirm(...)</code>으로 승인 창 띄우기 가능</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/07-extension-tool-guard</div>
+  <aside class="notes"><p>OpenCode v2는 throw Error로 차단하지만 Pi는 { block: true, reason } 객체를 반환하는 깔끔한 방식입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="extension" data-title="PI-08 커스텀 도구와 세션 상태">
+  <h2><span class="tag extension">PI-08</span><code>registerTool</code> (TypeBox) + <code>registerCommand</code> + <code>appendEntry</code></h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/team-tools.ts" data-mark="2,5-9,12">
+    import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+    import { Type } from "typebox";
+
+    export default function (pi: ExtensionAPI) {
+      pi.registerTool({
+        name: "service_owner", label: "Service Owner",
+        description: "사내 서비스의 담당 팀과 온콜 담당자 조회",
+        parameters: Type.Object({ service: Type.String() }),
+        async execute(_id, params) {
+          const info = OWNERS[params.service];
+          // 세션 JSONL 트리에 상태 기록 (포크/재개 시 유지)
+          pi.appendEntry("owner_lookup", { service: params.service, ...info });
+          return { content: [{ type: "text", text: `${info.team} (${info.oncall})` }], details: info };
+        },
+      });
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li><code>typebox</code>와 <code>@earendil-works/pi-*</code>는 <strong>호스트가 내장 제공</strong> (설치 불필요)</li>
+        <li>별도 MCP 프로세스 없이 TypeScript 함수 하나로 도구·명령·CLI 플래그(<code>registerFlag</code>) 등록</li>
+        <li><code>pi.appendEntry()</code>로 세션 트리에 커스텀 상태를 남겨 <code>/fork</code>·재개 후에도 유지</li>
+        <li><code>ctx.ui.custom()</code>으로 풀 TUI 위젯까지 직접 렌더링 가능</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/08-extension-custom-tool</div>
+  <aside class="notes"><p>단순한 내부 조회 도구나 프로세스 내 상태가 필요한 도구는 MCP 서버보다 Pi Extension의 registerTool이 훨씬 가볍습니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="extension" data-title="데모: PI-07 & PI-08">
+  <div class="demo-mark">데모</div>
+  <h2>Extension <code>tool_call</code> 차단과 TypeBox 커스텀 도구</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" data-title="Terminal">
+    $ python3 tools/run_checks.py 07-extension-tool-guard 08-extension-custom-tool
+    ### examples/pi/07-extension-tool-guard
+    [PASS] read .env 차단 메시지([pi-guard])가 모델에게 반환됨
+    [PASS] bash cat .env 차단 메시지 반환됨
+    [PASS] .env.example 읽기는 허용됨
+    [PASS] tool_result 감사 로그 생성 및 3건 기록
+    ### examples/pi/08-extension-custom-tool
+    [PASS] 커스텀 도구 service_owner가 모델 도구 목록에 등록됨
+    [PASS] service_owner('payment')가 결제 플랫폼팀(@kim-pay) 반환
+    </script>
+    <ol class="steps small">
+      <li><code>.pi/extensions/</code> 자동 로드 확인</li>
+      <li><code>.env</code> 차단 + 감사 로그 기록 확인</li>
+      <li><code>service_owner</code> TypeBox 도구 실행 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/pi/07-extension-tool-guard · 08-extension-custom-tool</div>
+  <aside class="notes"><p>파일 편집 후 대화형 세션에서 /reload만 치면 세션을 유지한 채 Extension 코드가 바로 갱신됩니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="PI-11 동적 컨텍스트 & input 변환">
+  <h2><span class="tag extension">PI-11</span><code>before_agent_start</code> 컨텍스트 주입 &amp; <code>input</code> 단축 문법</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/context-input.ts" data-mark="2-5,8-13">
+    export default function (pi: ExtensionAPI) {
+      pi.on("before_agent_start", async (ev) => ({
+        systemPrompt: `${ev.systemPrompt}\n[RUNTIME-CONTEXT] env=${process.env.SEMINAR_ENV}`,
+      }));
+
+      pi.on("input", async (ev) => {
+        if (ev.text.startsWith("?quick ")) {
+          return {
+            action: "transform",
+            text: `[QUICK-MODE] 핵심 3줄로만 답하세요: ${ev.text.slice(7)}`,
+          };
+        }
+        return { action: "continue" };
+      });
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li><code>before_agent_start</code>: 매 턴 현재 브랜치·배포 환경·팀 정책을 동적으로 시스템 프롬프트에 합친다</li>
+        <li><code>input</code>: <code>action: "transform"</code>으로 팀 전용 단축 문법(<code>?quick</code>, <code>#INC-123</code> 티켓 자동 확장 등)을 구현</li>
+        <li><code>action: "handled"</code>를 반환하면 모델을 부르지 않고 확장이 직접 응답할 수도 있다</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/11-extension-context-and-input</div>
+  <aside class="notes"><p>프롬프트 템플릿(/명령)보다 유연한 조건부 입력 변환이 필요할 때 input 이벤트가 제격입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="PI-12 tool_result 출력 마스킹">
+  <h2><span class="tag extension">PI-12</span><code>tool_result</code> 훅으로 로그 속 비밀값 자동 마스킹</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/redactor.ts" data-mark="3-8">
+    pi.on("tool_result", async (event) => {
+      const content = (event.content || []).map((block: any) =>
+        block?.type === "text"
+          ? { ...block, text: block.text
+              .replace(/sk-live-[A-Za-z0-9]{8,}/g, "[PI-REDACTED-KEY]")
+              .replace(/Bearer\s+[A-Za-z0-9._-]{12,}/g, "Bearer [PI-REDACTED-JWT]") }
+          : block
+      );
+      return { content };
+    });
+    </script>
+    <div>
+      <ul class="small">
+        <li><code>tool_result</code>가 <code>{ content }</code>를 반환하면 모델로 가는 도구 출력을 깔끔하게 교체한다</li>
+        <li><code>read</code>, <code>bash</code>, MCP, <code>codemode</code> 출력에 일괄 적용</li>
+        <li>PI-12에서 원본 API 키·JWT가 모델 요청 본문 어디에도 남지 않음을 자동 검증</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/12-extension-output-redaction</div>
+  <aside class="notes"><p>tool_call(사전 차단) + tool_result(사후 마스킹) 두 훅을 조합하면 실무 보안 가드레일의 90%가 완성됩니다.</p></aside>
+</section>

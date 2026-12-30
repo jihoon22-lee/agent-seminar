@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="AI 에이전트 확장 세미나 포털 — opencode v2, pi, omp, opencode v1 하네스별 발표 슬라이드, 비교 매트릭스, 가이드 및 검증 예제">
+<title>AI 에이전트 확장하기 — 하네스별 세미나 포털</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%2317242e%22/%3E%3Crect x=%223%22 y=%223%22 width=%223%22 height=%2210%22 fill=%22%232c557d%22/%3E%3Crect x=%227%22 y=%223%22 width=%223%22 height=%2210%22 fill=%22%231f7356%22/%3E%3Crect x=%2211%22 y=%223%22 width=%222%22 height=%2210%22 fill=%22%23a8322d%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/portal.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="eyebrow">agent-seminar · multi-harness edition</div>
+      <a class="repo-link" href="https://github.com/jihoon22-lee/agent-seminar" target="_blank" rel="noopener">GitHub 저장소 ↗</a>
+    </div>
+    <h1>AI 에이전트 확장하기</h1>
+    <p class="lead">팀의 지식·시스템·규칙을 코딩 에이전트에 붙이는 방법. 사용 중인 하네스를 선택하면 그 하네스의 철학과 고유 기능에 맞춰 설계된 60분 발표 슬라이드·가이드·자동 검증 예제를 바로 볼 수 있습니다.</p>
+    <div class="shortcut-bar">
+      <span><kbd>S</kbd>60분 짧은 버전 토글</span>
+      <span><kbd>P</kbd>발표자 창 (메모·타이머)</span>
+      <span><kbd>O</kbd>슬라이드 전체 보기</span>
+      <span><kbd>H</kbd>이 포털로 돌아가기</span>
+      <span><kbd>?</kbd>단축키 도움말</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section aria-labelledby="sec-decks">
+    <div class="sec-head">
+      <div>
+        <h2 id="sec-decks">하네스 선택</h2>
+        <p>각 덱은 독립된 60분 세미나로 완결되어 있으며, 모든 코드와 출력은 해당 버전 바이너리에서 직접 검증했습니다.</p>
+      </div>
+    </div>
+
+    <div class="cards">
+      <article class="card" data-harness="v2">
+        <div class="card-top">
+          <div>
+            <div class="badge-row">
+              <h3>opencode v2</h3>
+              <span class="role-tag">공유 서비스 플랫폼</span>
+            </div>
+          </div>
+          <span class="ver">v2.6.7 검증</span>
+        </div>
+        <p class="desc">단발 CLI(v1)에서 공유 백그라운드 서비스·멀티 클라이언트·Managed Policy·Code Mode MCP·내장 <code>Plugin.define</code>으로 진화한 차세대 팀 플랫폼.</p>
+        <ul class="pills">
+          <li>v1→v2 마이그레이션</li>
+          <li>service · --worktree</li>
+          <li>Code Mode execute</li>
+          <li>Plugin.define (26개 ctx)</li>
+        </ul>
+        <div class="card-meta">
+          <span>슬라이드 <strong>{{SLIDES_OPENCODE_V2_CORE}}장</strong> 핵심 / 전체 {{SLIDES_OPENCODE_V2_TOTAL}}장</span>
+          <span>검증 예제 <strong>{{EXAMPLES_OPENCODE_V2_COUNT}}개</strong></span>
+        </div>
+        <div class="card-actions">
+          <a class="btn-primary" href="opencode-v2/index.html">슬라이드 열기 →</a>
+          <div class="sub-links">
+            <a href="https://github.com/jihoon22-lee/agent-seminar/tree/main/docs/opencode-v2/guide" target="_blank" rel="noopener">가이드 6편</a>
+            <a href="https://github.com/jihoon22-lee/agent-seminar/tree/main/examples/opencode-v2" target="_blank" rel="noopener">예제 V2-01~14</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-harness="pi">
+        <div class="card-top">
+          <div>
+            <div class="badge-row">
+              <h3>pi</h3>
+              <span class="role-tag">미니멀 코어</span>
+            </div>
+          </div>
+          <span class="ver">1.11.0 검증</span>
+        </div>
+        <p class="desc">기본 도구 4개와 트리형 JSONL 세션 위에 Prompt Templates·Skills·4종 MCP Exposure + QuickJS Codemode·TypeScript Extensions를 조립해 Pi Package로 배포하는 빌더용 하네스.</p>
+        <ul class="pills">
+          <li>도구 4개 + Project Trust</li>
+          <li>QuickJS Codemode</li>
+          <li>TS Extensions (TypeBox)</li>
+          <li>Pi Packages · --mode rpc</li>
+        </ul>
+        <div class="card-meta">
+          <span>슬라이드 <strong>{{SLIDES_PI_CORE}}장</strong> 핵심 / 전체 {{SLIDES_PI_TOTAL}}장</span>
+          <span>검증 예제 <strong>{{EXAMPLES_PI_COUNT}}개</strong></span>
+        </div>
+        <div class="card-actions">
+          <a class="btn-primary" href="pi/index.html">슬라이드 열기 →</a>
+          <div class="sub-links">
+            <a href="https://github.com/jihoon22-lee/agent-seminar/tree/main/docs/pi/guide" target="_blank" rel="noopener">가이드 6편</a>
+            <a href="https://github.com/jihoon22-lee/agent-seminar/tree/main/examples/pi" target="_blank" rel="noopener">예제 PI-01~14</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-harness="omp">
+        <div class="card-top">
+          <div>
+            <div class="badge-row">
+              <h3>omp (Oh-My-Pi)</h3>
+              <span class="role-tag">배터리 포함 메타 하네스</span>
+            </div>
+          </div>
+          <span class="ver">19.8.11 검증</span>
+        </div>
+        <p class="desc">LSP·Tree-sitter AST·DAP·Eval·장기 기억을 기본 내장하고, YAML 프로필·멀티모델 롤 라우팅·<strong>TTSR 실시간 스트림 룰</strong>·Worktree 서브에이전트·<code>--output-schema</code>를 제공하는 엔지니어링 하네스.</p>
+        <ul class="pills">
+          <li>TTSR 스트림 되감기·스캔</li>
+          <li>smol/slow/plan 멀티모델</li>
+          <li>render-system · toks</li>
+          <li>agents unpack · output-schema</li>
+        </ul>
+        <div class="card-meta">
+          <span>슬라이드 <strong>{{SLIDES_OMP_CORE}}장</strong> 핵심 / 전체 {{SLIDES_OMP_TOTAL}}장</span>
+          <span>검증 예제 <strong>{{EXAMPLES_OMP_COUNT}}개</strong></span>
+        </div>
+        <div class="card-actions">
+          <a class="btn-primary" href="omp/index.html">슬라이드 열기 →</a>
+          <div class="sub-links">
+            <a href="https://github.com/jihoon22-lee/agent-seminar/tree/main/docs/omp/guide" target="_blank" rel="noopener">가이드 6편</a>
+            <a href="https://github.com/jihoon22-lee/agent-seminar/tree/main/examples/omp" target="_blank" rel="noopener">예제 OMP-01~14</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-harness="v1">
+        <div class="card-top">
+          <div>
+            <div class="badge-row">
+              <h3>opencode v1</h3>
+              <span class="role-tag">아카이브 보존</span>
+            </div>
+          </div>
+          <span class="ver">1.19.5 원본</span>
+        </div>
+        <p class="desc">기존 opencode 1.19.5 기준으로 작성·검증된 오리지널 60분 세미나 자료입니다. MCP 서버 구현(Python/Node/uvx/Rust), Windows PowerShell 및 폐쇄망 미러 실전 팁까지 52개 전체 예제가 그대로 보존되어 있습니다.</p>
+        <ul class="pills">
+          <li>스킬 S1a~S5c</li>
+          <li>MCP M1~M15 (Python/Node/Rust)</li>
+          <li>v1 플러그인 P1~P12</li>
+          <li>Windows · 폐쇄망 팁</li>
+        </ul>
+        <div class="card-meta">
+          <span>슬라이드 <strong>{{SLIDES_OPENCODE_V1_CORE}}장</strong> 핵심 / 전체 {{SLIDES_OPENCODE_V1_TOTAL}}장</span>
+          <span>예제 <strong>{{EXAMPLES_OPENCODE_V1_COUNT}}개</strong></span>
+        </div>
+        <div class="card-actions">
+          <a class="btn-primary" href="opencode-v1/index.html">아카이브 슬라이드 열기 →</a>
+          <div class="sub-links">
+            <a href="https://github.com/jihoon22-lee/agent-seminar/tree/main/docs/opencode-v1/guide" target="_blank" rel="noopener">가이드 6편</a>
+            <a href="https://github.com/jihoon22-lee/agent-seminar/tree/main/examples/opencode-v1" target="_blank" rel="noopener">예제 52개</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="sec-compare">
+    <div class="sec-head">
+      <div>
+        <h2 id="sec-compare">4개 하네스 한눈에 비교</h2>
+        <p>관심 영역별로 필터링해 설정·보안·MCP·확장 API 차이를 대조해 보세요.</p>
+      </div>
+      <div class="filters" role="group" aria-label="비교 표 카테고리 필터">
+        <button class="filter-btn" type="button" data-filter="all" aria-pressed="true">전체 보기</button>
+        <button class="filter-btn" type="button" data-filter="arch" aria-pressed="false">아키텍처·철학</button>
+        <button class="filter-btn" type="button" data-filter="security" aria-pressed="false">설정·보안</button>
+        <button class="filter-btn" type="button" data-filter="ext" aria-pressed="false">스킬·MCP·확장</button>
+        <button class="filter-btn" type="button" data-filter="ops" aria-pressed="false">자동화·진단</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="compare">
+        <thead>
+          <tr>
+            <th>항목</th>
+            <th class="col-v2">opencode v2 (2.6.7)</th>
+            <th class="col-pi">pi (1.11.0)</th>
+            <th class="col-omp">omp (19.8.11)</th>
+            <th class="col-v1">opencode v1 (1.19.5)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-cat="arch">
+            <td>실행 아키텍처</td>
+            <td><strong>공유 백그라운드 서비스</strong>(<code>service</code>/<code>serve</code>) + 멀티 클라이언트(<code>pair</code>/<code>machine</code>/<code>acp</code>) + 핫리로드</td>
+            <td>단일 경량 프로세스 + <strong>트리형 JSONL 세션</strong>(<code>/tree</code>·<code>/fork</code>) + TUI/Print/JSON/RPC/SDK</td>
+            <td>배터리 포함 메타 하네스 + <strong>멀티모델 롤 라우팅</strong>(<code>smol</code>/<code>slow</code>/<code>plan</code>) + Worktree 병렬 서브에이전트</td>
+            <td>단발 CLI/TUI 프로세스</td>
+          </tr>
+          <tr data-cat="arch">
+            <td>기본 내장 도구</td>
+            <td><code>read</code>/<code>edit</code>/<code>write</code>/<code>shell</code>/<code>grep</code>/<code>glob</code>/<code>skill</code>/<code>subagent</code>/<code>execute</code></td>
+            <td><strong>단 4개</strong>(<code>read</code>/<code>bash</code>/<code>edit</code>/<code>write</code>), <code>grep</code>·<code>find</code>·<code>ls</code>도 opt-in</td>
+            <td><strong>IDE급 풀세트</strong>: <code>lsp</code>·<code>ast_edit</code>·<code>debug</code>(DAP)·<code>eval</code>(Python/JS+Browser)·<code>find</code>·장기 기억</td>
+            <td><code>read</code>/<code>edit</code>/<code>write</code>/<code>bash</code>/<code>grep</code>/<code>skill</code>/<code>task</code></td>
+          </tr>
+          <tr data-cat="security">
+            <td>설정 파일 &amp; 계층</td>
+            <td><code>opencode.jsonc</code> + <code>cli.json</code> 분리 · Managed(<code>/etc/opencode/</code>) 최우선</td>
+            <td><code>settings.json</code> + <code>models.json</code> (전역 <code>~/.pi/agent/</code> &amp; 프로젝트 <code>.pi/</code>)</td>
+            <td><strong>YAML</strong> <code>config.yml</code> + <code>models.yml</code> + <code>--config</code> 오버레이 + <code>--profile</code> 격리</td>
+            <td><code>opencode.json</code> 5겹 병합</td>
+          </tr>
+          <tr data-cat="security">
+            <td>권한 · 가드레일</td>
+            <td><code>{ action, resource, effect }</code> 배열 + <code>ctx.permission.hook("evaluate")</code> (AST 셸 분해)</td>
+            <td><strong>Project Trust</strong> 게이트(<code>--approve</code>) + <code>ExtensionAPI</code> <code>tool_call</code> 차단 (<code>{ block: true }</code>)</td>
+            <td><strong>TTSR 실시간 스트림 룰</strong>(regex/AST 되감기) + <code>ExtensionAPI</code> + <code>approvalMode</code> + <code>auth-broker</code></td>
+            <td><code>permission</code> 객체 + v1 <code>tool.execute.before</code></td>
+          </tr>
+          <tr data-cat="ext">
+            <td>스킬 &amp; 프롬프트</td>
+            <td><code>.opencode/skills</code> + <code>.agents/skills</code> + <strong>MCP 서버 제공 스킬</strong>(<code>&lt;srv&gt;:&lt;skill&gt;</code>) · <code>skill(id)</code></td>
+            <td><code>.pi/prompts/*.md</code>(<code>$1</code> 치환) + <code>.pi/skills</code>/<code>.agents/skills</code> + <strong><code>disable-model-invocation</code></strong></td>
+            <td><code>skill://</code> URI + <code>--skills</code> 글롭 필터 + <strong>Skillshare 레지스트리</strong>(<code>omp skill publish</code>)</td>
+            <td><code>.opencode/skills</code> + 커스텀 명령</td>
+          </tr>
+          <tr data-cat="ext">
+            <td>MCP &amp; 컨텍스트 전략</td>
+            <td><code>mcp.servers</code> · <strong>Code Mode(<code>execute</code>) 기본</strong> + <code>&lt;tool-repair&gt;</code> · 풀링 &amp; 자동 재연결</td>
+            <td><code>mcp.json</code> · <strong>4종 Exposure</strong>(<code>codemode</code>/<code>deferred</code>/<code>direct</code>/<code>hidden</code>) + <strong>QuickJS 샌드박스</strong>(<code>store</code>/<code>classify</code>)</td>
+            <td><code>.omp/mcp.json</code> + <strong><code>--only-mcp</code></strong> 선택 로딩 + <code>render-system --tool-prompts</code> 확인</td>
+            <td><code>mcp.&lt;이름&gt;</code> 직접 노출 (도구 전체 컨텍스트 포함)</td>
+          </tr>
+          <tr data-cat="ext">
+            <td>코드 확장 · 플러그인</td>
+            <td><strong>내장 <code>@opencode/plugin</code></strong> · <code>Plugin.define({ id, setup(ctx) })</code> (26개 <code>ctx</code>) · Semver 자동 업데이트·롤백</td>
+            <td><code>.pi/extensions/*.ts</code> · <code>ExtensionAPI</code>(도구·명령·TUI·플래그) · <code>/reload</code> · <strong>Pi Packages</strong>(<code>pi install</code>/<code>config</code>)</td>
+            <td>Pi 호환 <code>ExtensionAPI</code> + <strong><code>omp plugin</code> 마켓플레이스</strong>(<code>doctor</code>/<code>features</code>) + 번들 서브에이전트(<code>agents unpack</code>)</td>
+            <td><code>@opencode-ai/plugin</code>(npm 설치) 함수 반환</td>
+          </tr>
+          <tr data-cat="ops">
+            <td>자동화 · CI · 진단</td>
+            <td><code>--standalone --worktree --archived --format json</code> · <code>debug config/agents</code></td>
+            <td><code>-p --mode json</code> · <strong><code>--mode rpc</code></strong> · <code>--export html</code> · <code>pi mcp list --json</code></td>
+            <td><strong><code>--output-schema</code></strong>(strict exit 4) · <code>--max-cost</code> · <strong><code>render-system</code></strong> · <code>toks</code> · <code>ttsr test/scan</code></td>
+            <td><code>opencode run</code> · <code>debug config/skill</code> · <code>mcp list</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="sec-pick">
+    <div class="sec-head">
+      <div>
+        <h2 id="sec-pick">어떤 하네스 덱부터 볼까?</h2>
+        <p>팀의 현재 상황과 목적에 맞춰 바로 진입하세요.</p>
+      </div>
+    </div>
+    <div class="pick-grid">
+      <a class="pick" href="opencode-v2/index.html">
+        <div class="q">기존 opencode 팀을 v2로 올린다면</div>
+        <div class="a">v1→v2 호환/비호환 정리, <code>Plugin.define</code> 포팅, Managed Policy와 Code Mode MCP까지 한 번에.</div>
+        <div class="go">opencode v2 덱 보기 →</div>
+      </a>
+      <a class="pick" href="pi/index.html">
+        <div class="q">가벼운 코어 위에 직접 조립한다면</div>
+        <div class="a">QuickJS Codemode로 MCP 토큰을 극한 절약하고, TypeScript 확장과 Pi Package로 팀 키트 배포.</div>
+        <div class="go" style="color:var(--c-pi)">pi 덱 보기 →</div>
+      </a>
+      <a class="pick" href="omp/index.html">
+        <div class="q">IDE 도구·스트림 가드레일이 필요하다면</div>
+        <div class="a">TTSR 실시간 교정·코드 스캔, 멀티모델 비용 라우팅, <code>--output-schema</code> CI 게이트까지 풀스택.</div>
+        <div class="go" style="color:var(--c-omp)">omp 덱 보기 →</div>
+      </a>
+      <a class="pick" href="opencode-v1/index.html">
+        <div class="q">MCP 서버 제작 기초·52개 풀 예제가 필요하다면</div>
+        <div class="a">Python/Node/uvx/Rust MCP 구현(M1~M15)과 Windows·폐쇄망 실전 대응 원본 자료 그대로.</div>
+        <div class="go" style="color:var(--c-v1)">opencode v1 아카이브 보기 →</div>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>agent-seminar · MIT License · 공용 스킬 경로 <code>.agents/skills/</code>는 opencode v2 · pi · omp 모두 호환됩니다.</span>
+    <span>로컬 검증: <code>python3 tools/run_checks.py</code> · 빌드: <code>python3 tools/build_slides.py --check</code></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  const buttons = Array.from(document.querySelectorAll(".filter-btn"));
+  const rows = Array.from(document.querySelectorAll("table.compare tbody tr"));
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.filter;
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      rows.forEach((r) => r.classList.toggle("hidden", target !== "all" && r.dataset.cat !== target));
+    });
+  });
+})();
+</script>
+</body>
+</html>

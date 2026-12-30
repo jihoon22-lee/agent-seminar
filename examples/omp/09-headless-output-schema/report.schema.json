@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "status": { "type": "string", "enum": ["pass", "fail"] },
+    "issues": { "type": "integer", "minimum": 0 },
+    "summary": { "type": "string" }
+  },
+  "required": ["status", "issues", "summary"],
+  "additionalProperties": false
+}

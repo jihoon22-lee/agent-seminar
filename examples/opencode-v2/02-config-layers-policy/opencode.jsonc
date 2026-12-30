@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // 프로젝트 정책: 마지막으로 일치하는 규칙이 이긴다 (last-match-wins)
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "git push*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -rf*", "effect": "deny" },
+    { "action": "read", "resource": "*.secret", "effect": "deny" }
+  ]
+}

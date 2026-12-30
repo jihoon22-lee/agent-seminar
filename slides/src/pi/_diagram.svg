@@ -1,0 +1,57 @@
+<svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="Pi 미니멀 코어, 프롬프트·스킬, MCP+Codemode, TypeScript Extensions, Pi Packages 구조">
+  <g data-part="model">
+    <rect x="490" y="14" width="620" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="54" text-anchor="middle" font-size="30" font-weight="700">모델 (chat · image · classifier)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">TUI · Print (-p) · JSON (--mode json) · RPC (--mode rpc) · SDK</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">Pi 미니멀 코어</text>
+    <text x="504" y="282" font-size="23" class="t-muted">기본 도구 4개 · 트리형 JSONL 세션 · Project Trust 게이트</text>
+    <g font-size="22" class="t-muted">
+      <rect x="504" y="308" width="112" height="44" rx="8" fill="#e6ebe8"/><text x="560" y="338" text-anchor="middle">read</text>
+      <rect x="628" y="308" width="112" height="44" rx="8" fill="#e6ebe8"/><text x="684" y="338" text-anchor="middle">bash</text>
+      <rect x="752" y="308" width="112" height="44" rx="8" fill="#e6ebe8"/><text x="808" y="338" text-anchor="middle">edit</text>
+      <rect x="876" y="308" width="112" height="44" rx="8" fill="#e6ebe8"/><text x="932" y="338" text-anchor="middle">write</text>
+      <rect x="1000" y="308" width="104" height="44" rx="8" fill="#e8eff0" stroke="#c5ced0" stroke-dasharray="6 4"/><text x="1052" y="338" text-anchor="middle" font-size="19">+opt-in</text>
+    </g>
+  </g>
+  <g data-part="extension">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="510" y="416" width="580" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="30" font-weight="700" class="t-plugin">Extensions (ExtensionAPI)</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">pi.on("tool_call") · registerTool · registerCommand · ctx.ui</text>
+    <text x="800" y="536" text-anchor="middle" font-size="19" class="t-muted">.pi/extensions/*.ts · /reload 핫리로드 · TypeBox 내장</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M350 350 C 410 350, 420 330, 470 330" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M44 206 H292 L350 264 V496 H44 Z" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <path d="M292 206 V264 H350" fill="none" class="w-skill" stroke-width="5"/>
+    <text x="70" y="286" font-size="33" font-weight="700" class="t-skill">템플릿 &amp; 스킬</text>
+    <text x="70" y="330" font-size="22">.pi/prompts/*.md (/명령)</text>
+    <text x="70" y="366" font-size="22">.pi/skills · .agents/skills</text>
+    <text x="70" y="402" font-size="22" class="t-skill">/skill:name · 수동 전용</text>
+    <text x="70" y="444" font-size="20" class="t-muted">코드 없이 절차·프롬프트 확장</text>
+  </g>
+  <g data-part="codemode">
+    <path class="wire w-codemode" d="M1130 350 C 1185 350, 1190 350, 1244 350" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1244" y="196" width="328" height="366" rx="16" fill="#e6f2ed" class="w-codemode" stroke-width="5"/>
+    <text x="1272" y="250" font-size="31" font-weight="700" class="t-codemode">QuickJS Codemode</text>
+    <text x="1272" y="288" font-size="22">JS 스크립트로 필터링·병렬 실행</text>
+    <text x="1272" y="320" font-size="21" class="t-muted">api() · tools.* · store()/load()</text>
+    <rect x="1272" y="352" width="272" height="184" rx="12" fill="#eaf1f9" class="w-mcp" stroke-width="4"/>
+    <text x="1296" y="398" font-size="28" font-weight="700" class="t-mcp">MCP (mcp.json)</text>
+    <text x="1296" y="434" font-size="21">stdio · Streamable HTTP</text>
+    <text x="1296" y="468" font-size="20" class="t-codemode">codemode · deferred</text>
+    <text x="1296" y="498" font-size="20" class="t-muted">direct · hidden 4종 제어</text>
+  </g>
+  <g data-part="package">
+    <path d="M800 596 V642" class="w-pkg" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="360" y="644" width="880" height="114" rx="14" fill="#efedf7" class="w-pkg" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-pkg">Pi Packages · settings.json · models.json</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">pi install npm:/git:/local · pi config 리소스별 토글 · !pattern 필터</text>
+  </g>
+</svg>

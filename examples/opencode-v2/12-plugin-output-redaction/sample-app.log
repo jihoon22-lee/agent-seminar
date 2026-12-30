@@ -1,0 +1,4 @@
+2026-12-30T09:00:01Z INFO payment-worker started
+2026-12-30T09:00:02Z WARN upstream retry auth=Bearer eyJhbGciOiJIUzI1NiJ9.FAKE_JWT_PAYLOAD
+2026-12-30T09:00:03Z ERROR gateway key=sk-live-9876543210ABCDEF rejected
+2026-12-30T09:00:04Z INFO fallback route succeeded

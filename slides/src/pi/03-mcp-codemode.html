@@ -1,0 +1,174 @@
+<section class="slide divider" data-chapter="codemode" data-title="4. MCP와 QuickJS Codemode">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">4</div>
+      <h2>MCP · Codemode</h2>
+      <p class="lead">4가지 Exposure 전략과 QuickJS 샌드박스로 컨텍스트 폭증 해결하기</p>
+    </div>
+    <x-diagram focus="codemode"></x-diagram>
+  </div>
+  <aside class="notes"><p>12분. Pi 1.11.0의 가장 강력한 시그니처 기능인 MCP Exposure 4종과 QuickJS Codemode를 집중적으로 다룹니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="codemode" data-title="PI-05 4가지 Exposure 전략">
+  <h2><span class="tag codemode">PI-05</span>MCP 도구 노출을 4단계로 정밀 제어합니다</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="json" class="sm" data-title=".pi/mcp.json" data-mark="7-11">
+    {
+      "mcpServers": {
+        "catalog": {
+          "command": "python3",
+          "args": ["catalog_mcp.py"],
+          "description": "사내 서비스 카탈로그 50종",
+          "exposure": "deferred",
+          "toolExposure": {
+            "search": "direct",
+            "get_*": "codemode",
+            "delete_*": "hidden"
+          }
+        }
+      }
+    }
+    </script>
+    <div>
+      <table class="compact">
+        <tr><th class="codemode">Exposure</th><th class="codemode">동작</th></tr>
+        <tr><td><strong><code>codemode</code></strong> (기본)</td><td>개별 선언 없이 QuickJS 스크립트로 호출</td></tr>
+        <tr><td><strong><code>deferred</code></strong></td><td><code>tool_search</code>로 찾을 때만 로드</td></tr>
+        <tr><td><strong><code>direct</code></strong></td><td>내장 도구처럼 매 턴 직접 선언</td></tr>
+        <tr><td><strong><code>hidden</code></strong></td><td>연결해도 모델·스크립트 모두 차단</td></tr>
+      </table>
+      <p class="tiny muted" style="margin-top:14px"><code>pi mcp add</code> · <code>pi mcp list --json</code> · <code>pi mcp login</code>(OAuth CIMD/DCR) 지원. <code>env</code>/<code>headers</code>에 <code>!command</code> 가능.</p>
+    </div>
+  </div>
+  <div class="ref">examples/pi/05-mcp-exposure-modes</div>
+  <aside class="notes"><p>delete_* 패턴 한 줄로 위험한 삭제 도구를 hidden으로 봉인할 수 있는 점이 실무에서 엄청나게 유용합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="codemode" data-title="PI-06 QuickJS Codemode 샌드박스">
+  <h2><span class="tag codemode">PI-06</span>QuickJS <code>codemode</code>: 50개 원본 대신 요약 5건만 컨텍스트로</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="js" class="sm" data-title="모델이 codemode({ code })로 실행하는 스크립트" data-mark="2-5">
+    // Node API / fs / fetch 없음 — 오직 tools.*, api(), store(), models
+    const res = await tools.mcp__catalog__list_all({});
+    const items = JSON.parse(res.content[0].text);
+    const critical = items.filter(x => x.tier === "critical").map(x => x.id);
+    store("critical_ids", critical);
+    return { total: items.length, criticalCount: critical.length, critical };
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong>컨텍스트 절약</strong>: 50개 JSON 중 비-critical 45개(<code>SVC-001</code> 등)는 모델 컨텍스트에 <strong>단 1토큰도 들어가지 않는다</strong></li>
+        <li><strong>병렬 처리</strong>: <code>Promise.all()</code>로 여러 MCP·도구 호출을 한 턴에 실행</li>
+        <li><strong><code>store()</code> / <code>load()</code></strong>: 턴을 넘어 ID·커서를 세션 트리에 유지 (브랜치별 격리)</li>
+        <li><strong><code>api("catalog")</code></strong>: 필요할 때만 TypeScript 시그니처 조회</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/06-codemode-sandbox</div>
+  <aside class="notes"><p>주의할 점: codemode 도구의 파라미터 이름은 script가 아니라 code입니다. 또한 codemode 안의 모든 도구 호출도 Extension의 tool_call 훅을 거칩니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="codemode" data-title="Codemode의 models.classify">
+  <h2>심화: Codemode에서 비-LLM 판별 모델(<code>models.classify</code>) 돌리기</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="js" class="sm" data-title="스크립트 안에서 대량 피드백 자동 분류">
+    const clf = await models.getModelOfType("classifier", "typesafe", "jev-latest");
+    const verdicts = await Promise.all(
+      messages.map(msg => models.classify(clf, {
+        state: { msg },
+        questions: {
+          urgent: { type: "bool", instructions: "긴급 장애인가?",
+                    criteria: { true: "서비스 중단", false: "일반 문의" } }
+        }
+      }))
+    );
+    return verdicts.filter(v => v.answers.urgent.probability > 0.8);
+    </script>
+    <div class="callout small">
+      <p><strong>왜 강력한가?</strong></p>
+      <p>수백 건의 로그나 이슈를 메인 추론 모델에 다 넣으면 느리고 비쌉니다. Codemode 스크립트가 경량 <code>classifier</code> 모델로 1차 분류를 병렬 수행하고 핵심만 메인 모델에 올립니다.</p>
+    </div>
+  </div>
+  <div class="ref">docs/pi/guide/03-mcp-and-codemode.md</div>
+  <aside class="notes"><p>pi 1.11.0의 공식 codemode 문서에 내장된 고급 패턴입니다. 동시 4슬롯 자동 제한까지 샌드박스가 처리합니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="codemode" data-title="데모: PI-05 & PI-06">
+  <div class="demo-mark">데모</div>
+  <h2>4종 Exposure 분리와 QuickJS Codemode 필터링 검증</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" data-title="Terminal">
+    $ python3 tools/run_checks.py 05-mcp-exposure-modes 06-codemode-sandbox
+    ### examples/pi/05-mcp-exposure-modes
+    [PASS] direct 도구(mcp__catalog__search)만 모델 도구 목록에 직접 선언됨
+    [PASS] deferred/codemode 도구 존재로 tool_search와 codemode가 자동 활성화됨
+    ### examples/pi/06-codemode-sandbox
+    [PASS] 1차 스크립트: 50개 중 critical 5개만 필터링되어 반환됨
+    [PASS] 원문 50개 중 비-critical 항목(SVC-001)은 모델 컨텍스트에 유입되지 않음
+    [PASS] 2차 스크립트: store()/load()로 이전 턴 상태(5건)를 이어 받아 SVC-010 상세 조회
+    </script>
+    <ol class="steps small">
+      <li><code>direct</code> 1개만 선언, <code>delete_*</code> 완전 숨김 확인</li>
+      <li>50개 JSON → 5개 요약만 모델에 전달됨 확인</li>
+      <li><code>store()</code>/<code>load()</code> 턴 간 상태 전달 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/pi/05-mcp-exposure-modes · 06-codemode-sandbox</div>
+  <aside class="notes"><p>실제로 50개 항목 중 SVC-001이 모델 컨텍스트 어디에도 없는 것을 check.py가 단언합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="codemode" data-title="PI-13 동적 MCP 등록과 parentToolCallId">
+  <h2><span class="tag codemode">PI-13</span><code>pi.registerMcpServer()</code> 동적 등록 &amp; <code>parentToolCallId</code></h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/dynamic-mcp.ts" data-mark="2-7,10-13">
+    export default function (pi: ExtensionAPI) {
+      pi.registerMcpServer("dyn_catalog", {
+        command: "python3",
+        args: ["catalog_mcp.py"],
+        exposure: "codemode",
+        description: "런타임 조건부 등록 카탈로그 서버",
+      });
+
+      pi.on("tool_call", async (event: any) => {
+        // codemode 안에서 호출된 MCP는 parentToolCallId를 가진다!
+        log({ toolName: event.toolName, parent: event.parentToolCallId });
+      });
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li>정적 <code>mcp.json</code> 없이 현재 브랜치·권한·환경 변수에 따라 MCP 서버를 동적으로 붙인다</li>
+        <li><strong>보안 가드 우회 불가</strong>: <code>codemode</code> 스크립트 내부의 <code>tools.mcp__*()</code> 호출도 모두 <code>tool_call</code> 훅을 거치며 <code>parentToolCallId</code>로 추적 가능</li>
+        <li><code>pi.getAllTools()</code>의 MCP 어노테이션(<code>readOnlyHint</code>, <code>destructiveHint</code>)으로 자동 승인/차단 정책도 작성 가능</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/13-extension-dynamic-mcp</div>
+  <aside class="notes"><p>PI-13 check.py에서 바깥 codemode와 안쪽 mcp__dyn_catalog__search 둘 다 tool_call에 기록되고 parentToolCallId가 채워지는 것을 검증했습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="codemode" data-title="심화: codemode.mode only & MCP Resources">
+  <h2>심화: <code>codemode.mode: "only"</code> &amp; MCP Resources 도구</h2>
+  <div class="cols">
+    <div>
+      <h3><code>"codemode": { "mode": "only" }</code></h3>
+      <ul class="small">
+        <li>내장 도구(<code>read</code>/<code>edit</code>/<code>bash</code>)까지 모델 도구 선언에서 숨기고 <code>codemode</code> 스크립트로만 호출하게 만든다</li>
+        <li>대규모 파일 일괄 탐색·치환을 단일 QuickJS 턴에 묶어 왕복 지연과 토큰 비용을 대폭 절감</li>
+        <li>부분 실패를 견디려면 <code>Promise.allSettled()</code> 사용</li>
+      </ul>
+    </div>
+    <div>
+      <h3>MCP Resources 자동 도구 3종</h3>
+      <table class="compact">
+        <tr><th class="mcp">도구</th><th class="mcp">역할</th></tr>
+        <tr><td><code>list_mcp_resources</code></td><td>연결된 서버의 리소스 목록 조회</td></tr>
+        <tr><td><code>list_mcp_resource_templates</code></td><td>URI 템플릿 목록 조회</td></tr>
+        <tr><td><code>read_mcp_resource</code></td><td>텍스트·이미지·바이너리 리소스 읽기</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="ref">docs/pi/guide/03-mcp-and-codemode.md</div>
+  <aside class="notes"><p>리소스 도구들은 기본적으로 read-only 어노테이션이 붙어 있어 권한 확장과도 잘 어울립니다.</p></aside>
+</section>

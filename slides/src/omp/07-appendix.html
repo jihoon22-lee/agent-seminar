@@ -1,0 +1,40 @@
+<section class="slide divider" data-optional data-chapter="appendix" data-title="부록">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">+</div>
+      <h2>부록</h2>
+      <p class="lead">Pi vs OMP 핵심 비교표와 진단 명령 모음</p>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <aside class="notes"><p>질문 대응용 부록입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="Pi vs OMP 비교">
+  <h2>Pi (`1.11.0`) vs OMP (`19.8.11`) 한눈에 비교</h2>
+  <table class="compact">
+    <tr><th>관점</th><th class="codemode">Pi</th><th class="ttsr">OMP</th></tr>
+    <tr><td><strong>기본 도구</strong></td><td>4개 (<code>read/bash/edit/write</code>)</td><td>LSP · <code>ast_edit</code> · DAP · <code>eval</code> · <code>task</code> · 장기 기억</td></tr>
+    <tr><td><strong>설정 형식</strong></td><td>JSON (<code>settings.json</code>, <code>models.json</code>)</td><td>YAML (<code>config.yml</code>, <code>models.yml</code>, <code>--profile</code>)</td></tr>
+    <tr><td><strong>MCP 컨텍스트 전략</strong></td><td>4종 Exposure + QuickJS <code>codemode</code></td><td><code>.omp/mcp.json</code> + <code>--only-mcp</code> 선택 로딩</td></tr>
+    <tr><td><strong>가드레일</strong></td><td>Project Trust + <code>ExtensionAPI</code></td><td><strong>TTSR 실시간 스트림 룰</strong> + <code>ExtensionAPI</code> + <code>approvalMode</code></td></tr>
+    <tr><td><strong>CI / 배포</strong></td><td><code>--mode rpc</code> · Pi Packages (<code>pi install</code>)</td><td><code>--output-schema</code> · Skillshare · <code>omp plugin</code> · <code>auth-broker</code></td></tr>
+  </table>
+  <div class="ref">docs/omp/guide/00-architecture-and-tools.md</div>
+  <aside class="notes"><p>둘 다 .agents/skills와 ExtensionAPI를 공유하므로 팀 내에서도 취향에 따라 병행 사용이 가능합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="OMP 진단 명령 모음">
+  <h2>모델 없이 확인하는 OMP 진단 명령</h2>
+  <table class="compact">
+    <tr><th class="config">명령</th><th class="config">확인하는 것</th></tr>
+    <tr><td><code>omp config list --scope project --json</code></td><td>프로젝트 <code>.omp/config.yml</code>에 설정된 키만 JSON으로 조회</td></tr>
+    <tr><td><code>omp render-system -p</code> / <code>--tool-prompts</code></td><td>실제 시스템 프롬프트·스킬·MCP 도구 프롬프트 원문 출력</td></tr>
+    <tr><td><code>omp toks &lt;파일&gt;</code></td><td>내장 오프라인 토크나이저로 토큰 수 계산</td></tr>
+    <tr><td><code>omp ttsr list --json</code> / <code>test</code> / <code>scan</code></td><td>TTSR 룰 목록 조회, 스니펫 단위 테스트, 코드베이스 위반 스캔</td></tr>
+    <tr><td><code>omp agents unpack --project</code></td><td>번들 서브에이전트 5종 원본 추출</td></tr>
+    <tr><td><code>omp plugin doctor --fix</code></td><td>플러그인 상태 진단 및 자동 복구</td></tr>
+  </table>
+  <div class="ref">docs/omp/guide/05-security-and-troubleshooting.md</div>
+  <aside class="notes"><p>모든 명령은 omp/19.8.11에서 직접 실행해 검증했습니다.</p></aside>
+</section>

@@ -1,0 +1,119 @@
+<section class="slide divider" data-chapter="config" data-title="2. 설정, 모델, Project Trust">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">2</div>
+      <h2>설정·신뢰</h2>
+      <p class="lead">settings.json, models.json, 그리고 Project Trust 보안 경계</p>
+    </div>
+    <x-diagram focus="core package"></x-diagram>
+  </div>
+  <aside class="notes"><p>8분. Pi에서 프로젝트 설정을 열 때 반드시 이해해야 하는 defaultTools와 Project Trust를 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="config" data-title="PI-01 도구 조합과 Project Trust">
+  <h2><span class="tag config">PI-01</span><code>defaultTools</code> 증분 조합과 Project Trust 게이트</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="json" class="sm" data-title=".pi/settings.json">
+      {
+        "$schema": "https://pi.dev/schemas/settings.schema.json",
+        "defaultTools": ["-bash", "+grep", "+find"]
+      }
+      </script>
+      <ul class="small">
+        <li>기본 4개: <code>read</code>, <code>bash</code>, <code>edit</code>, <code>write</code></li>
+        <li><code>+이름</code> / <code>-이름</code>만 적으면 상위 집합을 <strong>증분 수정</strong></li>
+        <li>일반 이름을 넣으면 통째로 교체 (<code>--tools read,grep</code>)</li>
+      </ul>
+    </div>
+    <div>
+      <div class="callout warn small">
+        <p><strong>Project Trust 보호 대상</strong></p>
+        <p><code>.pi/settings.json</code>, <code>.pi/mcp.json</code>, <code>.pi/extensions</code>, <code>.pi/skills</code>, <code>.pi/prompts</code>, <code>.agents/skills</code></p>
+        <p style="margin-top:10px">비대화형(<code>-p</code>/<code>json</code>/<code>rpc</code>)에서는 <strong><code>--approve</code></strong>를 주지 않으면 프로젝트 리소스를 무시하고 기본 4개 도구로 떨어집니다.</p>
+      </div>
+      <p class="tiny muted" style="margin-top:12px">중요: <strong>Trust ≠ Sandbox</strong>. 신뢰 승인 후 실행되는 확장·도구는 Pi 프로세스의 OS 권한 그대로 동작합니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/pi/01-settings-and-trust</div>
+  <aside class="notes"><p>남의 레포를 클론하자마자 .pi/extensions 코드가 자동 실행되는 공격을 막기 위한 게이트입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="config" data-title="PI-02 models.json">
+  <h2><span class="tag config">PI-02</span><code>models.json</code>: chat · image · classifier 3종 모델</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="~/.pi/agent/models.json" data-mark="5-6,10">
+    {
+      "providers": {
+        "corp-llm": {
+          "baseUrl": "https://llm.internal/v1",
+          "apiKey": "!gh auth token",
+          "api": "openai-completions",
+          "models": [
+            { "id": "qwen-coder", "name": "Qwen Coder",
+              "contextWindow": 128000,
+              "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 } }
+          ]
+        }
+      }
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li><code>apiKey</code>·<code>headers</code>에 <code>$ENV</code>뿐 아니라 <strong><code>!command</code> 동적 토큰 명령</strong> 지원</li>
+        <li>대화 모델(<code>chat</code>) 외에 Codemode 스크립트에서 호출하는 <code>classifier</code>·<code>image</code> 모델도 동일 카탈로그에 등록</li>
+        <li><code>--agent-dir</code>로 설정·인증·세션을 통째로 격리 가능</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/02-models-and-provider</div>
+  <aside class="notes"><p>PI-02에서 FakeLLM을 models.json에 연결해 --mode json JSONL 스트림을 검증합니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="config" data-title="데모: PI-01 신뢰 경계">
+  <div class="demo-mark">데모</div>
+  <h2><code>--approve</code> vs <code>--no-approve</code> 도구 차이 확인</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" data-title="Terminal">
+    $ cd examples/pi/01-settings-and-trust
+    $ python3 check.py
+    [PASS] --approve 시 bash 제외되고 grep, find 추가됨
+    [PASS] --no-approve 시 프로젝트 설정 무시되고 기본 4개 도구(bash, edit, read, write)만 노출
+    [PASS] --tools read,grep 플래그가 settings.json을 1회성으로 덮어씀
+    == 5 checks, 0 failed, 0 warnings
+    </script>
+    <ol class="steps small">
+      <li><code>--approve</code>로 프로젝트 <code>.pi/settings.json</code> 적용 확인</li>
+      <li><code>--no-approve</code>로 격리 시 기본 4개 도구로 복귀 확인</li>
+      <li><code>--tools read,grep</code> 1회성 읽기 전용 오버라이드 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/pi/01-settings-and-trust</div>
+  <aside class="notes"><p>단 2초 만에 신뢰 경계가 실제 모델 요청 도구 목록에 미치는 차이를 확인할 수 있습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="config" data-title="심화: 커스텀 Trust 훅, 압축 예산, 캐시 워밍">
+  <h2>심화: <code>project_trust</code> 훅, 모델별 압축 예산, 캐시 워밍</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="~/.pi/agent/settings.json">
+    {
+      "cacheWarming": "idle",
+      "compaction": {
+        "enabled": true,
+        "reserveTokens": 16384,
+        "keepRecentTokens": 20000
+      },
+      "notices": { "cacheMisses": true, "compactionCosts": true }
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong><code>project_trust</code> 이벤트</strong>: 전역 확장으로 사내 레포 경로 화이트리스트 자동 신뢰 정책 구현 가능 (<code>{ trusted: "yes", remember: true }</code>)</li>
+        <li><strong><code>cacheWarming: "idle"</code></strong>: 턴 사이 유휴 시간에 프롬프트 캐시 만료 직전 갱신으로 재과금 절감</li>
+        <li><strong>모델별 압축 오버라이드</strong>: <code>compaction.modelOverrides</code>로 모델마다 다른 컨텍스트 여유분 설정</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">docs/pi/guide/01-settings-models-and-trust.md</div>
+  <aside class="notes"><p>장시간 리팩터링 세션에서 캐시 미스 비용을 아끼고 싶을 때 cacheWarming과 notices.cacheMisses 조합이 효과적입니다.</p></aside>
+</section>

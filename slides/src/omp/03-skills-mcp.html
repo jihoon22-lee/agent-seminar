@@ -1,0 +1,67 @@
+<section class="slide divider" data-chapter="skill" data-title="4. 스킬, Skillshare, MCP">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">4</div>
+      <h2>스킬 · MCP</h2>
+      <p class="lead">skill:// 글롭 필터링, Skillshare 레지스트리, .omp/mcp.json &amp; --only-mcp</p>
+    </div>
+    <x-diagram focus="skill mcp"></x-diagram>
+  </div>
+  <aside class="notes"><p>8분. OMP에서 스킬과 MCP를 필터링하고 레지스트리로 공유하는 방법을 봅니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="skill" data-title="OMP-05 스킬 필터링과 Skillshare">
+  <h2><span class="tag skill">OMP-05</span><code>--skills</code> 글롭 필터링 &amp; Skillshare 레지스트리</h2>
+  <div class="cols">
+    <div>
+      <ul class="small">
+        <li><code>.omp/skills/</code> + 크로스 하네스 공용 <strong><code>.agents/skills/</code></strong> 자동 탐지</li>
+        <li>내부 URI <code>skill://&lt;name&gt;</code>으로 모델이 본문·하위 파일 참조</li>
+        <li>작업에 필요한 스킬만 고르기: <code>--skills "release-*"</code> / <code>--no-skills</code> / <code>--skill ./one-off</code></li>
+        <li>에이전트가 직접 스킬을 생성·갱신하는 <code>manage_skill</code> 내장 도구 지원</li>
+      </ul>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="Skillshare 레지스트리 (skills.omp.sh)">
+      $ omp skill search "pdf" --sort downloads
+      $ omp skill install @alice/pdf-tools@^1.2
+      $ omp skill version minor
+      $ omp skill publish ./skills/my-skill --dry-run
+      </script>
+      <div class="callout small"><p><code>--dry-run</code>과 기본 비밀값 검사(<code>--allow-secrets</code> 없을 시 차단)로 안전한 사내/공개 스킬 배포를 지원합니다.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/omp/05-skills-and-filtering</div>
+  <aside class="notes"><p>OMP-05 check.py에서 --skills release-*로 docker-audit가 깔끔하게 제외되는 것을 확인합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="mcp" data-title="OMP-07 .omp/mcp.json과 --only-mcp">
+  <h2><span class="tag mcp">OMP-07</span><code>.omp/mcp.json</code>과 <code>--only-mcp</code> 선택 로딩</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="json" class="sm" data-title=".omp/mcp.json">
+    {
+      "mcpServers": {
+        "alpha": {
+          "type": "stdio",
+          "command": "python3",
+          "args": ["mini_mcp.py", "alpha"]
+        },
+        "beta": {
+          "type": "stdio",
+          "command": "python3",
+          "args": ["mini_mcp.py", "beta"]
+        }
+      }
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li>OMP는 프로젝트 <code>.omp/mcp.json</code> 도구를 <code>mcp__&lt;server&gt;_&lt;tool&gt;</code>로 등록</li>
+        <li><code>omp render-system --tool-prompts</code>로 모델 없이 MCP 도구 등록 확인</li>
+        <li><strong><code>--only-mcp alpha</code></strong>: 여러 서버 중 지금 작업에 필요한 서버만 연결해 기동 시간·토큰 절약</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/omp/07-mcp-and-only-mcp</div>
+  <aside class="notes"><p>여러 사내 MCP가 등록된 레포에서 특정 자동화 작업만 가볍게 띄울 때 --only-mcp가 매우 유용합니다.</p></aside>
+</section>

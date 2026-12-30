@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "deny" }
+  ],
+  "mcp": {
+    "servers": {
+      "tickets": {
+        "type": "local",
+        "command": ["python3", "tickets_mcp.py"]
+      }
+    }
+  }
+}

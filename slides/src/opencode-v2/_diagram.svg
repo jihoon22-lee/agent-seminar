@@ -1,0 +1,58 @@
+<svg class="diagram wiring" viewBox="0 0 1600 780" role="img" aria-label="OpenCode v2 공유 서비스, 스킬, Code Mode MCP, Plugin.define, 정책 구조">
+  <g data-part="model">
+    <rect x="460" y="14" width="680" height="86" rx="14" fill="#ffffff" stroke="#17242e" stroke-width="4"/>
+    <text x="800" y="54" text-anchor="middle" font-size="30" font-weight="700">멀티 클라이언트 &amp; 모델 (LLM)</text>
+    <text x="800" y="84" text-anchor="middle" font-size="21" class="t-muted">TUI · run · Web/App (pair) · 원격 machine · IDE (acp) · Worktrees</text>
+    <path d="M790 100 V184 M810 184 V100" stroke="#17242e" stroke-width="5" fill="none"/>
+  </g>
+  <g data-part="core">
+    <rect x="470" y="186" width="660" height="410" rx="22" fill="#ffffff" stroke="#17242e" stroke-width="6"/>
+    <text x="504" y="242" font-size="40" font-weight="700">opencode v2 서비스</text>
+    <text x="504" y="282" font-size="23" class="t-muted">공유 백그라운드 서버 (service/serve) · 실시간 핫리로드</text>
+    <g font-size="21" class="t-muted">
+      <rect x="504" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="546" y="336" text-anchor="middle">read</text>
+      <rect x="598" y="308" width="84" height="42" rx="8" fill="#e6ebe8"/><text x="640" y="336" text-anchor="middle">edit</text>
+      <rect x="692" y="308" width="90" height="42" rx="8" fill="#e6ebe8"/><text x="737" y="336" text-anchor="middle">shell</text>
+      <rect x="792" y="308" width="86" height="42" rx="8" fill="#e6ebe8"/><text x="835" y="336" text-anchor="middle">skill</text>
+      <rect x="888" y="308" width="110" height="42" rx="8" fill="#e6ebe8"/><text x="943" y="336" text-anchor="middle">subagent</text>
+      <rect x="1008" y="308" width="102" height="42" rx="8" fill="#dcebe4"/><text x="1059" y="336" text-anchor="middle" fill="#1f7356" font-weight="700">execute</text>
+    </g>
+  </g>
+  <g data-part="plugin">
+    <path d="M580 416 v-14 M650 416 v-14 M720 416 v-14 M790 416 v-14 M860 416 v-14 M930 416 v-14 M1000 416 v-14
+             M580 556 v14 M650 556 v14 M720 556 v14 M790 556 v14 M860 556 v14 M930 556 v14 M1000 556 v14"
+          class="w-plugin" stroke-width="5" fill="none"/>
+    <rect x="514" y="416" width="572" height="140" rx="12" fill="#f6edf2" class="w-plugin" stroke-width="5"/>
+    <text x="800" y="466" text-anchor="middle" font-size="30" font-weight="700" class="t-plugin">Plugin.define (@opencode/plugin)</text>
+    <text x="800" y="504" text-anchor="middle" font-size="19">ctx.tool · ctx.shell · ctx.permission · ctx.session · ctx.storage</text>
+    <text x="800" y="536" text-anchor="middle" font-size="19" class="t-muted">런타임 내장(설치 지연 0) · Semver 자동 업데이트·롤백</text>
+  </g>
+  <g data-part="skill">
+    <path class="wire w-skill" d="M350 350 C 410 350, 420 330, 470 330" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M50 220 H292 L350 278 V484 H50 Z" fill="#fbf3e6" class="w-skill" stroke-width="5"/>
+    <path d="M292 220 V278 H350" fill="none" class="w-skill" stroke-width="5"/>
+    <text x="76" y="302" font-size="36" font-weight="700" class="t-skill">스킬</text>
+    <text x="76" y="346" font-size="22">.opencode/skills</text>
+    <text x="76" y="380" font-size="22">.agents/skills 공용</text>
+    <text x="76" y="416" font-size="22" class="t-skill">+ MCP &lt;srv&gt;:&lt;skill&gt;</text>
+    <text x="76" y="458" font-size="20" class="t-muted">핫리로드 · 점진적 공개</text>
+  </g>
+  <g data-part="mcp">
+    <path class="wire w-mcp" d="M1130 296 C 1190 296, 1195 266, 1252 266" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path class="wire w-mcp" d="M1130 470 C 1190 470, 1195 496, 1252 496" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="1252" y="192" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5"/>
+    <text x="1280" y="244" font-size="30" font-weight="700" class="t-mcp">로컬 MCP 서버</text>
+    <text x="1280" y="282" font-size="22">mcp.servers · stdio</text>
+    <text x="1280" y="316" font-size="20" class="t-muted">Code Mode(execute) 기본</text>
+    <rect x="1252" y="422" width="316" height="150" rx="14" fill="#eaf1f9" class="w-mcp" stroke-width="5" stroke-dasharray="14 8"/>
+    <text x="1280" y="474" font-size="30" font-weight="700" class="t-mcp">원격 MCP 서버</text>
+    <text x="1280" y="512" font-size="22">Streamable HTTP · OAuth</text>
+    <text x="1280" y="546" font-size="20" class="t-muted">풀링 · 자동 재연결</text>
+  </g>
+  <g data-part="policy">
+    <path d="M800 596 V642" class="w-rule" stroke-width="5" stroke-dasharray="8 6" fill="none"/>
+    <rect x="380" y="644" width="840" height="114" rx="14" fill="#f7eceb" class="w-rule" stroke-width="5"/>
+    <text x="800" y="692" text-anchor="middle" font-size="31" font-weight="700" class="t-rule">Managed Policy · opencode.jsonc · cli.json</text>
+    <text x="800" y="732" text-anchor="middle" font-size="22">{ action, resource, effect } 규칙 배열 · 4계층 설정 소스</text>
+  </g>
+</svg>

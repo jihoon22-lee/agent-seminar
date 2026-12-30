@@ -1,0 +1,39 @@
+<section class="slide divider" data-optional data-chapter="appendix" data-title="부록">
+  <div class="cols c46 center">
+    <div>
+      <div class="num">+</div>
+      <h2>부록</h2>
+      <p class="lead">OpenCode → Pi 마이그레이션 표와 문제 해결표</p>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <aside class="notes"><p>질문 대응용 부록입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="OpenCode → Pi MCP 변환">
+  <h2>OpenCode에서 Pi로 MCP·스킬 옮기기</h2>
+  <table class="compact">
+    <tr><th>항목</th><th>OpenCode v2</th><th>Pi (1.11.0)</th></tr>
+    <tr><td>스킬 경로</td><td><code>.opencode/skills/</code> · <code>.agents/skills/</code></td><td><code>.pi/skills/</code> · <code>.agents/skills/</code> (그대로 호환)</td></tr>
+    <tr><td>MCP 설정 파일</td><td><code>opencode.jsonc</code> → <code>mcp.servers</code></td><td><code>.pi/mcp.json</code> → <code>mcpServers</code></td></tr>
+    <tr><td>로컬 실행 명령</td><td><code>"command": ["python3", "srv.py"]</code></td><td><code>"command": "python3", "args": ["srv.py"]</code></td></tr>
+    <tr><td>환경 변수 치환</td><td><code>"environment"</code> + <code>{env:TOKEN}</code></td><td><code>"env"</code> + <code>${TOKEN}</code> (또는 <code>!command</code>)</td></tr>
+    <tr><td>차단 방식</td><td><code>throw new Error(...)</code></td><td><code>return { block: true, reason: "..." }</code></td></tr>
+  </table>
+  <div class="ref">docs/pi/guide/05-automation-and-troubleshooting.md</div>
+  <aside class="notes"><p>실제로 스킬을 .agents/skills/에 두면 파일 이동 없이 양쪽에서 바로 읽힙니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="Pi 문제 해결표">
+  <h2>Pi에서 자주 만나는 증상과 해결</h2>
+  <table class="compact">
+    <tr><th class="config">증상</th><th class="config">원인과 해결</th></tr>
+    <tr><td><code>pi -p</code>에서 <code>.pi/</code> 설정·확장이 무시됨</td><td>비대화형 모드에서 Project Trust 미승인 → <strong><code>--approve</code></strong> 플래그 추가</td></tr>
+    <tr><td><code>pi --agent-dir ... mcp list</code> 오류</td><td>서브커맨드(<code>mcp</code>/<code>install</code>/<code>config</code>) 앞에 최상위 플래그 불가 → <code>PI_CODING_AGENT_DIR=... pi mcp list</code></td></tr>
+    <tr><td><code>codemode</code> 도구 호출 시 인자 오류</td><td>파라미터 이름은 <code>script</code>가 아니라 <strong><code>code</code></strong></td></tr>
+    <tr><td>패키지 로드 시 중복 모듈 경고</td><td><code>@earendil-works/pi-*</code>, <code>typebox</code>를 <code>dependencies</code>에서 <code>peerDependencies: "*"</code>로 이동</td></tr>
+    <tr><td>프로젝트 리소스가 보안상 걱정됨</td><td><code>--no-approve</code>로 1회성 차단, 격리가 필요하면 컨테이너/VM에서 실행</td></tr>
+  </table>
+  <div class="ref">docs/pi/guide/05-automation-and-troubleshooting.md</div>
+  <aside class="notes"><p>모두 pi 1.11.0에서 직접 부딪혀 검증한 트러블슈팅 항목입니다.</p></aside>
+</section>

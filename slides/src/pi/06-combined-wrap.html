@@ -1,0 +1,32 @@
+<section class="slide" data-chapter="wrap" data-title="Pi 도입 체크리스트">
+  <h2>우리 팀에 Pi를 도입할 때</h2>
+  <div class="cols">
+    <ol class="steps small">
+      <li><strong>도구는 필요한 만큼만</strong>: <code>defaultTools</code>로 프로젝트별 최소 도구 집합 고정</li>
+      <li><strong>문서 계층 구분</strong>: 짧은 <code>/명령</code>은 Prompt Template, 절차는 <code>.agents/skills/</code>, 수동 전용은 <code>disable-model-invocation: true</code></li>
+      <li><strong>MCP는 Codemode 우선</strong>: <code>exposure: "codemode"</code> + 위험 도구는 <code>"hidden"</code>으로 봉인</li>
+      <li><strong>팀 표준은 Pi Package로</strong>: Extension 가드 + 스킬 + 프롬프트를 git/npm 패키지로 묶어 <code>pi install -l</code> 공유</li>
+    </ol>
+    <div class="callout small">
+      <p><strong>전체 14개 예제 한 번에 검증</strong></p>
+      <script type="text/x-code" data-lang="bash" class="term sm">
+      $ python3 tools/run_checks.py pi
+      == 14 examples, 0 failed
+      </script>
+      <p class="tiny muted" style="margin-top:12px">배터리 포함 IDE 도구·TTSR·멀티모델 라우팅이 궁금하다면 <code>H</code> 키를 눌러 <a href="../index.html">메인 포털</a>에서 <strong>omp</strong> 덱을 이어서 보세요.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Pi와 OMP는 같은 뿌리지만 철학이 정반대입니다. 포털에서 비교해 보시면 팀에 맞는 선택이 보입니다.</p></aside>
+</section>
+
+<section class="slide title" data-chapter="wrap" data-title="질문">
+  <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
+    <div>
+      <h1>감사합니다</h1>
+      <p class="lead" style="margin-top:24px">질문을 받겠습니다.</p>
+      <p class="small muted" style="margin-top:32px"><a href="../index.html">← 하네스 선택 포털 (H)</a></p>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <aside class="notes"><p>부록 슬라이드에 OpenCode→Pi MCP 마이그레이션 표와 문제 해결표가 있습니다.</p></aside>
+</section>
