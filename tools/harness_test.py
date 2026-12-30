@@ -277,6 +277,8 @@ class PiSandbox:
             cwd=str(cwd),
             env=env,
             input=stdin_text,
+            # pi -p는 stdin이 끝날 때까지 기다리므로, 호출한 쪽의 열린 stdin을 물려주면 멈춘다.
+            stdin=subprocess.DEVNULL if stdin_text is None else None,
             capture_output=True,
             text=True,
             encoding="utf-8",
