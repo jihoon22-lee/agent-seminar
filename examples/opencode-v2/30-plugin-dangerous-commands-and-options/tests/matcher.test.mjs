@@ -202,6 +202,9 @@ const DENY_CASES = [
   ["rm -rf /mnt/c", "rm-recursive-big-target"],
   ["rm -rf /mnt/c/Users/alice", "rm-recursive-big-target"],
   ["find . -name x; rm -r /etc -f", "rm-recursive-big-target"],
+  ["echo $(rm -rf ~)/x", "rm-recursive-big-target"],
+  ["echo `rm -rf /`/x", "rm-recursive-big-target"],
+  ["rm -rf /home/$(whoami)", "rm-recursive-big-target"],
 ];
 
 // 허용 대상
@@ -289,6 +292,7 @@ const ALLOW_CASES = [
   'rm -rf "$HOME/.cache/demo"',
   "rm -rf ~/projects/app/dist",
   "rm -rf /home/alice/app/dist",
+  "rm -rf /home/${USER}/app/dist",
   "rm -rf /mnt/c/Users/alice/app/dist",
   "rm -rf /usr/local/go",
   "rm -rf /usr/share/nginx/html/*",

@@ -28,7 +28,7 @@ if node_bin:
         timeout=30,
     )
     check(
-        "node --test 규칙 엔진 단위 테스트(차단 170건 + 오탐 방지 94건 + 옵션·한도 7종) 전부 통과",
+        "node --test 규칙 엔진 단위 테스트(차단 173건 + 오탐 방지 95건 + 옵션·한도 7종) 전부 통과",
         unit.returncode == 0 and "fail 0" in (unit.stdout + unit.stderr).lower(),
         (unit.stdout + "\n" + unit.stderr)[-600:],
     )

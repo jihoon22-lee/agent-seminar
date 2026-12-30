@@ -210,6 +210,9 @@ const BLOCKED_CASES = [
   ["rm -rf /mnt/c", "rm-recursive-root"],
   ["rm -rf /mnt/c/Users/alice", "rm-recursive-root"],
   ["find . -name x; rm -r /etc -f", "rm-recursive-root"],
+  ["echo $(rm -rf ~)/x", "rm-recursive-root"],
+  ["echo `rm -rf /`/x", "rm-recursive-root"],
+  ["rm -rf /home/$(whoami)", "rm-recursive-root"],
 ];
 
 const SAFE_CASES = [
@@ -293,6 +296,7 @@ const SAFE_CASES = [
   'rm -rf "$HOME/.cache/demo"',
   "rm -rf ~/projects/app/dist",
   "rm -rf /home/alice/app/dist",
+  "rm -rf /home/${USER}/app/dist",
   "rm -rf /mnt/c/Users/alice/app/dist",
   "rm -rf /usr/local/go",
   "rm -rf /usr/share/nginx/html/*",

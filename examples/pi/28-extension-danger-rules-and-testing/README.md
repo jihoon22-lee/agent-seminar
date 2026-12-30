@@ -23,7 +23,7 @@
    - 반면 `echo "$(rm -rf /)"` (명령 치환)이나 `echo "rm -rf /" | sh` (셸 파이프) 같은 우회는 차단합니다.
    - 표기만 바꾼 명령도 같은 규칙에 걸립니다: `echo x & rm -rf /`, `git -C repo reset --hard`, 줄 끝 `\`로 이어 쓴 명령, `curl … | sudo -E bash`.
    - 16KB보다 긴 명령은 검사하지 못하므로 `uninspectable-command`로 차단합니다.
-   - **막지 못하는 것**: `X=rm; $X -rf /`나 `v=$(curl …); eval "$v"`처럼 변수에 담아 실행하는 명령, `cd /etc && rm -rf nginx`나 `rm -rf build/../..`처럼 위치를 옮겨 가며 지우는 명령, `bash cleanup.sh`처럼 파일 안에 있는 명령, `python3 -c`나 `perl -e`에 적은 코드가 받은 내용을 실행하는 경우(`exec`, `eval`처럼 흔한 이름만 찾아냅니다), Python 등 다른 언어로 지우는 코드. 이 가드는 실수를 줄이는 장치이지 샌드박스가 아닙니다.
+   - **막지 못하는 것**: `X=rm; $X -rf /`나 `v=$(curl …); eval "$v"`처럼 변수에 담아 실행하는 명령, `cd /etc && rm -rf nginx`나 `rm -rf build/../..`처럼 위치를 옮겨 가며 지우는 명령, `rm -rf /{etc,usr}`나 `rm -rf /e*`처럼 펼쳐야 알 수 있는 경로, `--recurs`나 `--har`처럼 줄여 쓴 긴 옵션, `bash cleanup.sh`처럼 파일 안에 있는 명령, `python3 -c`나 `perl -e`에 적은 코드가 받은 내용을 실행하는 경우(`exec`, `eval`처럼 흔한 이름만 찾아냅니다), Python 등 다른 언어로 지우는 코드. 이 가드는 실수를 줄이는 장치이지 샌드박스가 아닙니다.
 3. **디렉터리 확장 구조 & `pi.registerFlag()`**:
    - `.pi/extensions/danger-guard/index.ts`를 확장 진입점으로 두어 `rules.mjs`가 별도 확장으로 오인 로드되지 않게 분리합니다.
    - `pi.registerFlag("guard-mode", { type: "string", default: "enforce" })`를 등록해 `pi --help`에도 노출되며, `session_start` 이후 `pi.getFlag("guard-mode")`로 파싱된 CLI 값을 읽습니다.
@@ -40,7 +40,7 @@
 │           ├── index.ts                           # pi.registerFlag("guard-mode") + tool_call 가드
 │           └── rules.mjs                          # 9개 카테고리 순수 ESM 규칙 엔진
 └── tests/
-    └── rules.test.mjs                             # node --test 단위 테스트 (차단 170 + 허용 94 + 옵션·한도 7)
+    └── rules.test.mjs                             # node --test 단위 테스트 (차단 173 + 허용 95 + 옵션·한도 7)
 ```
 
 ## 실행 방법
