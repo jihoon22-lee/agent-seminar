@@ -30,28 +30,42 @@ const OWN_CODE = new RegExp(
     ")(?=[ \\t]|$|[;&|)\\n])",
   "g",
 );
-// 받은 글자를 자료로만 다루는 명령. sed·awk·tar는 다른 명령을 실행할 수 있어 넣지 않습니다.
-const FILTER = /^(?:jq|grep|egrep|fgrep|cut|sort|uniq|head|tail|wc|tr|tee|cat)(?=\s|$)/;
+// 코드가 보여도 그 안에서 받은 글자를 다시 실행할 수 있으면 안전하다고 보지 않습니다.
+const RUNS_INPUT = /exec|eval|system|spawn|popen|subprocess|compile|Function|\bvm\b|`/;
+// 받은 글자를 자료로만 다루는 명령. 인자에 sh 같은 이름이 있어도 통과시킵니다.
+const FILTER = /^(?:jq|grep|egrep|fgrep|cat|tee)(?=\s|$)/;
 const BLOCK = /\b(?:while|until|for|if|case|select)\b|[({]/;
+const SEPARATOR = /;|&&|\n/;
 
-/** curl·echo 등의 출력이 파이프나 >( … )를 거쳐 실행되는지 단계별로 확인합니다. */
+/** 한 단계가 받은 글자를 실행할 수 있는지 봅니다. 안전하다고 확인된 호출을 지우고 남은 이름을 찾습니다. */
+function runsInput(stage) {
+  const body = stage.trim();
+  if (FILTER.test(body) && !/["'`$\\(){};&|\n]/.test(body.replace(PLAIN_QUOTED, ""))) return false;
+  return RUNNER.test(body.replace(OWN_CODE, (call) => (RUNS_INPUT.test(call) ? call : "")));
+}
+
+/** curl·echo 등의 출력이 파이프, >( … ), < <( … ), <<< 를 거쳐 실행되는지 단계별로 확인합니다. */
 function runsPipedText(text) {
   const source = /\b(?:curl|wget|echo|printf|base64)\b/.exec(text);
   if (!source) return false;
-  const stages = text.slice(source.index).split(/(?<!\|)\|(?!\|)&?|>\(/).slice(1);
-  return stages.some((stage) => {
-    let body = stage.trimStart();
-    // "명령 인자 ; 다음 명령"처럼 단순하면 다음 명령은 이 파이프와 관계가 없습니다. 블록 안이면 관계가 있을 수 있습니다.
-    const simple = /^[\w \t./:=,@%+-]*(?=;|&&|\n)/.exec(body);
-    if (simple && !BLOCK.test(text)) body = simple[0];
-    if (FILTER.test(body) && !/["'`$\\()]/.test(body.replace(PLAIN_QUOTED, ""))) return false;
-    return RUNNER.test(body.replace(OWN_CODE, ""));
-  });
+  // 블록이 없고 단순하면 ; 나 && 너머의 명령은 이 입력과 관계가 없습니다.
+  const hasBlock = BLOCK.test(text);
+  const after = (stage) => (!hasBlock && /^[\w \t./:=,@%+-]*(?=;|&&|\n)/.exec(stage.trimStart())?.[0]) || stage;
+  const before = (part) => (BLOCK.test(part) ? part : part.split(SEPARATOR).pop());
+
+  const receivers = [
+    ...text.slice(source.index).split(/(?<!\|)\|(?!\|)&?/).slice(1).map(after),
+    ...text.split(">(").slice(1),
+  ];
+  const input = /<\s*<\(|<<</.exec(text);
+  if (input) receivers.push(before(text.slice(0, input.index)));
+  return receivers.some(runsInput);
 }
 
 // 내려받은 내용을 바로 실행하는 형태: bash <(curl …), python3 -c "$(curl …)", source <(curl …)
+const COMMAND_START = "(?:^|[;&|({\\n]|\\b(?:then|do|else)\\s)\\s*";
 const RUNS_FETCHED = new RegExp(
-  `(?:^|[\\s(/])(?:${RUNNER_NAMES}|source|\\.)(?:\\s+-\\S+)*\\s+(?:<\\s+|<<<\\s*)?["']?(?:<\\(|\\$\\(|\`)\\s*(?:curl|wget)\\b`,
+  `(?:(?:^|[\\s(/])(?:${RUNNER_NAMES}|source)|${COMMAND_START}\\.)(?:\\s+-\\S+)*\\s+["']?(?:<\\(|\\$\\(|\`)\\s*(?:curl|wget)\\b`,
 );
 
 /**
