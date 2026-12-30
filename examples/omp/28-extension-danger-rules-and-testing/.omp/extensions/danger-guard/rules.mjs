@@ -31,11 +31,12 @@ const OWN_CODE = new RegExp(
   "g",
 );
 // 코드가 보여도 그 안에서 받은 글자를 다시 실행할 수 있으면 안전하다고 보지 않습니다.
-const RUNS_INPUT = /exec|eval|system|spawn|popen|subprocess|compile|Function|\bvm\b|`/;
+const RUNS_INPUT = /exec|eval|system|spawn|popen|subprocess|compile|Function|\bvm\b|run_|import\s*\(|\/dev\/|\/proc\/|`/;
 // 받은 글자를 자료로만 다루는 명령. 인자에 sh 같은 이름이 있어도 통과시킵니다.
 const FILTER = /^(?:jq|grep|egrep|fgrep|cat|tee)(?=\s|$)/;
 const BLOCK = /\b(?:while|until|for|if|case|select)\b|[({]/;
-const SEPARATOR = /;|&&|\n/;
+const SIMPLE_WORDS = "[\\w \\t./:=,@%+-]*";
+const SIMPLE_LIST = new RegExp(`^(?:${SIMPLE_WORDS}(?:;|&&|\\n))*${SIMPLE_WORDS}$`);
 
 /** 한 단계가 받은 글자를 실행할 수 있는지 봅니다. 안전하다고 확인된 호출을 지우고 남은 이름을 찾습니다. */
 function runsInput(stage) {
@@ -48,24 +49,24 @@ function runsInput(stage) {
 function runsPipedText(text) {
   const source = /\b(?:curl|wget|echo|printf|base64)\b/.exec(text);
   if (!source) return false;
-  // 블록이 없고 단순하면 ; 나 && 너머의 명령은 이 입력과 관계가 없습니다.
+  // 블록도 따옴표도 없이 단순하면 ; 나 && 너머의 명령은 이 입력과 관계가 없습니다. 확실하지 않으면 전부 봅니다.
   const hasBlock = BLOCK.test(text);
-  const after = (stage) => (!hasBlock && /^[\w \t./:=,@%+-]*(?=;|&&|\n)/.exec(stage.trimStart())?.[0]) || stage;
-  const before = (part) => (BLOCK.test(part) ? part : part.split(SEPARATOR).pop());
+  const simpleHead = new RegExp(`^${SIMPLE_WORDS}(?=;|&&|\\n)`);
+  const after = (stage) => (!hasBlock && simpleHead.exec(stage.trimStart())?.[0]) || stage;
+  const before = (part) => (!BLOCK.test(part) && SIMPLE_LIST.test(part) ? part.split(/;|&&|\n/).pop() : part);
 
   const receivers = [
     ...text.slice(source.index).split(/(?<!\|)\|(?!\|)&?/).slice(1).map(after),
     ...text.split(">(").slice(1),
+    ...Array.from(text.matchAll(/<\s*<\(|<<</g), (input) => before(text.slice(0, input.index))),
   ];
-  const input = /<\s*<\(|<<</.exec(text);
-  if (input) receivers.push(before(text.slice(0, input.index)));
   return receivers.some(runsInput);
 }
 
 // 내려받은 내용을 바로 실행하는 형태: bash <(curl …), python3 -c "$(curl …)", source <(curl …)
-const COMMAND_START = "(?:^|[;&|({\\n]|\\b(?:then|do|else)\\s)\\s*";
+// jq . 의 점은 source가 아니라 필터이므로 제외합니다.
 const RUNS_FETCHED = new RegExp(
-  `(?:(?:^|[\\s(/])(?:${RUNNER_NAMES}|source)|${COMMAND_START}\\.)(?:\\s+-\\S+)*\\s+["']?(?:<\\(|\\$\\(|\`)\\s*(?:curl|wget)\\b`,
+  `(?:^|[\\s(/])(?:${RUNNER_NAMES}|source|(?<!\\bjq\\s+(?:-\\S+\\s+)*)\\.)(?:\\s+-\\S+)*\\s+(?:<\\s+|<<<\\s*)?["']?(?:<\\(|\\$\\(|\`)\\s*(?:curl|wget)\\b`,
 );
 
 /**
