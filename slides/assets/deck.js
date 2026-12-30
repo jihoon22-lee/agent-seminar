@@ -293,7 +293,9 @@
     if (n && n - 1 !== index) show(n - 1, { allSteps: true });
   });
   window.addEventListener("beforeprint", () => { slides.forEach((s) => stepsOf(s).forEach((st) => st.classList.add("shown"))); fitCode(document); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!isPresenter) fitAll(); else renderPresenter(); });
+  // Hidden slides do not request their fonts, so fonts.ready alone resolves too early and code gets measured
+  // with a narrower fallback font. Load every face first.
+  if (document.fonts) Promise.allSettled([...document.fonts].map((f) => f.load())).then(() => { if (!isPresenter) fitAll(); else renderPresenter(); });
 
   // ---------------------------------------------------------------- start
   if (isPresenter) buildPresenter();

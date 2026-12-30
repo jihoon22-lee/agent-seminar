@@ -64,8 +64,8 @@
 
 <section class="slide" data-chapter="mcp" data-title="Code Mode vs Direct Mode 스키마 비용">
   <h2>Code Mode vs Direct Mode(<code>"codemode": false</code>) — 실측 스키마 비용</h2>
-  <div class="cols c55">
-    <div>
+  <div class="cols">
+    <div style="min-width:0">
       <table class="compact">
         <tr><th class="mcp">구성 (v2.6.7 실측)</th><th class="mcp">도구 수</th><th class="mcp">스키마 크기</th><th class="mcp">폭증</th></tr>
         <tr><td>기본 내장 도구 (스킬만)</td><td><strong>12개</strong></td><td><strong>14,073 B</strong></td><td class="yes">0</td></tr>
@@ -79,16 +79,22 @@
         <li><strong>권한 강제 동일</strong>: <code>permissions</code> <code>deny</code>는 Direct · Code Mode 모두 차단</li>
       </ul>
     </div>
-    <div>
-      <script type="text/x-code" data-lang="jsonc" class="sm" data-title="서버별 모드 혼용 (V2-24)" data-mark="4,7-8">
+    <div style="min-width:0">
+      <script type="text/x-code" data-lang="jsonc" class="sm" data-title="서버별 모드 혼용 (V2-24)" data-mark="7,11-14">
       "mcp": { "servers": {
-        "runbooks":   { "type": "local", "command": ["python3", "server.py"] },
-        "ops_direct": { "type": "local", "command": ["python3", "server.py"],
-                        "codemode": false }
+        "runbooks": {
+          "type": "local", "command": ["python3", "server.py"]
+        },
+        "ops_direct": {
+          "type": "local", "command": ["python3", "server.py"],
+          "codemode": false
+        }
       }},
       "permissions": [
-        { "action": "runbooks_danger_*",   "resource": "*", "effect": "deny" },
-        { "action": "ops_direct_danger_*", "resource": "*", "effect": "deny" }
+        { "action": "runbooks_danger_*",
+          "resource": "*", "effect": "deny" },
+        { "action": "ops_direct_danger_*",
+          "resource": "*", "effect": "deny" }
       ]
       </script>
     </div>

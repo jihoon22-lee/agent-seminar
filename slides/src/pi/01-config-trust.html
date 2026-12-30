@@ -321,30 +321,33 @@
 <section class="slide" data-optional data-chapter="config" data-title="PI-16 router/smart &amp; router/phased 라우팅 코드">
   <h2><span class="tag config">PI-16</span>의도·단계별 라우팅 (<code>router/smart</code> · <code>router/phased</code>)</h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title="router/smart: 의도·thinkingLevel + sticky" data-mark="3,6-8,10-12">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title="router/smart: 의도·thinkingLevel + sticky" data-mark="3,7-14">
     pi.registerVirtualModel<SmartState>({
       provider: "router", id: "smart",
       thinkingLevels: ["low", "medium", "high"],
       route(req, ctx) {
-        if (req.reason === "direct") return { model: physical(ctx, "fast") };
+        if (req.reason === "direct")
+          return { model: physical(ctx, "fast") };
         const sticky = req.failed ?? req.previous;
         if (req.reason !== "user" && sticky)
           return { model: sticky.model, state: req.state };
         const deep = req.thinkingLevel === "high"
-          || (req.thinkingLevel !== "low" && DEEP_RE.test(lastUser(req)));
+          || (req.thinkingLevel !== "low"
+              && DEEP_RE.test(lastUser(req)));
         const tier = deep ? "deep" : "fast";
         return { model: physical(ctx, tier), state: { tier } };
       },
     });
     </script>
-    <div>
-      <script type="text/x-code" data-lang="ts" class="sm" data-title="router/phased: planning → implementation" data-mark="6-9">
+    <div style="min-width:0">
+      <script type="text/x-code" data-lang="ts" class="sm" data-title="router/phased: planning → implementation" data-mark="6-10">
       // 세션 브랜치에 customType: "pi.virtual-model-state" 저장
       if (!req.state) {
         return { model: physical(ctx, "deep"),
                  state: { phase: "planning", switches: 0 } };
       }
-      if (req.state.phase === "planning" && editedSinceLastUser(req)) {
+      if (req.state.phase === "planning"
+          && editedSinceLastUser(req)) {
         return { model: physical(ctx, "fast"),
                  state: { phase: "implementation", switches: 1 } };
       }

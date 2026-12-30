@@ -227,7 +227,7 @@
 <section class="slide" data-optional data-chapter="skill" data-title="PI-19 pi.registerFlag()와 불리언 파싱 함정">
   <h2><span class="tag skill">PI-19</span><code>pi.registerFlag()</code> 커스텀 플래그 &amp; 불리언 함정</h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/custom-flags.ts (PI-19)" data-mark="2-7,10-11">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/custom-flags.ts (PI-19)" data-mark="2-8,10-12">
     export default function customFlags(pi: ExtensionAPI) {
       pi.registerFlag("profile", {
         description: "실행 프로파일 (standard|release|incident)",
@@ -238,12 +238,15 @@
       });
       // 주의: 팩토리 시점 getFlag()는 항상 default만 반환!
       pi.on("before_agent_start", async (ev) => {
-        const p = pi.getFlag("profile"), s = Boolean(pi.getFlag("strict-audit"));
-        return { systemPrompt: `${ev.systemPrompt}\n[FLAGS] ${p} ${s}` };
+        const p = pi.getFlag("profile");
+        const s = Boolean(pi.getFlag("strict-audit"));
+        return {
+          systemPrompt: `${ev.systemPrompt}\n[FLAGS] ${p} ${s}`,
+        };
       });
     }
     </script>
-    <div>
+    <div style="min-width:0">
       <div class="callout warn small" style="margin-bottom:14px">
         <p><strong>함정 ① boolean 플래그 뒤 프롬프트 소실</strong></p>
         <p>Pi는 확장 로드 전에 1차 CLI 파싱을 하므로 <code>--strict-audit</code>이 boolean인지 모릅니다. <code>--strict-audit "프롬프트"</code>는 프롬프트를 값으로 소비해 <strong>LLM 요청 0건</strong>으로 종료됩니다!</p>
@@ -263,8 +266,8 @@
 
 <section class="slide" data-optional data-chapter="skill" data-title="PI-18 결정적 스크립트 번들 스킬">
   <h2><span class="tag skill">PI-18</span>결정적 스크립트 번들: 마스킹 · 드릴다운 · 종료 코드 계약</h2>
-  <div class="cols">
-    <script type="text/x-code" data-lang="bash" class="term sm" data-title="log-analysis & secret-scan 번들 실행 (PI-18)" data-mark="2,5-6,9-10">
+  <div>
+    <script type="text/x-code" data-lang="bash" class="term" data-title="log-analysis & secret-scan 번들 실행 (PI-18)" data-mark="2,5-6,9-10">
     # 1) 5분 창 전체 집계 → 10:40~10:55 ERROR 26건 급증 탐지
     $ python3 .pi/skills/log-analysis/scripts/analyze_log.py app.log --window 5m
 

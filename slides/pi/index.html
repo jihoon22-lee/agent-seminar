@@ -744,23 +744,26 @@ SCOPE=global  GLOBAL=from-global</code></pre></figure>
   provider: <span class="t-str">"router"</span>, id: <span class="t-str">"smart"</span>,
 <span class="hl">  thinkingLevels: [<span class="t-str">"low"</span>, <span class="t-str">"medium"</span>, <span class="t-str">"high"</span>],</span>
   route(req, ctx) {
-    <span class="t-kw">if</span> (req.reason === <span class="t-str">"direct"</span>) <span class="t-kw">return</span> { model: physical(ctx, <span class="t-str">"fast"</span>) };
+    <span class="t-kw">if</span> (req.reason === <span class="t-str">"direct"</span>)
+      <span class="t-kw">return</span> { model: physical(ctx, <span class="t-str">"fast"</span>) };
 <span class="hl">    <span class="t-kw">const</span> sticky = req.failed ?? req.previous;</span>
 <span class="hl">    <span class="t-kw">if</span> (req.reason !== <span class="t-str">"user"</span> &amp;&amp; sticky)</span>
 <span class="hl">      <span class="t-kw">return</span> { model: sticky.model, state: req.state };</span>
-    <span class="t-kw">const</span> deep = req.thinkingLevel === <span class="t-str">"high"</span>
-<span class="hl">      || (req.thinkingLevel !== <span class="t-str">"low"</span> &amp;&amp; DEEP_RE.test(lastUser(req)));</span>
+<span class="hl">    <span class="t-kw">const</span> deep = req.thinkingLevel === <span class="t-str">"high"</span></span>
+<span class="hl">      || (req.thinkingLevel !== <span class="t-str">"low"</span></span>
+<span class="hl">          &amp;&amp; DEEP_RE.test(lastUser(req)));</span>
 <span class="hl">    <span class="t-kw">const</span> tier = deep ? <span class="t-str">"deep"</span> : <span class="t-str">"fast"</span>;</span>
 <span class="hl">    <span class="t-kw">return</span> { model: physical(ctx, tier), state: { tier } };</span>
   },
 });</code></pre></figure>
-    <div>
+    <div style="min-width:0">
       <figure class="code sm" data-lang="ts"><figcaption>router/phased: planning → implementation</figcaption><pre><code><span class="t-com">// 세션 브랜치에 customType: "pi.virtual-model-state" 저장</span>
 <span class="t-kw">if</span> (!req.state) {
   <span class="t-kw">return</span> { model: physical(ctx, <span class="t-str">"deep"</span>),
            state: { phase: <span class="t-str">"planning"</span>, switches: <span class="t-num">0</span> } };
 }
-<span class="hl"><span class="t-kw">if</span> (req.state.phase === <span class="t-str">"planning"</span> &amp;&amp; editedSinceLastUser(req)) {</span>
+<span class="hl"><span class="t-kw">if</span> (req.state.phase === <span class="t-str">"planning"</span></span>
+<span class="hl">    &amp;&amp; editedSinceLastUser(req)) {</span>
 <span class="hl">  <span class="t-kw">return</span> { model: physical(ctx, <span class="t-str">"fast"</span>),</span>
 <span class="hl">           state: { phase: <span class="t-str">"implementation"</span>, switches: <span class="t-num">1</span> } };</span>
 <span class="hl">}</span>
@@ -1107,14 +1110,17 @@ SCOPE=global  GLOBAL=from-global</code></pre></figure>
 <span class="hl">  });</span>
 <span class="hl">  pi.registerFlag(<span class="t-str">"strict-audit"</span>, {</span>
 <span class="hl">    description: <span class="t-str">"엄격 감사 모드"</span>, <span class="t-kw">type</span>: <span class="t-str">"boolean"</span>, <span class="t-kw">default</span>: <span class="t-kw">false</span>,</span>
-  });
+<span class="hl">  });</span>
   <span class="t-com">// 주의: 팩토리 시점 getFlag()는 항상 default만 반환!</span>
 <span class="hl">  pi.on(<span class="t-str">"before_agent_start"</span>, <span class="t-kw">async</span> (ev) =&gt; {</span>
-<span class="hl">    <span class="t-kw">const</span> p = pi.getFlag(<span class="t-str">"profile"</span>), s = Boolean(pi.getFlag(<span class="t-str">"strict-audit"</span>));</span>
-    <span class="t-kw">return</span> { systemPrompt: <span class="t-str">`${ev.systemPrompt}\n[FLAGS] ${p} ${s}`</span> };
+<span class="hl">    <span class="t-kw">const</span> p = pi.getFlag(<span class="t-str">"profile"</span>);</span>
+<span class="hl">    <span class="t-kw">const</span> s = Boolean(pi.getFlag(<span class="t-str">"strict-audit"</span>));</span>
+    <span class="t-kw">return</span> {
+      systemPrompt: <span class="t-str">`${ev.systemPrompt}\n[FLAGS] ${p} ${s}`</span>,
+    };
   });
 }</code></pre></figure>
-    <div>
+    <div style="min-width:0">
       <div class="callout warn small" style="margin-bottom:14px">
         <p><strong>함정 ① boolean 플래그 뒤 프롬프트 소실</strong></p>
         <p>Pi는 확장 로드 전에 1차 CLI 파싱을 하므로 <code>--strict-audit</code>이 boolean인지 모릅니다. <code>--strict-audit "프롬프트"</code>는 프롬프트를 값으로 소비해 <strong>LLM 요청 0건</strong>으로 종료됩니다!</p>
@@ -1132,8 +1138,8 @@ SCOPE=global  GLOBAL=from-global</code></pre></figure>
 
 <section class="slide" data-optional data-chapter="skill" data-title="PI-18 결정적 스크립트 번들 스킬">
   <h2><span class="tag skill">PI-18</span>결정적 스크립트 번들: 마스킹 · 드릴다운 · 종료 코드 계약</h2>
-  <div class="cols">
-    <figure class="code term sm" data-lang="bash"><figcaption>log-analysis &amp; secret-scan 번들 실행 (PI-18)</figcaption><pre><code><span class="t-com"># 1) 5분 창 전체 집계 → 10:40~10:55 ERROR 26건 급증 탐지</span>
+  <div>
+    <figure class="code term" data-lang="bash"><figcaption>log-analysis &amp; secret-scan 번들 실행 (PI-18)</figcaption><pre><code><span class="t-com"># 1) 5분 창 전체 집계 → 10:40~10:55 ERROR 26건 급증 탐지</span>
 <span class="hl"><span class="t-prompt">$</span> python3 .pi/skills/log-analysis/scripts/analyze_log.py app.log <span class="t-flag">--window</span> 5m</span>
 <span class="t-com">
 # 2) 급증 직전 5분 db 컴포넌트 1분 창 드릴다운 → WARN 6건 전조 확인</span>
@@ -1358,8 +1364,8 @@ SCOPE=global  GLOBAL=from-global</code></pre></figure>
 
 <section class="slide" data-chapter="codemode" data-title="PI-06 QuickJS Codemode 샌드박스">
   <h2><span class="tag codemode">PI-06</span>QuickJS <code>codemode</code>: 50건 필터링 &amp; <code>store()</code>/<code>load()</code> 상태</h2>
-  <div class="cols">
-    <figure class="code sm" data-lang="js"><figcaption>모델이 codemode({ code })로 실행하는 스크립트</figcaption><pre><code><span class="t-com">// Node API / fs / fetch / 타이머 없음 — tools.*, api(), store(), models만 허용</span>
+  <div>
+    <figure class="code " data-lang="js"><figcaption>모델이 codemode({ code })로 실행하는 스크립트</figcaption><pre><code><span class="t-com">// Node API / fs / fetch / 타이머 없음 — tools.*, api(), store(), models만 허용</span>
 <span class="hl"><span class="t-kw">const</span> res = <span class="t-kw">await</span> tools.mcp__catalog__list_all({});</span>
 <span class="hl"><span class="t-kw">const</span> items = JSON.parse(res.content[<span class="t-num">0</span>].text);</span>
 <span class="hl"><span class="t-kw">const</span> critical = items.filter(x =&gt; x.tier === <span class="t-str">"critical"</span>).map(x =&gt; x.id);</span>
@@ -1657,26 +1663,30 @@ SCOPE=global  GLOBAL=from-global</code></pre></figure>
 <section class="slide" data-optional data-chapter="codemode" data-title="Codemode 내장 models.classify &amp; models.generateImages">
   <h2>Codemode 내장: <code>models.classify</code> &amp; <code>generateImages</code></h2>
   <div class="cols">
-    <figure class="code sm" data-lang="js"><figcaption>경량 classifier 병렬 분류 (bool · choice · score)</figcaption><pre><code><span class="hl"><span class="t-kw">const</span> clf = <span class="t-kw">await</span> models.getModelOfType(<span class="t-str">"classifier"</span>, <span class="t-str">"typesafe"</span>, <span class="t-str">"jev-latest"</span>);</span>
+    <figure class="code sm" data-lang="js"><figcaption>경량 classifier 병렬 분류 (bool · choice · score)</figcaption><pre><code><span class="hl"><span class="t-kw">const</span> clf = <span class="t-kw">await</span> models.getModelOfType(</span>
+<span class="hl">  <span class="t-str">"classifier"</span>, <span class="t-str">"typesafe"</span>, <span class="t-str">"jev-latest"</span>);</span>
 <span class="t-kw">const</span> verdicts = <span class="t-kw">await</span> Promise.all(
 <span class="hl">  messages.map(msg =&gt; models.classify(clf, {</span>
 <span class="hl">    state: { msg },</span>
 <span class="hl">    questions: {</span>
-<span class="hl">      urgent: { <span class="t-kw">type</span>: <span class="t-str">"bool"</span>, instructions: <span class="t-str">"긴급 장애인가?"</span>,</span>
-                criteria: { <span class="t-kw">true</span>: <span class="t-str">"서비스 중단"</span>, <span class="t-kw">false</span>: <span class="t-str">"일반 문의"</span> } }
+<span class="hl">      urgent: {</span>
+<span class="hl">        <span class="t-kw">type</span>: <span class="t-str">"bool"</span>, instructions: <span class="t-str">"긴급 장애인가?"</span>,</span>
+<span class="hl">        criteria: { <span class="t-kw">true</span>: <span class="t-str">"서비스 중단"</span>, <span class="t-kw">false</span>: <span class="t-str">"일반 문의"</span> },</span>
+<span class="hl">      }</span>
     }
   }))
 );
 <span class="t-kw">return</span> verdicts.filter(v =&gt; v.stopReason === <span class="t-str">"stop"</span>
   &amp;&amp; v.answers.urgent.probability &gt; <span class="t-num">0.8</span>);</code></pre></figure>
-    <div>
+    <div style="min-width:0">
       <figure class="code sm" data-lang="js"><figcaption>이미지 모델 생성 &amp; image() 출력</figcaption><pre><code><span class="hl"><span class="t-com">// @options: {"timeout_ms": 300000}</span></span>
 <span class="t-kw">const</span> painter = <span class="t-kw">await</span> models.getModelOfType(
 <span class="hl">  <span class="t-str">"image"</span>, <span class="t-str">"openrouter"</span>, <span class="t-str">"google/gemini-2.5-flash-image"</span>);</span>
 <span class="hl"><span class="t-kw">const</span> res = <span class="t-kw">await</span> models.generateImages(painter, {</span>
 <span class="hl">  input: [{ <span class="t-kw">type</span>: <span class="t-str">"text"</span>, text: <span class="t-str">"아키텍처 다이어그램"</span> }],</span>
 }, { aspectRatio: <span class="t-str">"16:9"</span>, size: <span class="t-str">"1K"</span> });
-<span class="hl"><span class="t-kw">for</span> (<span class="t-kw">const</span> b <span class="t-kw">of</span> res.output) <span class="t-kw">if</span> (b.<span class="t-kw">type</span> === <span class="t-str">"image"</span>) image(b);</span></code></pre></figure>
+<span class="hl"><span class="t-kw">for</span> (<span class="t-kw">const</span> b <span class="t-kw">of</span> res.output)</span>
+<span class="hl">  <span class="t-kw">if</span> (b.<span class="t-kw">type</span> === <span class="t-str">"image"</span>) image(b);</span></code></pre></figure>
       <ul class="small">
         <li><strong>동시 4슬롯 자동 제한</strong>: <code>Promise.all()</code>로 수백 건을 던져도 샌드박스가 4개씩 스로틀링</li>
         <li><strong>오류·이미지 규약</strong>: 예외 대신 <code>stopReason</code>·<code>errorMessage</code> 확인 · base64는 <code>text()</code> 금지, <code>image(block)</code> 사용(임시 파일 자동 저장)</li>
@@ -2265,7 +2275,7 @@ pi.on(<span class="t-str">"session_compact"</span>, (ev) =&gt; {
   <div class="cols c64">
     <table class="compact" style="font-size:20px">
       <tr><th class="extension">규칙 ID</th><th class="extension">차단 대상 예시</th></tr>
-      <tr><td><code>rm-recursive-root</code></td><td><code>rm -rf /</code> · <code>/*</code> · <code>~</code> · <code>$HOME</code> · <code>.</code></td></tr>
+      <tr><td><code>rm-recursive-root</code></td><td><code>rm -rf /</code> · <code>~</code> · <code>/etc</code> · <code>..</code> · <code>$PWD</code></td></tr>
       <tr><td><code>git-push-force</code></td><td><code>git push -f</code> / <code>--force</code> / <code>+branch</code> (<code>--force-with-lease</code> 허용)</td></tr>
       <tr><td><code>git-reset-hard</code></td><td><code>git reset --hard</code></td></tr>
       <tr><td><code>pipe-to-shell</code></td><td><code>curl ... | sh</code> · <code>bash &lt;(curl ...)</code></td></tr>
@@ -2307,8 +2317,8 @@ pi.on(<span class="t-str">"session_compact"</span>, (ev) =&gt; {
 <span class="hl">}</span></code></pre></figure>
     <div>
       <figure class="code term sm" data-lang="bash"><figcaption>모델 없이 1초 안에 단위 테스트</figcaption><pre><code><span class="t-prompt">$</span> node <span class="t-flag">--test</span> tests/rules.test.mjs
-✔ 위험 명령 135건(9개 카테고리) 차단
-✔ 안전 명령 73건 오탐 없이 허용
+✔ 위험 명령 170건(9개 카테고리) 차단
+✔ 안전 명령 94건 오탐 없이 허용
 ✔ 옵션 · 16KB 한도 · 반복 입력 검증
 ℹ pass 9, fail 0</code></pre></figure>
       <p class="small"><strong>점진 도입:</strong> 1주차 <code>--guard-mode audit</code>로 로그 수집 → 오탐 규칙 조정 → 2주차 <code>enforce</code> 강제 전환.</p>

@@ -242,14 +242,16 @@
 <section class="slide" data-chapter="plugin" data-title="V2-11 reg.add 커스텀 도구 등록">
   <h2><span class="tag plugin">V2-11</span><code>ctx.tool.transform</code> <code>reg.add()</code> 커스텀 도구 등록</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/custom-tool.ts" data-mark="2-4,7,11">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/custom-tool.ts" data-mark="2-4,8-9,13">
     await ctx.tool.transform((reg: any) => {
       reg.add({
         id: "team_oncall", name: "team_oncall",
         options: { codemode: false }, // 직접 노출 (true면 execute 내부)
         description: "사내 서비스의 현재 온콜 담당자와 장애 채널 조회",
-        input:  { type: "object", properties: { service: { type: "string" } }, required: ["service"] },
-        output: { type: "object", properties: { found: { type: "boolean" }, engineer: { type: "string" } }, required: ["found"] },
+        input: { type: "object", required: ["service"],
+          properties: { service: { type: "string" } } },
+        output: { type: "object", required: ["found"],
+          properties: { found: { type: "boolean" }, engineer: { type: "string" } } },
         async execute(args: { service: string }) {
           const hit = ONCALL[args.service];
           return {
@@ -260,7 +262,7 @@
       });
     });
     </script>
-    <div>
+    <div style="min-width:0">
       <ul class="small">
         <li>v1의 외부 <code>@opencode-ai/plugin</code> <code>tool()</code> 헬퍼 없이 내장 API만으로 인프로세스 도구 등록</li>
         <li><code>options: { codemode: false }</code>를 주면 최상위 도구 목록에 직접 노출</li>
@@ -414,7 +416,7 @@
       ev.system.push({ type: "text", text: readFile("compaction-facts.md") });
     });
     </script>
-    <div>
+    <div style="min-width:0">
       <ul class="small">
         <li>v1의 불안정한 <code>experimental.chat.system.transform</code>·<code>session.compacting</code>을 정식 API로 승격</li>
         <li><strong>캐시 vs 실시간 구분</strong>: <code>instructions.entry</code>는 기존 세션 접두사를 캐시 고정(새 세션부터 변경 반영), 턴별 실시간 상태는 <code>session.hook("context")</code>로 주입</li>
@@ -443,7 +445,7 @@
         }]
       }
       </script>
-      <p class="small">순수 규칙 엔진(<code>rules.mjs</code>)을 분리해 <code>node --test</code>로 <strong>200+ 케이스</strong>(차단 136 + 허용 67 + 옵션·한도 6)를 1초 안에 검증.</p>
+      <p class="small">순수 규칙 엔진(<code>rules.mjs</code>)을 분리해 <code>node --test</code>로 <strong>200+ 케이스</strong>(차단 171 + 허용 88 + 옵션·한도 6)를 1초 안에 검증.</p>
     </div>
     <div>
       <ul class="small">

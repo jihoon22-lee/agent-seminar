@@ -83,8 +83,8 @@
 
 <section class="slide" data-chapter="codemode" data-title="PI-06 QuickJS Codemode 샌드박스">
   <h2><span class="tag codemode">PI-06</span>QuickJS <code>codemode</code>: 50건 필터링 &amp; <code>store()</code>/<code>load()</code> 상태</h2>
-  <div class="cols">
-    <script type="text/x-code" data-lang="js" class="sm" data-title="모델이 codemode({ code })로 실행하는 스크립트" data-mark="2-5">
+  <div>
+    <script type="text/x-code" data-lang="js" data-title="모델이 codemode({ code })로 실행하는 스크립트" data-mark="2-5">
     // Node API / fs / fetch / 타이머 없음 — tools.*, api(), store(), models만 허용
     const res = await tools.mcp__catalog__list_all({});
     const items = JSON.parse(res.content[0].text);
@@ -400,29 +400,33 @@
 <section class="slide" data-optional data-chapter="codemode" data-title="Codemode 내장 models.classify &amp; models.generateImages">
   <h2>Codemode 내장: <code>models.classify</code> &amp; <code>generateImages</code></h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="js" class="sm" data-title="경량 classifier 병렬 분류 (bool · choice · score)" data-mark="1,3-6">
-    const clf = await models.getModelOfType("classifier", "typesafe", "jev-latest");
+    <script type="text/x-code" data-lang="js" class="sm" data-title="경량 classifier 병렬 분류 (bool · choice · score)" data-mark="1-2,4-10">
+    const clf = await models.getModelOfType(
+      "classifier", "typesafe", "jev-latest");
     const verdicts = await Promise.all(
       messages.map(msg => models.classify(clf, {
         state: { msg },
         questions: {
-          urgent: { type: "bool", instructions: "긴급 장애인가?",
-                    criteria: { true: "서비스 중단", false: "일반 문의" } }
+          urgent: {
+            type: "bool", instructions: "긴급 장애인가?",
+            criteria: { true: "서비스 중단", false: "일반 문의" },
+          }
         }
       }))
     );
     return verdicts.filter(v => v.stopReason === "stop"
       && v.answers.urgent.probability > 0.8);
     </script>
-    <div>
-      <script type="text/x-code" data-lang="js" class="sm" data-title="이미지 모델 생성 & image() 출력" data-mark="1,3-5,7">
+    <div style="min-width:0">
+      <script type="text/x-code" data-lang="js" class="sm" data-title="이미지 모델 생성 & image() 출력" data-mark="1,3-5,7-8">
       // @options: {"timeout_ms": 300000}
       const painter = await models.getModelOfType(
         "image", "openrouter", "google/gemini-2.5-flash-image");
       const res = await models.generateImages(painter, {
         input: [{ type: "text", text: "아키텍처 다이어그램" }],
       }, { aspectRatio: "16:9", size: "1K" });
-      for (const b of res.output) if (b.type === "image") image(b);
+      for (const b of res.output)
+        if (b.type === "image") image(b);
       </script>
       <ul class="small">
         <li><strong>동시 4슬롯 자동 제한</strong>: <code>Promise.all()</code>로 수백 건을 던져도 샌드박스가 4개씩 스로틀링</li>
