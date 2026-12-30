@@ -1,4 +1,4 @@
-# OMP-28: 9대 위험 명령 규칙 엔진 (`node --test` 169건), `--guard-mode` 플래그 & 확장 로딩 경계 검증
+# OMP-28: 9대 위험 명령 규칙 엔진 (`node --test` 180건), `--guard-mode` 플래그 & 확장 로딩 경계 검증
 
 - **난이도**: ★★☆ · **모델**: 불필요 (`node --test` + `FakeLLM` 자동 검증) · **기준**: `omp/19.8.11`
 
@@ -21,6 +21,7 @@
    - `echo "rm -rf /"`, `printf "%s\n" "DROP TABLE users;"`, `grep "git reset --hard" README.md`, `echo '$(rm -rf /)'`(단일 따옴표), `git push --force-with-lease`, `rm -rf ./dist`, `dd if=/dev/zero of=./test.img`는 안전하게 허용합니다.
    - 반면 `echo "$(rm -rf /)"`, ``echo `git reset --hard` ``, `echo "rm -rf /" | sh`는 실제로 실행되므로 차단합니다.
    - 표기만 바꾼 명령도 같은 규칙에 걸립니다: `echo x & rm -rf /`, `git -C repo reset --hard`, 줄 끝 `\`로 이어 쓴 명령, `curl … | sudo -E bash`, `bash <(curl …)`, `sh -c "$(curl …)"`.
+   - `curl`이나 `echo`의 출력을 파이프로 넘길 때는 `jq`·`grep` 같은 필터와, `python3 parse.py`처럼 실행할 코드가 명령에 보이는 호출만 통과시킵니다. 그 밖에 셸이나 인터프리터 이름이 나오면 막습니다.
    - 16KB보다 긴 명령은 통과시키지 않고 `uninspectable-command`로 차단합니다. 정규식 검사가 느려져 가드가 멈추는 일도 막습니다.
    - **막지 못하는 것**: `X=rm; $X -rf /`처럼 변수에 나눠 담은 명령, `bash cleanup.sh`처럼 파일 안에 있는 명령, Python 등 다른 언어로 지우는 코드. 이 가드는 실수를 줄이는 장치이지 샌드박스가 아닙니다.
 3. **`pi.registerFlag("guard-mode")` 점진적 롤아웃**:
@@ -44,7 +45,7 @@
 │           ├── index.ts                           # pi.registerFlag("guard-mode") + tool_call 어댑터
 │           └── rules.mjs                          # 9대 카테고리 순수 ESM 규칙 엔진
 └── tests/
-    └── rules.test.mjs                             # node --test 단위 테스트 (169건)
+    └── rules.test.mjs                             # node --test 단위 테스트 (180건)
 ```
 
 ## 실행 방법
@@ -52,7 +53,7 @@
 ```bash
 cd examples/omp/28-extension-danger-rules-and-testing
 
-# 1) 모델 없이 규칙 엔진 단위 테스트 169건
+# 1) 모델 없이 규칙 엔진 단위 테스트 180건
 node --test tests/rules.test.mjs
 
 # 2) 실제 omp/19.8.11 바이너리로 enforce/audit 및 확장 로딩 경계 전체 검증

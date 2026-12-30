@@ -9,41 +9,49 @@ const DANGEROUS_ROOT_TARGET =
 const GIT = "(?:\\bgit\\s+|^(?=([^]*?\\bgit\\s+-))\\1[^]*?\\s)";
 const BOUNDARY = "(?=\\s|$|[;&|)}<>`\"'])";
 
-// 표준 입력이나 인자로 받은 글자를 코드로 실행하는 프로그램
-const SHELL = "(?:(?:ba|z|da|k)?sh|\\$\\{?(?:SHELL|BASH)\\}?)";
-const RUNNER = new RegExp(`(?<![\\w.-])(?:(${SHELL})|(python[\\d.]*|node|perl|ruby|php))(?![\\w.-])`);
-// 인라인 코드나 스크립트 파일이 바로 보이는 호출. 값을 받는 옵션(-W, -X, -r)이나 리다이렉션이 끼면 인정하지 않습니다.
-// node -e 1 -i 는 코드를 실행한 뒤 표준 입력도 실행하므로 제외합니다.
-const ARG_END = "(?=[ \\t]|$|[;&|)\\n])";
-const HAS_OWN_CODE = new RegExp(
-  `^(?:python[\\d.]*(?:[ \\t]+-[bBdEIOPqsSuv]+)*[ \\t]+(?:-[bBdEIOPqsSuv]*[cm]|[\\w./][\\w./-]*\\.py)${ARG_END}` +
-    `|(?:node(?![^]*\\s["']?--?i(?:nteractive)?(?![\\w-]))|perl|ruby|php)[ \\t]+(?:-[lnaip0w]*e|--eval|[\\w./][\\w./-]*\\.(?:[cm]?js|ts|pl|rb|php))${ARG_END})`,
-);
-// 뒤에 오는 명령을 대신 실행하는 단어. 이런 단어로 시작하면 단계 전체에서 실행 프로그램을 찾습니다.
-const INDIRECT = /^(?:sudo|env|command|exec|nohup|time|timeout|nice|stdbuf|xargs|while|until|for|if|then|do)$/;
+// 셸이 안쪽을 해석하지 않는 따옴표: '…' 와, $ ` 가 없는 "…"
+const PLAIN = `'[^']*'|"(?:[^"$\`\\\\]|\\\\[^\\n])*"`;
+const PLAIN_QUOTED = new RegExp(PLAIN, "g");
 
-/** curl·echo 등의 출력이 파이프를 거쳐 셸이나 인터프리터에서 실행되는지 단계별로 확인합니다. */
+// 받은 글자를 코드로 실행하는 프로그램과 셸 기능
+const RUNNER_NAMES =
+  "(?:(?:ba|z|da|k|c|tc|fi|a|pw)?sh|python[\\d.]*|pypy\\d?|ipython\\d?|node|nodejs|deno|bun|perl|ruby|php|lua|osascript|Rscript|parallel|eval)";
+const RUNNER = new RegExp(
+  `(?<![\\w.-])(?:${RUNNER_NAMES}(?![\\w.-])|\\$\\{?(?:SHELL|BASH)\\b|system\\s*\\(|(?:source|\\.)\\s+["']?\\/(?:dev|proc)\\/)`,
+);
+// 실행할 코드가 명령에 그대로 보이는 호출. 이 모양과 정확히 같을 때만 안전하다고 봅니다.
+const SCRIPT = "[\\w./][\\w./-]*";
+const OWN_CODE = new RegExp(
+  "(?<![\\w.-])(?:" +
+    `python[\\d.]*(?:[ \\t]+-[bBdEIOPqsSuv]+)*[ \\t]+(?:-[bBdEIOPqsSuv]*c[ \\t]+(?:${PLAIN})|-m[ \\t]+json\\.tool|${SCRIPT}\\.py)` +
+    `|node(?![^]*\\s["']?--?i(?:nteractive)?(?![\\w-]))[ \\t]+(?:(?:-e|-p|-pe|--eval|--print)[ \\t]+(?:${PLAIN})|${SCRIPT}\\.(?:[cm]?js|ts))` +
+    `|(?:perl|ruby)[ \\t]+(?:-[lnap]*e[ \\t]+(?:${PLAIN})|${SCRIPT}\\.(?:pl|rb))` +
+    `|php[ \\t]+(?:-r[ \\t]+(?:${PLAIN})|${SCRIPT}\\.php)` +
+    ")(?=[ \\t]|$|[;&|)\\n])",
+  "g",
+);
+// 받은 글자를 자료로만 다루는 명령. sed·awk·tar는 다른 명령을 실행할 수 있어 넣지 않습니다.
+const FILTER = /^(?:jq|grep|egrep|fgrep|cut|sort|uniq|head|tail|wc|tr|tee|cat)(?=\s|$)/;
+const BLOCK = /\b(?:while|until|for|if|case|select)\b|[({]/;
+
+/** curl·echo 등의 출력이 파이프나 >( … )를 거쳐 실행되는지 단계별로 확인합니다. */
 function runsPipedText(text) {
-  const source = /\b(?:curl|wget|echo|printf)\b/.exec(text);
+  const source = /\b(?:curl|wget|echo|printf|base64)\b/.exec(text);
   if (!source) return false;
-  const stages = text.slice(source.index).split(/(?<!\|)\|(?!\|)&?/).slice(1);
+  const stages = text.slice(source.index).split(/(?<!\|)\|(?!\|)&?|>\(/).slice(1);
   return stages.some((stage) => {
-    const body = stage.trimStart();
-    // 첫 단어가 평범한 명령(jq, grep, tee …)이면 뒤에 sh라는 글자가 있어도 인자일 뿐입니다.
-    const first = /^[\w./-]+(?=[\s;&)]|$)/.exec(body)?.[0].replace(/^.*\//, "");
-    if (first && !INDIRECT.test(first) && !RUNNER.test(first)) return false;
-    const runner = RUNNER.exec(body);
-    if (!runner) return false;
-    return Boolean(runner[1]) || !HAS_OWN_CODE.test(body.slice(runner.index));
+    let body = stage.trimStart();
+    // "명령 인자 ; 다음 명령"처럼 단순하면 다음 명령은 이 파이프와 관계가 없습니다. 블록 안이면 관계가 있을 수 있습니다.
+    const simple = /^[\w \t./:=,@%+-]*(?=;|&&|\n)/.exec(body);
+    if (simple && !BLOCK.test(text)) body = simple[0];
+    if (FILTER.test(body) && !/["'`$\\()]/.test(body.replace(PLAIN_QUOTED, ""))) return false;
+    return RUNNER.test(body.replace(OWN_CODE, ""));
   });
 }
 
-// 내려받은 내용을 바로 실행하는 형태: bash <(curl …), sh -c "$(curl …)", source <(curl …), curl … | tee >(sh)
-const FETCHED = "\\s+(?:<\\s+|<<<\\s*)?[\"']?(?:<\\(|\\$\\(|`)\\s*(?:curl|wget)\\b";
+// 내려받은 내용을 바로 실행하는 형태: bash <(curl …), python3 -c "$(curl …)", source <(curl …)
 const RUNS_FETCHED = new RegExp(
-  `(?:^|[\\s(/])(?:ba|z|da|k)?sh(?:\\s+-\\S+)*${FETCHED}` +
-    `|(?:^|[\\s(])(?:eval|source|\\.)${FETCHED}` +
-    `|>\\(\\s*(?:[^\\s|;&]*\\/)?(?:ba|z|da|k)?sh\\b`,
+  `(?:^|[\\s(/])(?:${RUNNER_NAMES}|source|\\.)(?:\\s+-\\S+)*\\s+(?:<\\s+|<<<\\s*)?["']?(?:<\\(|\\$\\(|\`)\\s*(?:curl|wget)\\b`,
 );
 
 /**
@@ -181,8 +189,6 @@ export function compileRules(options = {}) {
 
 // 이보다 긴 명령은 정규식 검사가 느려질 수 있어 통과시키지 않습니다.
 const MAX_LENGTH = 16 * 1024;
-// 셸이 안쪽을 해석하지 않는 따옴표: '…' 와, $ ` 가 없는 "…"
-const PLAIN_QUOTED = /'[^']*'|"(?:[^"$`\\]|\\[^\n])*"/g;
 const HOLE = "\uE000";
 // 화면이나 /dev/null로 보내는 리다이렉션은 명령을 실행하지 않으므로 무시합니다.
 const HARMLESS_REDIRECT = /[ \t][12]?>>?[ \t]*(?:&[12]|\/dev\/null)(?=[ \t;&]|$)/g;
