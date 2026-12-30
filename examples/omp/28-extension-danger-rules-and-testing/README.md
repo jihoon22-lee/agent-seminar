@@ -1,4 +1,4 @@
-# OMP-28: 9대 위험 명령 규칙 엔진 (`node --test` 115건), `--guard-mode` 플래그 & 확장 로딩 경계 검증
+# OMP-28: 9대 위험 명령 규칙 엔진 (`node --test` 137건), `--guard-mode` 플래그 & 확장 로딩 경계 검증
 
 - **난이도**: ★★☆ · **모델**: 불필요 (`node --test` + `FakeLLM` 자동 검증) · **기준**: `omp/19.8.11`
 
@@ -16,11 +16,12 @@
    - `disk-wipe-mkfs-dd`: `mkfs.*`, `dd ... of=/dev/sd*|nvme*|disk*`
    - `docker-system-prune-all`: `docker system prune -a` / `--all` / `-af`
    - `fork-bomb-or-env-exfil`: `:(){ :|:& };:`, `env | curl`, `printenv | nc`, `curl -F file=@.env`
-2. **따옴표·명령 치환 인식 오탐 방지**:
+2. **기본은 원문 전체 검사, 단순한 명령에만 오탐 예외**:
+   - 따옴표와 일반 글자만으로 된 명령이면 `echo`·`grep`·`git commit`의 인자는 글자로 보고 통과시킵니다. `$( )`, 파이프, 괄호, 주석처럼 해석이 필요한 문법이 하나라도 있으면 예외 없이 원문 전체를 검사합니다. 그래서 `ls # git push --force` 같은 무해한 주석도 막힙니다.
    - `echo "rm -rf /"`, `printf "%s\n" "DROP TABLE users;"`, `grep "git reset --hard" README.md`, `echo '$(rm -rf /)'`(단일 따옴표), `git push --force-with-lease`, `rm -rf ./dist`, `dd if=/dev/zero of=./test.img`는 안전하게 허용합니다.
    - 반면 `echo "$(rm -rf /)"`, ``echo `git reset --hard` ``, `echo "rm -rf /" | sh`는 실제로 실행되므로 차단합니다.
    - 표기만 바꾼 명령도 같은 규칙에 걸립니다: `echo x & rm -rf /`, `git -C repo reset --hard`, 줄 끝 `\`로 이어 쓴 명령, `curl … | sudo -E bash`, `bash <(curl …)`, `sh -c "$(curl …)"`.
-   - 중첩이 너무 깊어 해석하지 못한 명령은 통과시키지 않고 `uninspectable-command`로 차단합니다.
+   - 16KB보다 긴 명령은 통과시키지 않고 `uninspectable-command`로 차단합니다. 정규식 검사가 느려져 가드가 멈추는 일도 막습니다.
    - **막지 못하는 것**: `X=rm; $X -rf /`처럼 변수에 나눠 담은 명령, `bash cleanup.sh`처럼 파일 안에 있는 명령, Python 등 다른 언어로 지우는 코드. 이 가드는 실수를 줄이는 장치이지 샌드박스가 아닙니다.
 3. **`pi.registerFlag("guard-mode")` 점진적 롤아웃**:
    - `--guard-mode audit`: 위험 명령을 차단하지 않고 `OMP_GUARD_AUDIT` JSONL에 `event: "audit_hit"`만 기록해 오탐을 관찰합니다.
@@ -43,7 +44,7 @@
 │           ├── index.ts                           # pi.registerFlag("guard-mode") + tool_call 어댑터
 │           └── rules.mjs                          # 9대 카테고리 순수 ESM 규칙 엔진
 └── tests/
-    └── rules.test.mjs                             # node --test 단위 테스트 (115건)
+    └── rules.test.mjs                             # node --test 단위 테스트 (137건)
 ```
 
 ## 실행 방법
@@ -51,7 +52,7 @@
 ```bash
 cd examples/omp/28-extension-danger-rules-and-testing
 
-# 1) 모델 없이 규칙 엔진 단위 테스트 115건
+# 1) 모델 없이 규칙 엔진 단위 테스트 137건
 node --test tests/rules.test.mjs
 
 # 2) 실제 omp/19.8.11 바이너리로 enforce/audit 및 확장 로딩 경계 전체 검증
