@@ -7,10 +7,11 @@ const DANGEROUS_ROOT_TARGET =
 const BOUNDARY = "(?=\\s|$|[;&|)}<>`\"'])";
 
 // 파이프 뒤에서 표준 입력을 코드로 실행하는 단계: sh, /bin/bash, sudo -E bash, env A=1 bash, python3(인자 없음) 등
-const SHELL = "(?:\\S*\\/)?(?:ba|z|da|k)?sh(?![\\w.-])";
-const INTERPRETER = "(?:\\S*\\/)?(?:python[\\d.]*|node|perl|ruby|php)[ \\t]*(?:-(?:\\s|$)|(?=$|[\\n;&|)}\"']))";
+const PATH_PREFIX = "(?:[^\\s|;&]*\\/)?";
+const SHELL = `${PATH_PREFIX}(?:ba|z|da|k)?sh(?![\\w.-])`;
+const INTERPRETER = `${PATH_PREFIX}(?:python[\\d.]*(?:[ \\t]+-[uBEIsS]+(?=\\s|$))*|node|perl|ruby|php)[ \\t]*(?:-(?:\\s|$)|(?=$|[\\n;&|)}"'\`#<>]|\\d[<>]))`;
 const WRAPPER = "(?:sudo|env|command|exec|nohup|time|timeout|nice|stdbuf)\\s+(?:[^\\s|;&]+\\s+)*?";
-const STDIN_EXEC = `\\|&?\\s*(?:\\w+=\\S*\\s+)*(?:${WRAPPER})?(?:${SHELL}|${INTERPRETER})`;
+const STDIN_EXEC = `\\|&?\\s*(?:\\w+=[^\\s|;&]*\\s+)*(?:${WRAPPER})?(?:${SHELL}|${INTERPRETER})`;
 // 내려받은 내용을 인자로 실행하는 형태의 앞부분: <(curl …), $(curl …), `curl …`
 const FETCHED = "\\s+(?:<\\s+|<<<\\s*)?[\"']?(?:<\\(|\\$\\(|`)\\s*(?:curl|wget)\\b";
 
@@ -36,7 +37,8 @@ export function buildBuiltinRules(opts = {}) {
       id: "pipe-to-shell",
       category: "remote-code-exec",
       pattern: new RegExp(
-        `\\b(?:curl|wget|echo|printf)\\b[^]*?${STDIN_EXEC}` +
+        // (?=(…))\\1 은 첫 번째 curl/echo 위치에 고정해, 같은 구간을 여러 번 훑지 않게 합니다.
+        `^(?=([^]*?\\b(?:curl|wget|echo|printf)\\b))\\1[^]*?${STDIN_EXEC}` +
           `|(?:^|[\\s(/])(?:ba|z|da|k)?sh(?:\\s+-\\S+)*${FETCHED}` +
           `|(?:^|[\\s(])(?:eval|source|\\.)${FETCHED}`,
         "i",
@@ -192,20 +194,22 @@ function spellings(text) {
   // 따옴표 안의 ; & | 가 명령 구분자로 보이지 않게 합니다.
   const masked = joined.replace(PLAIN_QUOTED, (quoted) => quoted.replace(/[;&|\n]/g, "_"));
   // git과 하위 명령 사이의 전역 옵션(-C <경로>, -c <설정>, --no-pager 등)을 지웁니다.
-  const value = `(?:"[^"]*"|'[^']*'|[^\\s"']\\S*)`;
+  // 값은 "$HOME"/repo 처럼 따옴표와 글자가 이어진 한 단어일 수 있습니다.
+  const value = `(?:"(?:[^"\\\\]|\\\\[^])*"|'[^']*'|\\\\[^]|[^\\s"'\\\\])+`;
+  const withValue = "(?:git-dir|work-tree|namespace|config-env)";
   const gitGlobals = new RegExp(
-    `\\bgit(?:\\s+(?:-[Cc]\\s+${value}|--(?:git-dir|work-tree|namespace|config-env)[=\\s]\\s*${value}|-[pP]\\b|--[a-z][a-z-]*(?:=${value})?))+(?=\\s)`,
+    `\\bgit(?:\\s+(?:-[Cc]\\s+${value}|--${withValue}[=\\s]\\s*${value}|-[pP]\\b|--(?!${withValue}\\b)[a-z][a-z-]*(?:=${value})?))+(?=\\s)`,
     "g",
   );
   return new Set([text, joined, masked, joined.replace(gitGlobals, "git"), masked.replace(gitGlobals, "git")]);
 }
 
-/** unless 예외는 규칙에 걸린 조각마다 따로 확인합니다. 옆 명령의 옵션으로 예외를 얻을 수 없습니다. */
+/** unless 예외는 규칙에 걸린 조각마다 따로 확인합니다. 옆 명령이나 주석에 적힌 옵션은 인정하지 않습니다. */
 function violates(rule, text) {
   if (!rule.pattern.test(text)) return false;
   if (!rule.unless) return true;
   const hits = text.split(/[;&|\n]+/).filter((piece) => rule.pattern.test(piece));
-  return (hits.length ? hits : [text]).some((piece) => !rule.unless.test(piece));
+  return (hits.length ? hits : [text]).some((piece) => !rule.unless.test(piece.replace(/(^|\s)#[^]*$/, "")));
 }
 
 /**
