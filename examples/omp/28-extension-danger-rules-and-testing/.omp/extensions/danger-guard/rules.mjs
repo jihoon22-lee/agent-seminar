@@ -79,8 +79,11 @@ function runsPipedText(text) {
 }
 
 // 내려받은 내용을 바로 실행하는 형태: bash <(curl …), python3 -c "$(curl …)", source <(curl …)
-// 같은 줄의 jq 인자로 쓰인 점(jq -r . <(curl …))은 source가 아니라 필터이므로 제외합니다.
-const JQ_DOT = "(?:^|[\\s;&|(])jq(?:[ \\t]+[\\w=:,/@%+-]{1,64}){0,8}[ \\t]+\\.";
+// jq 명령의 인자로 쓰인 점(jq -r . <(curl …))은 source가 아니라 필터이므로 제외합니다.
+// > jq . <(curl …) 처럼 jq가 명령 자리가 아니면 점은 source입니다.
+const JQ_DOT =
+  "(?:^|(?<!\\\\)\\(|(?<![\\\\<>])[;&|\\n])[ \\t]*(?:(?:if|while|until|then|do|else|time|!|\\w{1,32}=[\\w./:-]{0,64})[ \\t]+){0,4}" +
+  "(?:[\\w./-]{0,64}\\/)?jq(?:[ \\t]+[\\w=:,/@%+-]{1,64}){0,8}[ \\t]+\\.";
 const RUNS_FETCHED = new RegExp(
   `(?:^|[\\s(/])(?:${RUNNER_NAMES}|source|\\.(?<!${JQ_DOT}))(?:\\s+-\\S+)*\\s+(?:<\\s+|<<<\\s*)?["']?(?:<\\(|\\$\\(|\`)\\s*(?:curl|wget)\\b`,
 );
