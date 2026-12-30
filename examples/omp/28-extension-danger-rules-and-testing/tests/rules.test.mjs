@@ -303,6 +303,16 @@ test("unless exception applies only to the command that matched", () => {
   assert.equal(evaluateCommand("kubectl delete pod b --dry-run; kubectl --context $(cd x; pwd) delete pod a", loose).blocked, true);
   assert.equal(evaluateCommand("kubectl delete pod a --dry-run", loose).blocked, false);
   assert.equal(evaluateCommand("cd x && kubectl delete pod a --dry-run | head", loose).blocked, false);
+  assert.equal(evaluateCommand('cd "$(git rev-parse --show-toplevel)" && (kubectl delete pod a --dry-run)', loose).blocked, false);
+
+  // An option inside a substitution belongs to the inner command, and the other way round.
+  for (const cmd of [
+    "kubectl delete pod a $(echo --dry-run)",
+    "kubectl delete pod b --dry-run `kubectl delete pod a`",
+    "kubectl delete pod b --dry-run <(kubectl delete pod a)",
+    "kubectl --context $(kubectl delete pod b --dry-run; pwd) delete pod a",
+    "kubectl --context $(cd x; kubectl delete pod b --dry-run) delete pod a",
+  ]) assert.equal(evaluateCommand(cmd, loose).blocked, true, cmd);
 });
 
 test("commands too long to inspect are blocked, not allowed", () => {

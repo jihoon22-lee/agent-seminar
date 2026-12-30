@@ -261,16 +261,22 @@ function spellings(text) {
   return new Set([text, joined, masked]);
 }
 
+/** 명령 치환이 섞인 조각. 안쪽 명령의 옵션과 바깥 명령의 옵션을 구분할 수 없습니다. */
+const SUBSTITUTION = /`|[$<>]\(|\)\s*[^\s)]/;
+
 /** unless 예외는 규칙에 걸린 조각마다 따로 확인합니다. 옆 명령이나 주석에 적힌 옵션은 인정하지 않습니다. */
 function violates(rule, text) {
   if (!rule.pattern.test(text)) return false;
   if (!rule.unless) return true;
-  // 예외에 해당하는 명령만 지우고 다시 봅니다. $(…; …)처럼 여러 조각에 걸친 명령은 남아서 예외를 받을 수 없습니다.
+  let blocked = false;
   const rest = text.split(/([;&|\n]+)/).map((piece) => {
-    const exempt = rule.pattern.test(piece) && rule.unless.test(piece.replace(/(^|\s)#[^]*$/, ""));
-    return exempt ? "" : piece;
+    if (!rule.pattern.test(piece)) return piece;
+    if (!SUBSTITUTION.test(piece) && rule.unless.test(piece.replace(/(^|\s)#[^]*$/, ""))) return "";
+    blocked = true;
+    return piece;
   });
-  return rule.pattern.test(rest.join(""));
+  // 예외에 해당하는 명령을 지운 나머지도 봅니다. $(…; …)처럼 여러 조각에 걸친 명령에는 예외를 주지 않습니다.
+  return blocked || rule.pattern.test(rest.join(""));
 }
 
 /**

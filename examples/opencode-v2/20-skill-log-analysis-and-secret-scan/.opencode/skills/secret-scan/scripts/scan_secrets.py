@@ -58,7 +58,8 @@ RE_PRIVKEY = re.compile(r"""-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----""")
 
 # 값 바로 앞의 키 이름: DB_PASSWORD = "…, "api_key": "…, token: …
 # 사용자:비밀번호 형식의 사용자 이름은 토큰일 수 있으므로, 콜론은 뒤에 공백이나 따옴표가 있을 때만 키로 본다.
-RE_KEY = re.compile(r"""(?<![^\s"',;({\[])([A-Za-z_][A-Za-z0-9_.-]{0,63})["']?\s*(?:=\s*["']?|:\s*["']|:\s+)$""")
+# 32글자부터는 키 자리에 온 토큰일 수 있어(RE_QUOTED) 키 이름으로 출력하지 않는다.
+RE_KEY = re.compile(r"""(?<![^\s"',;({\[])([A-Za-z_][A-Za-z0-9_.-]{0,30})["']?\s*(?:=\s*["']?|:\s*["']|:\s+)$""")
 
 # Quoted candidate strings for Shannon entropy check (e.g. 32+ char tokens or hex hashes)
 RE_QUOTED = re.compile(r"""["'](?P<val>[A-Za-z0-9+/=_-]{32,})["']""")

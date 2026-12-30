@@ -98,6 +98,9 @@ with OpenCodeV2Sandbox("v2-20") as sb:
     # 따옴표로 감싼 JSON 키(한 줄에 두 개, 규칙이 모르는 pwd 값도 같은 줄에), 따옴표 없는 YAML 값, 중간에 -가 있는 키 형식
     syn_llm = "sk" + "-proj-" + "a1B2c3D4e5F6g7H8i9J0"
     (tmp_dirty / "conf.json").write_text('{"db_password": "json-dummy-4411", "api_key": "json-dummy-5522", "pwd": "undetected-dummy"}\n', encoding="utf-8")
+    # 키 자리에 온 토큰도 원문으로 출력되면 안 된다.
+    key_token, val_token = "Zx9aB3cD5eF7gH9i" + "J1kL3mN5oP7qR9sT", "Qw8eR6tY4uI2oP0a" + "S9dF7gH5jK3lZ1xC"
+    (tmp_dirty / "map.json").write_text(f'{{"{key_token}": "{val_token}"}}\n', encoding="utf-8")
     (tmp_dirty / "conf.yml").write_text("api_key: yaml-dummy-6633\ntoken: ${CI_TOKEN}\n", encoding="utf-8")
     (tmp_dirty / "client.py").write_text(f'KEY = "{syn_llm}"\ntoken = load_token()\n', encoding="utf-8")
     # URL의 사용자 이름도 토큰일 수 있으므로 키 이름처럼 출력되면 안 된다.
@@ -131,8 +134,8 @@ with OpenCodeV2Sandbox("v2-20") as sb:
         and "env-file" in env_rules
         and "known-token-prefix" in env_rules
         and syn_ghp not in p_env.stdout
-        and all(raw not in p_env.stdout for raw in (syn_aws, syn_llm, "json-dummy", "yaml-dummy", "undetected-dummy", "url-dummy", "user-dummy"))
-        and [env_files.count(n) for n in (".env", "conf.json", "conf.yml", "client.py", "urls.txt")] == [3, 2, 1, 1, 2]
+        and all(raw not in p_env.stdout for raw in (syn_aws, syn_llm, key_token, val_token, "json-dummy", "yaml-dummy", "undetected-dummy", "url-dummy", "user-dummy"))
+        and [env_files.count(n) for n in (".env", "conf.json", "conf.yml", "client.py", "urls.txt", "map.json")] == [3, 2, 1, 1, 2, 2]
         and unreadable_ok,
         f"files={env_files} locked_rc={p_locked.returncode}\n{p_env.stdout[:400]}",
     )

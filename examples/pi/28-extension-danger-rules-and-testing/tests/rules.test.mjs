@@ -318,7 +318,11 @@ test("unless 예외는 규칙에 걸린 명령에만 적용된다", () => {
   });
   assert.equal(evaluateCommand("kubectl delete pod a --dry-run", rules), null);
   assert.equal(evaluateCommand("cd x && kubectl delete pod a --dry-run | head", rules), null);
-  for (const cmd of ["kubectl delete pod a --dry-run; kubectl delete pod b", "kubectl delete pod a; echo --dry-run", "kubectl delete pod a # --dry-run", "kubectl --context $(cd x; pwd) delete pod a; echo --dry-run", "kubectl delete pod b --dry-run; kubectl --context $(cd x; pwd) delete pod a"]) {
+  assert.equal(evaluateCommand('cd "$(git rev-parse --show-toplevel)" && (kubectl delete pod a --dry-run)', rules), null);
+  for (const cmd of ["kubectl delete pod a --dry-run; kubectl delete pod b", "kubectl delete pod a; echo --dry-run", "kubectl delete pod a # --dry-run", "kubectl --context $(cd x; pwd) delete pod a; echo --dry-run", "kubectl delete pod b --dry-run; kubectl --context $(cd x; pwd) delete pod a",
+    // 치환 안의 옵션은 안쪽 명령의 것이고, 그 반대도 마찬가지다.
+    "kubectl delete pod a $(echo --dry-run)", "kubectl delete pod b --dry-run `kubectl delete pod a`", "kubectl delete pod b --dry-run <(kubectl delete pod a)",
+    "kubectl --context $(kubectl delete pod b --dry-run; pwd) delete pod a", "kubectl --context $(cd x; kubectl delete pod b --dry-run) delete pod a"]) {
     // flags의 g가 남아 있으면 같은 규칙을 두 번째 부를 때 결과가 바뀐다.
     assert.equal(evaluateCommand(cmd, rules)?.id, "k8s-delete", cmd);
     assert.equal(evaluateCommand(cmd, rules)?.id, "k8s-delete", cmd);
