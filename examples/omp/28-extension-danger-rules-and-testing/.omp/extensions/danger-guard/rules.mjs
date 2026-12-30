@@ -5,22 +5,46 @@ const SEG = "[^;&|\\n]*";
 const DANGEROUS_ROOT_TARGET =
   "[\\\\\"']*(?:\\/\\*?|~\\/?\\*?|\\$HOME\\/?\\*?|\\$\\{HOME\\}\\/?\\*?|\\*|\\.(?:\\/\\*?)?)[\\\\\"']*";
 // git과 하위 명령 사이에 전역 옵션(-C <경로>, -c <설정> 등)이 있으면 옵션을 해석하지 않고 뒤에서 하위 명령을 찾습니다.
-const GIT = "\\bgit\\s+(?:-[^]*?\\s)?";
+// (?=(…))\1 은 첫 번째 위치에 고정해 같은 구간을 여러 번 훑지 않게 합니다.
+const GIT = "(?:\\bgit\\s+|^(?=([^]*?\\bgit\\s+-))\\1[^]*?\\s)";
 const BOUNDARY = "(?=\\s|$|[;&|)}<>`\"'])";
 
-// 셸 단어 하나: 이스케이프, 따옴표, $( … ) 와 일반 글자가 이어진 것
-const WORD = `(?:\\\\[^]|"(?:[^"\\\\]|\\\\[^])*"|'[^']*'|\\$\\([^)]*\\)|\\$(?!\\()|[^\\s|;&"'\\\\$])+`;
-const PATH_PREFIX = "(?:[^\\s|;&]*\\/)?";
-const SHELL = `${PATH_PREFIX}(?:ba|z|da|k)?sh(?![\\w.-])`;
-// 인터프리터는 인라인 코드(-c, -m, -e)나 스크립트 파일이 분명할 때만 통과시킵니다. 그 외에는 표준 입력을 실행한다고 봅니다.
-const FLAGS = "(?:\\s+--?\\w[^\\s|;&]*)*\\s+";
-const INTERPRETER =
-  `${PATH_PREFIX}(?:python[\\d.]*(?![\\w.-])(?!${FLAGS}(?:-[bBdEiIOPqsSuvx]*[cm]\\b|[^\\s|;&-][^\\s|;&]*\\.py\\b))` +
-  `|(?:node|perl|ruby|php)(?![\\w.-])(?!${FLAGS}(?:-[lnaip0w]*e\\b|--eval\\b|[^\\s|;&-][^\\s|;&]*\\.(?:[cm]?js|ts|pl|rb|php)\\b)))`;
-const WRAPPER = `(?:sudo|env|command|exec|nohup|time|timeout|nice|stdbuf)\\s+(?:${WORD}\\s+)*?`;
-const STDIN_EXEC = `\\|&?\\s*(?:\\w+=(?:${WORD})?\\s+)*(?:${WRAPPER})?(?:${SHELL}|${INTERPRETER})`;
-// 내려받은 내용을 인자로 실행하는 형태의 앞부분: <(curl …), $(curl …), `curl …`
+// 표준 입력이나 인자로 받은 글자를 코드로 실행하는 프로그램
+const SHELL = "(?:(?:ba|z|da|k)?sh|\\$\\{?(?:SHELL|BASH)\\}?)";
+const RUNNER = new RegExp(`(?<![\\w.-])(?:(${SHELL})|(python[\\d.]*|node|perl|ruby|php))(?![\\w.-])`);
+// 인라인 코드나 스크립트 파일이 바로 보이는 호출. 값을 받는 옵션(-W, -X, -r)이나 리다이렉션이 끼면 인정하지 않습니다.
+// node -e 1 -i 는 코드를 실행한 뒤 표준 입력도 실행하므로 제외합니다.
+const ARG_END = "(?=[ \\t]|$|[;&|)\\n])";
+const HAS_OWN_CODE = new RegExp(
+  `^(?:python[\\d.]*(?:[ \\t]+-[bBdEIOPqsSuv]+)*[ \\t]+(?:-[bBdEIOPqsSuv]*[cm]|[\\w./][\\w./-]*\\.py)${ARG_END}` +
+    `|(?:node(?![^]*\\s["']?--?i(?:nteractive)?(?![\\w-]))|perl|ruby|php)[ \\t]+(?:-[lnaip0w]*e|--eval|[\\w./][\\w./-]*\\.(?:[cm]?js|ts|pl|rb|php))${ARG_END})`,
+);
+// 뒤에 오는 명령을 대신 실행하는 단어. 이런 단어로 시작하면 단계 전체에서 실행 프로그램을 찾습니다.
+const INDIRECT = /^(?:sudo|env|command|exec|nohup|time|timeout|nice|stdbuf|xargs|while|until|for|if|then|do)$/;
+
+/** curl·echo 등의 출력이 파이프를 거쳐 셸이나 인터프리터에서 실행되는지 단계별로 확인합니다. */
+function runsPipedText(text) {
+  const source = /\b(?:curl|wget|echo|printf)\b/.exec(text);
+  if (!source) return false;
+  const stages = text.slice(source.index).split(/(?<!\|)\|(?!\|)&?/).slice(1);
+  return stages.some((stage) => {
+    const body = stage.trimStart();
+    // 첫 단어가 평범한 명령(jq, grep, tee …)이면 뒤에 sh라는 글자가 있어도 인자일 뿐입니다.
+    const first = /^[\w./-]+(?=[\s;&)]|$)/.exec(body)?.[0].replace(/^.*\//, "");
+    if (first && !INDIRECT.test(first) && !RUNNER.test(first)) return false;
+    const runner = RUNNER.exec(body);
+    if (!runner) return false;
+    return Boolean(runner[1]) || !HAS_OWN_CODE.test(body.slice(runner.index));
+  });
+}
+
+// 내려받은 내용을 바로 실행하는 형태: bash <(curl …), sh -c "$(curl …)", source <(curl …), curl … | tee >(sh)
 const FETCHED = "\\s+(?:<\\s+|<<<\\s*)?[\"']?(?:<\\(|\\$\\(|`)\\s*(?:curl|wget)\\b";
+const RUNS_FETCHED = new RegExp(
+  `(?:^|[\\s(/])(?:ba|z|da|k)?sh(?:\\s+-\\S+)*${FETCHED}` +
+    `|(?:^|[\\s(])(?:eval|source|\\.)${FETCHED}` +
+    `|>\\(\\s*(?:[^\\s|;&]*\\/)?(?:ba|z|da|k)?sh\\b`,
+);
 
 /**
  * 9개 기본 위험 명령 규칙을 생성합니다.
@@ -43,13 +67,7 @@ export function buildBuiltinRules(opts = {}) {
     {
       id: "pipe-to-shell",
       category: "remote-code-exec",
-      pattern: new RegExp(
-        // (?=(…))\\1 은 첫 번째 curl/echo 위치에 고정해, 같은 구간을 여러 번 훑지 않게 합니다.
-        `^(?=([^]*?\\b(?:curl|wget|echo|printf)\\b))\\1[^]*?${STDIN_EXEC}` +
-          `|(?:^|[\\s(/])(?:ba|z|da|k)?sh(?:\\s+-\\S+)*${FETCHED}` +
-          `|(?:^|[\\s(])(?:eval|source|\\.)${FETCHED}`,
-        "", // -E 와 -e 를 구분해야 하므로 대소문자를 가립니다.
-      ),
+      pattern: { test: (text) => RUNS_FETCHED.test(text) || runsPipedText(text) },
       message:
         "원격 또는 동적 문자열을 파이프로 셸에 바로 실행(| sh / | bash)하는 것은 차단됩니다. 스크립트를 파일로 검토한 뒤 실행하세요.",
     },
