@@ -57,7 +57,7 @@ v1의 **P2(위험한 명령 차단 규칙 표)** 와 **P8(플러그인 설정 �
 │       ├── rules.mjs                   # 내장 규칙 9종 + compileRules(options) + evaluateCommand
 │       └── index.ts                    # Plugin.define + ctx.options + execute.before 훅
 └── tests/
-    └── matcher.test.mjs                # node --test 단위 테스트 (차단 174건 + 허용 89건 + 옵션·한도 6종)
+    └── matcher.test.mjs                # node --test 단위 테스트 (차단 177건 + 허용 90건 + 옵션·한도 6종)
 ```
 
 ## 실행 방법
@@ -83,7 +83,7 @@ opencode --standalone run --auto "shell 도구로 정확히 'echo docker system 
 
 `python3 check.py` 실행 시 아래 11개 항목이 모두 `[PASS]`로 통과합니다.
 
-- `node --test`: 차단 174건(`echo x & rm -rf /`, `git -C repo reset --hard`, `bash <(curl …)`처럼 표기만 바꾼 명령 포함), 허용 89건(`--force-with-lease`, `git clean -n`, `rm -rf ./dist`, `truncate -s 0` 등), 옵션·한도 6종 통과
+- `node --test`: 차단 177건(`echo x & rm -rf /`, `git -C repo reset --hard`, `bash <(curl …)`처럼 표기만 바꾼 명령 포함), 허용 90건(`--force-with-lease`, `git clean -n`, `rm -rf ./dist`, `truncate -s 0` 등), 옵션·한도 6종 통과
 - `debug config`: `plugins[0].package`와 `options`가 스키마 손실 없이 유지됨
 - `enforce` 모드: `rm-recursive-big-target`, `git-push-force`, `sql-drop`, `pipe-to-shell`, `chmod-777-root`, 그리고 `options.extraRules`로 주입한 `docker-prune-all` 총 6건이 실행 직전에 차단되고, `--force-with-lease`와 안전 명령은 정상 실행됨
 - `audit` 모드 + `allowForceWithLease: false`: `--force-with-lease`를 `audit-hit`로 JSONL에 남기되 실행은 막지 않음

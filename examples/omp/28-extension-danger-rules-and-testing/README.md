@@ -1,4 +1,4 @@
-# OMP-28: 9대 위험 명령 규칙 엔진 (`node --test` 268건), `--guard-mode` 플래그 & 확장 로딩 경계 검증
+# OMP-28: 9대 위험 명령 규칙 엔진 (`node --test` 272건), `--guard-mode` 플래그 & 확장 로딩 경계 검증
 
 - **난이도**: ★★☆ · **모델**: 불필요 (`node --test` + `FakeLLM` 자동 검증) · **기준**: `omp/19.8.11`
 
@@ -45,7 +45,7 @@
 │           ├── index.ts                           # pi.registerFlag("guard-mode") + tool_call 어댑터
 │           └── rules.mjs                          # 9대 카테고리 순수 ESM 규칙 엔진
 └── tests/
-    └── rules.test.mjs                             # node --test 단위 테스트 (268건)
+    └── rules.test.mjs                             # node --test 단위 테스트 (272건)
 ```
 
 ## 실행 방법
@@ -53,7 +53,7 @@
 ```bash
 cd examples/omp/28-extension-danger-rules-and-testing
 
-# 1) 모델 없이 규칙 엔진 단위 테스트 268건
+# 1) 모델 없이 규칙 엔진 단위 테스트 272건
 node --test tests/rules.test.mjs
 
 # 2) 실제 omp/19.8.11 바이너리로 enforce/audit 및 확장 로딩 경계 전체 검증

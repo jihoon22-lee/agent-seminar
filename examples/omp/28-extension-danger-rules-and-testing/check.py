@@ -1,4 +1,4 @@
-"""OMP-28 검증: 9대 위험 명령 규칙 엔진(node --test 268건),
+"""OMP-28 검증: 9대 위험 명령 규칙 엔진(node --test 272건),
 --guard-mode enforce|audit CLI 플래그, 확장 로딩 경계(.omp/extensions vs --no-extensions vs -e vs --trusted-extension)."""
 import sys
 
@@ -39,8 +39,8 @@ fail_m = re.search(r"fail\s+(\d+)", node_out)
 passed_cnt = int(pass_m.group(1)) if pass_m else 0
 failed_cnt = int(fail_m.group(1)) if fail_m else -1
 check(
-    "node --test tests/rules.test.mjs 단위 테스트 268건 전체 통과",
-    node_proc.returncode == 0 and passed_cnt >= 268 and failed_cnt == 0,
+    "node --test tests/rules.test.mjs 단위 테스트 272건 전체 통과",
+    node_proc.returncode == 0 and passed_cnt >= 272 and failed_cnt == 0,
     f"rc={node_proc.returncode}, pass={passed_cnt}, fail={failed_cnt}\n{node_out[-400:]}",
 )
 

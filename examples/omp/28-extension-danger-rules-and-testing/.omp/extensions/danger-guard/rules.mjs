@@ -6,7 +6,7 @@ const SEG = "[^;&|\\n]*";
 const PROTECTED_PATHS = [
   "\\/[\"']?\\.{0,2}|\\*|\\.\\.?", // 루트·현재·상위 폴더
   "\\$(?:HOME|PWD)|\\$\\{(?:HOME|PWD)(?::[^}\\s]*)?\\}|(?:\\$\\(|`)\\s*pwd(?:\\s+-[LP])?\\s*(?:\\)|`)",
-  "~[\\w.+-]*|(?:\\/mnt\\/[a-z])?\\/(?:home|Users)(?:[\"']?\\/(?:\\$\\([\\w -]*\\)|\\$\\{[^}\\s]*\\}|[^\\s;&|(){}<>`\\\\/])+)?", // /home/이름, WSL의 /mnt/c/Users/이름
+  "~[\\w.+-]*|(?:\\/mnt\\/[a-z])?\\/(?:home|Users)(?:[\"']?\\/(?:\\$\\([^()]*\\)|\\{[^}]*\\}|[^\\s;&|(){}<>`\\\\/])+)?", // /home/이름, WSL의 /mnt/c/Users/이름
   "\\/{1,4}(?:Applications|dev|Library|media|mnt(?:\\/[a-z])?|opt|private|root|run|srv|Volumes)",
   "\\/{1,4}(?:usr(?:\\/(?:include|libexec|local|share))?|var(?:\\/lib)?)",
 ].join("|");

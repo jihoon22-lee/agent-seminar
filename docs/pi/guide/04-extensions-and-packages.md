@@ -352,7 +352,7 @@ pi.events.on("guard:event", (payload: Record<string, unknown>) => {
 
 ## 테스트 가능한 9대 위험 명령 규칙 엔진 & `audit` → `enforce` 점진 도입 (`PI-28`)
 
-보안 가드를 운영 팀에 배포할 때 처음부터 무조건 차단하면 오탐으로 작업이 멈춥니다. [PI-28](../../../examples/pi/28-extension-danger-rules-and-testing/)은 **순수 ESM 규칙 모듈(`rules.mjs`) + `node --test` 200+ 케이스(차단 173 + 오탐 방지 95 + 옵션·한도 7) + `--guard-mode enforce|audit` 플래그**의 프로덕션 표준 패턴을 보여 줍니다.
+보안 가드를 운영 팀에 배포할 때 처음부터 무조건 차단하면 오탐으로 작업이 멈춥니다. [PI-28](../../../examples/pi/28-extension-danger-rules-and-testing/)은 **순수 ESM 규칙 모듈(`rules.mjs`) + `node --test` 200+ 케이스(차단 176 + 오탐 방지 96 + 옵션·한도 7) + `--guard-mode enforce|audit` 플래그**의 프로덕션 표준 패턴을 보여 줍니다.
 
 ### 9대 위험 명령 카테고리 (`rules.mjs`)
 

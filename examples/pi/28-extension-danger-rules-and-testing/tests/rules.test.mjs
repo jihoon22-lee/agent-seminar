@@ -208,6 +208,9 @@ const DENY_CASES = [
   ["echo $(rm -rf ~)/x", "rm-recursive-root"],
   ["echo `rm -rf /`/x", "rm-recursive-root"],
   ["rm -rf /home/$(whoami)", "rm-recursive-root"],
+  ["rm -rf /home/{alice,bob}", "rm-recursive-root"],
+  ["rm -rf /home/$(echo $USER)", "rm-recursive-root"],
+  ["rm -rf /home/${USER:-$(id -un)}", "rm-recursive-root"],
 ];
 
 // 2) False-Positive Preventions: 안전 명령
@@ -309,6 +312,7 @@ const ALLOW_CASES = [
   "rm -rf ~/projects/app/dist",
   "rm -rf /home/alice/app/dist",
   "rm -rf /home/${USER}/app/dist",
+  "rm -rf /home/{alice,bob}/app/dist",
   "rm -rf /mnt/c/Users/alice/app/dist",
   "rm -rf /usr/local/go",
   "rm -rf /usr/share/nginx/html/*",

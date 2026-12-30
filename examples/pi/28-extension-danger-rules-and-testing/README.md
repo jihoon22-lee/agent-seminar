@@ -40,7 +40,7 @@
 │           ├── index.ts                           # pi.registerFlag("guard-mode") + tool_call 가드
 │           └── rules.mjs                          # 9개 카테고리 순수 ESM 규칙 엔진
 └── tests/
-    └── rules.test.mjs                             # node --test 단위 테스트 (차단 173 + 허용 95 + 옵션·한도 7)
+    └── rules.test.mjs                             # node --test 단위 테스트 (차단 176 + 허용 96 + 옵션·한도 7)
 ```
 
 ## 실행 방법

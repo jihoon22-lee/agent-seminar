@@ -2317,8 +2317,8 @@ pi.on(<span class="t-str">"session_compact"</span>, (ev) =&gt; {
 <span class="hl">}</span></code></pre></figure>
     <div>
       <figure class="code term sm" data-lang="bash"><figcaption>모델 없이 1초 안에 단위 테스트</figcaption><pre><code><span class="t-prompt">$</span> node <span class="t-flag">--test</span> tests/rules.test.mjs
-✔ 위험 명령 173건(9개 카테고리) 차단
-✔ 안전 명령 95건 오탐 없이 허용
+✔ 위험 명령 176건(9개 카테고리) 차단
+✔ 안전 명령 96건 오탐 없이 허용
 ✔ 옵션 · 16KB 한도 · 반복 입력 검증
 ℹ pass 9, fail 0</code></pre></figure>
       <p class="small"><strong>점진 도입:</strong> 1주차 <code>--guard-mode audit</code>로 로그 수집 → 오탐 규칙 조정 → 2주차 <code>enforce</code> 강제 전환.</p>

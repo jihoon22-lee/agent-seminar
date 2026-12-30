@@ -252,7 +252,7 @@ pi.events.on("guard:event", (payload: Record<string, unknown>) => { … });
 .omp/extensions/danger-guard/
 ├── index.ts      # OMP와 연결: 플래그, tool_call, 감사 로그
 └── rules.mjs     # 판정만: 문자열을 받아 { blocked, ruleId, … }를 돌려줌
-tests/rules.test.mjs   # rules.mjs를 직접 검사 (268건)
+tests/rules.test.mjs   # rules.mjs를 직접 검사 (272건)
 ```
 
 `rules.mjs`는 OMP를 모르는 순수 함수이므로 모델 없이 `node --test tests/rules.test.mjs`로 바로 검사할 수 있습니다.
