@@ -12,7 +12,7 @@
 2. **참조·템플릿 분리 (`code-review`, `adr-writer`)**: `/skill:code-review`와 `/skill:adr-writer`로 스킬을 명시 로드한 뒤 동봉된 `references/rubric.md`와 `templates/adr.md`를 `read`로 필요한 시점에만 열람
 3. **결정적 Python 번들 스크립트 (`log-analysis`, `secret-scan`)**:
    - `analyze_log.py`: 원시 로그를 통째로 읽지 않고 시간 창별 ERROR 급증(10:40~10:55, 26건)과 직전 전조 WARN(10:35~10:40, db 6건)을 JSON으로 요약
-   - `scan_secrets.py`: 토큰·비밀번호·URL 자격 증명·개인 키 헤더를 스캔하되 **앞 3글자 + 길이(`FAK***(29 chars)`)로 마스킹**하고 CI 호환 종료 코드(`0` 깨끗 / `1` 탐지 / `2` 오류)를 반환
+   - `scan_secrets.py`: 토큰·비밀번호·URL 자격 증명·개인 키 헤더를 스캔하되 **앞 3글자 + 길이(`FAK***(29 chars)`)로 마스킹**하고 CI 호환 종료 코드(`0` 깨끗 / `1` 탐지 / `2` 오류·읽지 못한 파일)를 반환. JSON의 따옴표로 감싼 키와 YAML·`.env`의 따옴표 없는 값도 찾음
 4. **CLI 스킬 필터링 (`--no-skills`, `--skill <path>`)**: 자동 탐색을 끄고 특정 스킬 디렉터리 1개만 정밀 주입하는 패턴
 5. **나쁜 `description` vs 좋은 `description` 비교**: 1턴 모델 시야에 실제 도메인 트리거 키워드(`블루문`, `팀 용어`)가 노출되는지 직접 비교
 

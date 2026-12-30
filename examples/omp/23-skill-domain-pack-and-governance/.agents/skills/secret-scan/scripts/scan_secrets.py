@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -49,23 +51,35 @@ def mask_value(raw: str) -> str:
     return f"{prefix}***({len(raw)} chars)"
 
 
-def iter_files(target: Path) -> list[Path]:
+def read_error(path: Path, target: Path, exc: OSError) -> dict:
+    rel = path.relative_to(target).as_posix() if path != target else path.name
+    return {"file": rel, "error": exc.strerror or type(exc).__name__}
+
+
+def iter_files(target: Path, errors: list[dict]) -> list[Path]:
     if target.is_file():
         return [target]
     files: list[Path] = []
-    for p in sorted(target.rglob("*")):
-        if not p.is_file():
-            continue
-        if any(part in {".git", "__pycache__", "node_modules"} for part in p.parts):
-            continue
-        files.append(p)
-    return files
+    # rglob은 열 수 없는 폴더를 말없이 건너뛰므로 os.walk의 onerror로 받아 errors에 남긴다.
+    for root, dirs, names in os.walk(target, onerror=lambda exc: errors.append(read_error(Path(exc.filename), target, exc))):
+        dirs[:] = [d for d in dirs if d not in {".git", "__pycache__", "node_modules"}]
+        for name in names:
+            p = Path(root, name)
+            try:
+                if stat.S_ISREG(p.stat().st_mode):
+                    files.append(p)
+            except FileNotFoundError:  # 끊어진 심볼릭 링크
+                continue
+            except OSError as exc:
+                errors.append(read_error(p, target, exc))
+    return sorted(files)
 
 
 def scan_path(target: Path) -> dict:
     findings: list[dict] = []
     errors: list[dict] = []
-    files = iter_files(target)
+    files = iter_files(target, errors)
+    scanned = 0
     for fp in files:
         rel = fp.name if target.is_file() else fp.relative_to(target).as_posix()
         is_env = fp.name == ".env" or fp.name.startswith(".env.")
@@ -75,8 +89,9 @@ def scan_path(target: Path) -> dict:
         try:
             text = fp.read_text(encoding="utf-8", errors="replace")
         except OSError as exc:
-            errors.append({"file": rel, "error": exc.strerror or type(exc).__name__})
+            errors.append(read_error(fp, target, exc))
             continue
+        scanned += 1
         for lineno, line in enumerate(text.splitlines(), start=1):
             if IGNORE_MARKER in line:
                 continue
@@ -99,7 +114,7 @@ def scan_path(target: Path) -> dict:
                     )
     return {
         "target": str(target),
-        "scanned_files": len(files) - len(errors),
+        "scanned_files": scanned,
         "finding_count": len(findings),
         "findings": findings,
         "errors": errors,

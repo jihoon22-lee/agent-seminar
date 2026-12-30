@@ -351,4 +351,4 @@ printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion
 
 ## 다음 단계
 
-- [4장: TypeScript Extensions, TUI 커스터마이징과 Pi Packages](04-extensions-and-packages.md) — `ExtensionAPI` 전체 이벤트 레퍼런스, 내장 `read` 오버라이드, `context` 프루닝·컴팩션, 9대 위험 규칙 65+ 테스트, OKHSL 테마와 패키지 필터링
+- [4장: TypeScript Extensions, TUI 커스터마이징과 Pi Packages](04-extensions-and-packages.md) — `ExtensionAPI` 전체 이벤트 레퍼런스, 내장 `read` 오버라이드, `context` 프루닝·컴팩션, 9대 위험 규칙 200+ 테스트, OKHSL 테마와 패키지 필터링

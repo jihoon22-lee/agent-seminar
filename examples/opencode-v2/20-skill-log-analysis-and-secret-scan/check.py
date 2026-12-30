@@ -1,5 +1,6 @@
 """V2-20 검증: 스크립트 번들 스킬(log-analysis, secret-scan)의 점진적 공개·로드·결정적 실행 및 시크릿 마스킹 확인."""
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -94,19 +95,44 @@ with OpenCodeV2Sandbox("v2-20") as sb:
     syn_ghp = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4"
     syn_aws = "AKIA" + "0123456789ABCDEF"
     (tmp_dirty / ".env").write_text(f"GH_TOKEN={syn_ghp}\nAWS_KEY={syn_aws}\n", encoding="utf-8")
+    # 따옴표로 감싼 JSON 키(한 줄에 두 개), 따옴표 없는 YAML 값, 중간에 -가 있는 키 형식
+    syn_llm = "sk" + "-proj-" + "a1B2c3D4e5F6g7H8i9J0"
+    (tmp_dirty / "conf.json").write_text('{"db_password": "json-dummy-4411", "api_key": "json-dummy-5522"}\n', encoding="utf-8")
+    (tmp_dirty / "conf.yml").write_text("api_key: yaml-dummy-6633\ntoken: ${CI_TOKEN}\n", encoding="utf-8")
+    (tmp_dirty / "client.py").write_text(f'KEY = "{syn_llm}"\ntoken = load_token()\n', encoding="utf-8")
     p_env = subprocess.run(
         [sys.executable, str(SCAN_SCRIPT), "--json", str(tmp_dirty)],
         capture_output=True, text=True, encoding="utf-8", check=False,
     )
-    env_rules = {f["rule"] for f in json.loads(p_env.stdout).get("findings", [])}
+    env_findings = json.loads(p_env.stdout).get("findings", [])
+    env_rules = {f["rule"] for f in env_findings}
+    env_files = [f["file"] for f in env_findings]
+
+    # 읽지 못한 파일이나 폴더가 있으면 "깨끗함(0)"이 아니라 2로 끝나야 한다. (root는 권한과 무관하게 읽으므로 제외)
+    locked = sb.root / "locked"
+    (locked / "dir").mkdir(parents=True)
+    (locked / "secret.py").write_text('PASSWORD = "locked-dummy-7744"\n', encoding="utf-8")
+    (locked / "secret.py").chmod(0)
+    (locked / "dir").chmod(0)
+    p_locked = subprocess.run(
+        [sys.executable, str(SCAN_SCRIPT), "--json", str(locked)],
+        capture_output=True, text=True, encoding="utf-8", check=False,
+    )
+    unreadable_ok = os.access(locked / "secret.py", os.R_OK) or (
+        p_locked.returncode == 2 and {e["file"] for e in json.loads(p_locked.stdout)["errors"]} == {"secret.py", "dir"}
+    )
+    (locked / "secret.py").chmod(0o600)
+    (locked / "dir").chmod(0o700)
     check(
-        "임시 샌드박스 .env의 런타임 조립 토큰(ghp_/AKIA)도 원문 유출 없이 탐지",
+        "런타임 조립 토큰(ghp_/AKIA/sk-proj)과 JSON·YAML 표기도 원문 유출 없이 탐지, 읽지 못한 파일·폴더는 exit 2",
         p_env.returncode == 1
         and "env-file" in env_rules
         and "known-token-prefix" in env_rules
         and syn_ghp not in p_env.stdout
-        and syn_aws not in p_env.stdout,
-        p_env.stdout[:400],
+        and all(raw not in p_env.stdout for raw in (syn_aws, syn_llm, "json-dummy", "yaml-dummy"))
+        and [env_files.count(n) for n in (".env", "conf.json", "conf.yml", "client.py")] == [3, 2, 1, 1]
+        and unreadable_ok,
+        f"files={env_files} locked_rc={p_locked.returncode}\n{p_env.stdout[:400]}",
     )
 
     log_cmd = f"python3 {SUMMARIZE_SCRIPT} sample_data/app.log --window 5m --top 5"

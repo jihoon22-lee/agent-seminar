@@ -79,7 +79,7 @@ opencode run --auto "log-analysis 스킬로 sample_data/app.log 장애 원인을
 
 1. **초기 프롬프트 점진적 공개**: 첫 모델 요청의 `<available_skills>`에는 `log-analysis`와 `secret-scan`의 `<id>`, `<name>`, `<description>`만 들어가며 본문 마커(`[LOG-ANALYSIS-SKILL-V2]`, `[SECRET-SCAN-SKILL-V2]`)는 포함되지 않습니다.
 2. **로그 분석 요약**: `summarize_log.py`가 `2026-11-03T10:40:00~2026-11-03T10:55:00` 구간의 ERROR 44건(`payment` 32건, `db` 12건)을 탐지하고, 직전 `10:35~10:40` 드릴다운에서 `db` 커넥션 풀 포화(`82%~98%`) WARN 8건을 포착합니다.
-3. **시크릿 스캔 마스킹**: `scan_secrets.py --json sample_data/src`는 `finding_count: 6`, 종료 코드 `1`을 반환하며 `changeme` 플레이스홀더와 `# secret-scan: ignore` 줄은 건너뜁니다. 모든 탐지 값은 `FAK***(29 chars)` 형태로 마스킹되어 모델에게 전달되는 도구 결과에 원문 비밀값이 단 한 글자도 포함되지 않습니다.
+3. **시크릿 스캔 마스킹**: `scan_secrets.py --json sample_data/src`는 `finding_count: 6`, 종료 코드 `1`을 반환하며 `changeme` 플레이스홀더와 `# secret-scan: ignore` 줄은 건너뜁니다. 모든 탐지 값은 `FAK***(29 chars)` 형태로 마스킹되고, 한 줄에 여러 개가 있으면 발췌문에서 모두 가려져 모델에게 전달되는 도구 결과에 원문 비밀값이 단 한 글자도 포함되지 않습니다.
 
 ```text
 [PASS] summarize_log.py 직접 실행이 exit 0으로 유효 JSON 반환
@@ -92,5 +92,6 @@ opencode run --auto "log-analysis 스킬로 sample_data/app.log 장애 원인을
 
 - **GitHub push protection 주의**: 테스트용이라도 실제 벤더 접두어(`ghp_...`, `AKIA...`, `sk-...`)가 완성된 문자열을 저장소에 커밋하면 푸시가 차단됩니다. 저장소 픽스처에는 `FAKE_TOK_...` 같은 명백한 교육용 접두어를 쓰고, 실제 벤더 접두어 매칭 테스트는 `check.py`처럼 임시 샌드박스에서 런타임 문자열 조립으로 검증하세요.
 - **마스킹의 경계**: `scan_secrets.py` 출력은 마스킹되지만, 모델이 `read` 도구로 `.env`나 `config.py`를 직접 열어 버리면 원문이 대화에 유출됩니다. 운영 저장소에서는 `V2-07` / `V2-12`처럼 `permissions` 또는 플러그인(`execute.before` 차단 + `execute.after` 출력 마스킹)을 함께 걸어 이중 방어하세요.
+- **종료 코드 2는 "깨끗함"이 아님**: 권한 문제로 읽지 못한 파일이나 폴더가 있으면 탐지 여부와 관계없이 `2`로 끝나고 JSON의 `errors`에 경로가 남습니다. 이때 `finding_count: 0`을 안전하다는 뜻으로 읽으면 안 됩니다.
 - **종료 코드 1과 셸 체이닝**: `scan_secrets.py`는 시크릿 발견 시 의도적으로 종료 코드 `1`을 반환합니다(CI/pre-commit 연동 표준). 에이전트 스크립트에서 실패와 구분해 JSON을 읽으려면 `SKILL.md`에 종료 코드 `0/1/2`의 의미를 명확히 적어 두어야 합니다.
 - **상대 경로 기준**: 스크립트는 `.opencode/skills/<id>/scripts/`에 있지만 `shell` 도구의 작업 디렉터리(`cwd`)는 프로젝트 루트입니다. 스크립트 경로는 `Base directory for this skill` 기준 절대 경로로, 분석 대상 파일 경로는 프로젝트 루트 기준으로 넘겨야 합니다.

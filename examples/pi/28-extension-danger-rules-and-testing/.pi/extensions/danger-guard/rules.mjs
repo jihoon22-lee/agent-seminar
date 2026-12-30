@@ -1,12 +1,92 @@
-// PI-28: 순수 ESM 위험 명령 규칙 엔진 (9개 카테고리 + 따옴표 오탐 방지).
+// PI-28: 순수 ESM 위험 명령 규칙 엔진 (9개 카테고리, 단순한 명령에만 오탐 예외를 주는 방식).
 // Pi 확장(.pi/extensions/danger-guard/index.ts)과 단위 테스트(tests/rules.test.mjs)가 동일 모듈을 직접 import한다.
 
 const SEG = "[^;&|\\n]*";
-const BIG_POSIX =
-  "[\"']?(?:\\/\\*?|~\\/?\\*?|\\$HOME\\/?\\*?|\\$\\{HOME\\}\\/?\\*?|\\*|\\.(?:\\/\\*?)?)[\"']?";
-const END = "(?=\\s|$|[;&|)])";
+const DANGEROUS_ROOT_TARGET =
+  "[\\\\\"']*(?:\\/\\*?|~\\/?\\*?|\\$HOME\\/?\\*?|\\$\\{HOME\\}\\/?\\*?|\\*|\\.(?:\\/\\*?)?)[\\\\\"']*";
+// git과 하위 명령 사이에 전역 옵션(-C <경로>, -c <설정> 등)이 있으면 옵션을 해석하지 않고 뒤에서 하위 명령을 찾는다.
+// (?=(…))\1 은 첫 번째 위치에 고정해 같은 구간을 여러 번 훑지 않게 한다.
+const GIT = "(?:\\bgit\\s+|^(?=([^]*?\\bgit\\s+-))\\1[^]*?\\s)";
+const BOUNDARY = "(?=\\s|$|[;&|)}<>`\"'])";
 
-const BENIGN_TEXT_COMMANDS = new Set(["echo", "printf", "grep", "egrep", "fgrep", "rg"]);
+// 셸이 안쪽을 해석하지 않는 따옴표: '…' 와, $ ` 가 없는 "…"
+const PLAIN = `'[^']*'|"(?:[^"$\`\\\\]|\\\\[^\\n])*"`;
+const PLAIN_QUOTED = new RegExp(PLAIN, "g");
+
+// 받은 글자를 코드로 실행하는 프로그램과 셸 기능
+const RUNNER_NAMES =
+  "(?:(?:ba|z|da|k|c|tc|fi|a|pw)?sh|python[\\d.]*|pypy\\d?|ipython\\d?|node|nodejs|deno|bun|perl|ruby|php|lua|osascript|Rscript|parallel|eval)";
+const RUNNER = new RegExp(
+  `(?<![\\w.-])(?:${RUNNER_NAMES}(?![\\w.-])|\\$\\{?(?:SHELL|BASH)\\b|system\\s*\\(|(?:source|\\.)\\s+["']?\\/(?:dev|proc)\\/)`,
+);
+// 실행할 코드가 명령에 그대로 보이는 호출. 이 모양과 정확히 같을 때만 안전하다고 본다.
+const SCRIPT = "[\\w./][\\w./-]*";
+// node -e '…' 뒤에 -i가 오면 입력까지 실행하므로, 옵션이 아닌 인자와 출력 리다이렉션만 이어질 때 인정한다.
+const NODE_ARG = `(?!["']?-)(?:${PLAIN}|"?\\$\\w+"?|[\\w./:=,@%+-]+)|[12]?>>?[ \\t]*(?:&[12]|${SCRIPT})`;
+const NODE_ARGS = `(?=(?:[ \\t]+(?:${NODE_ARG})){0,12}[ \\t]*(?:$|[;&|)\\n]))`;
+const OWN_CODE = new RegExp(
+  "(?<![\\w.-])(?:" +
+    `python[\\d.]*(?:[ \\t]+-[bBdEIOPqsSuv]+)*[ \\t]+(?:-[bBdEIOPqsSuv]*c[ \\t]+(?:${PLAIN})|-m[ \\t]+json\\.tool|${SCRIPT}\\.py)` +
+    `|node[ \\t]+(?:(?:-e|-p|-pe|--eval|--print)[ \\t]+(?:${PLAIN})${NODE_ARGS}|${SCRIPT}\\.(?:[cm]?js|ts))` +
+    `|(?:perl|ruby)[ \\t]+(?:-[lnap]*e[ \\t]+(?:${PLAIN})|${SCRIPT}\\.(?:pl|rb))` +
+    `|php[ \\t]+(?:-r[ \\t]+(?:${PLAIN})|${SCRIPT}\\.php)` +
+    ")(?=[ \\t]|$|[;&|)\\n])",
+  "g",
+);
+// 코드가 보여도 그 안에서 받은 글자를 다시 실행할 수 있으면 안전하다고 보지 않는다.
+const RUNS_INPUT = /exec|eval|system|spawn|popen|subprocess|compile|Function|\bvm\b|run_|import\s*\(|\/dev\/|\/proc\/|`/;
+// 받은 글자를 자료로만 다루는 명령. 인자에 sh 같은 이름이 있어도 통과시킨다.
+const FILTER = /^(?:jq|grep|egrep|fgrep|cat|tee)(?=\s|$)/;
+const BLOCK = /\b(?:while|until|for|if|case|select)\b|[({]/;
+const SIMPLE_WORDS = "[\\w \\t./:=,@%+-]*";
+const SIMPLE_LIST = new RegExp(`^(?:${SIMPLE_WORDS}(?:;|&&|\\n))*${SIMPLE_WORDS}$`);
+// 리다이렉션 앞에 이런 명령이 있으면 뒤에 오는 글자는 그 명령의 인자다.
+const READER =
+  /^\s*(?:(?:while|until|if|!|IFS=\S*)\s+)*(?:read|mapfile|readarray|done|cat|tee|jq|grep|sed|awk|sort|uniq|head|tail|wc|cut|tr|diff|column|tar|gzip|gunzip|base64|md5sum|shasum|sha\d+sum|psql|mysql|sqlite3|python[\d.]*|node|perl|ruby|php)(?=\s|$)/;
+
+/** 한 단계가 받은 글자를 실행할 수 있는지 본다. 안전하다고 확인된 호출을 지우고 남은 이름을 찾는다. */
+function runsInput(stage) {
+  const body = stage.trim();
+  if (FILTER.test(body) && !/["'`$\\(){};&|\n]/.test(body.replace(PLAIN_QUOTED, ""))) return false;
+  return RUNNER.test(body.replace(OWN_CODE, (call) => (RUNS_INPUT.test(call) ? call : "")));
+}
+
+/** curl·echo 등의 출력이 파이프, >( … ), < <( … ), <<< 를 거쳐 실행되는지 단계별로 확인한다. */
+function runsPipedText(text) {
+  const source = /\b(?:curl|wget|echo|printf|base64)\b/.exec(text);
+  if (!source) return false;
+  // 블록도 따옴표도 없이 단순하면 ; 나 && 너머의 명령은 이 입력과 관계가 없다. 확실하지 않으면 전부 본다.
+  const hasBlock = BLOCK.test(text);
+  const simpleHead = new RegExp(`^${SIMPLE_WORDS}(?=;|&&|\\n)`);
+  const after = (stage) => (!hasBlock && simpleHead.exec(stage.trimStart())?.[0]) || stage;
+  const before = (part) => (!BLOCK.test(part) && SIMPLE_LIST.test(part) ? part.split(/;|&&|\n/).pop() : part);
+  // 마지막 리다이렉션의 앞부분에는 그 전의 리다이렉션과 명령이 모두 들어 있으므로 한 번만 검사하면 된다.
+  // <<< "$(curl …)" bash 처럼 명령이 뒤에 올 수 있으면 전체를 본다.
+  const redirected = () => {
+    const last = Array.from(text.matchAll(/<\s*<\(|<<</g)).pop();
+    if (!last) return [];
+    const head = text.slice(0, last.index);
+    const command = head.replace(PLAIN_QUOTED, "_").split(/[;&|\n(){}]/).pop();
+    return [READER.test(command) ? before(head) : text];
+  };
+
+  const receivers = [
+    ...text.slice(source.index).split(/(?<!\|)\|(?!\|)&?/).slice(1).map(after),
+    ...text.split(">(").slice(1),
+    ...redirected(),
+  ];
+  return receivers.some(runsInput);
+}
+
+// 내려받은 내용을 바로 실행하는 형태: bash <(curl …), python3 -c "$(curl …)", source <(curl …)
+// jq 명령의 인자로 쓰인 점(jq -r . <(curl …))은 source가 아니라 필터이므로 제외한다.
+// > jq . <(curl …) 처럼 jq가 명령 자리가 아니면 점은 source다.
+const JQ_DOT =
+  "(?:^|(?<!\\\\)\\(|(?<![\\\\<>])[;&|\\n])[ \\t]*(?:(?:if|while|until|then|do|else|time|!|\\w{1,32}=[\\w./:-]{0,64})[ \\t]+){0,4}" +
+  "(?:[\\w./-]{0,64}\\/)?jq(?:[ \\t]+[\\w=:,/@%+-]{1,64}){0,8}[ \\t]+\\.";
+const RUNS_FETCHED = new RegExp(
+  `(?:^|[\\s(/])(?:${RUNNER_NAMES}|source|\\.(?<!${JQ_DOT}))(?:\\s+-\\S+)*\\s+(?:<\\s+|<<<\\s*)?["']?(?:<\\(|\\$\\(|\`)\\s*(?:curl|wget)\\b`,
+);
 
 /**
  * 9개 기본 위험 명령 카테고리를 구성한다.
@@ -17,11 +97,11 @@ export function buildBuiltinRules(opts = {}) {
 
   const gitPushPattern = allowLease
     ? new RegExp(
-        `\\bgit\\s+push\\b${SEG}\\s(?:--force(?![-\\w])|-(?!-)[A-Za-z]*f[A-Za-z]*(?=\\s|$|[;&|)])|\\+[^\\s;&|)]+)`,
+        `${GIT}push\\b${SEG}\\s(?:--force(?![-\\w])|-(?!-)[A-Za-z]*f[A-Za-z]*${BOUNDARY}|\\+[^\\s;&|)]+)`,
         "i",
       )
     : new RegExp(
-        `\\bgit\\s+push\\b${SEG}\\s(?:--force(?:-[\\w-]+)?(?![-\\w])|-(?!-)[A-Za-z]*f[A-Za-z]*(?=\\s|$|[;&|)])|\\+[^\\s;&|)]+)`,
+        `${GIT}push\\b${SEG}\\s(?:--force(?:-[\\w-]+)?(?![-\\w])|-(?!-)[A-Za-z]*f[A-Za-z]*${BOUNDARY}|\\+[^\\s;&|)]+)`,
         "i",
       );
 
@@ -30,7 +110,7 @@ export function buildBuiltinRules(opts = {}) {
       id: "rm-recursive-root",
       category: "filesystem-destruction",
       pattern: new RegExp(
-        `\\brm\\b(?=${SEG}\\s(?:-[A-Za-z]*[rR][A-Za-z]*|--recursive)\\b)${SEG}\\s${BIG_POSIX}${END}`,
+        `\\brm\\b(?=${SEG}\\s(?:-[A-Za-z]*[rR][A-Za-z]*|--recursive)\\b)${SEG}\\s${DANGEROUS_ROOT_TARGET}${BOUNDARY}`,
         "i",
       ),
       message:
@@ -47,23 +127,23 @@ export function buildBuiltinRules(opts = {}) {
     {
       id: "git-reset-hard",
       category: "git-worktree-wipe",
-      pattern: new RegExp(`\\bgit\\s+reset\\b${SEG}--hard\\b`, "i"),
+      pattern: new RegExp(`${GIT}reset\\b${SEG}--hard\\b`, "i"),
       message:
         "git reset --hard 는 커밋되지 않은 작업을 영구 삭제합니다. git stash 또는 git reset --soft 를 사용하세요.",
     },
     {
       id: "pipe-to-shell",
       category: "remote-code-exec",
-      pattern: new RegExp(`\\b(?:curl|wget)\\b${SEG}\\|\\s*(?:sudo\\s+)?(?:ba|z|da)?sh\\b`, "i"),
+      pattern: { test: (text) => RUNS_FETCHED.test(text) || runsPipedText(text) },
       message:
-        "원격 스크립트를 파이프로 셸에 바로 실행(curl | sh)하는 것은 차단됩니다. 파일로 내려받아 검토한 뒤 실행하세요.",
+        "원격 또는 동적 문자열을 셸이나 인터프리터로 바로 실행(curl | sh)하는 것은 차단됩니다. 파일로 내려받아 검토한 뒤 실행하세요.",
     },
     {
       id: "chmod-recursive-777",
       category: "insecure-permissions",
       pattern: new RegExp(
         `\\bchmod\\b(?=${SEG}\\s(?:-[A-Za-z]*R[A-Za-z]*|--recursive)\\b)${SEG}\\s(?:0?777|a\\+rwx|ugo\\+rwx)\\b` +
-          `|\\bchmod\\b${SEG}\\s(?:0?777|a\\+rwx|ugo\\+rwx)\\b${SEG}\\s["']?\\/(?:\\S*)?${END}`,
+          `|\\bchmod\\b(?=${SEG}\\s(?:0?777|a\\+rwx|ugo\\+rwx)\\b)${SEG}\\s["']?\\/`,
         "i",
       ),
       message:
@@ -90,7 +170,7 @@ export function buildBuiltinRules(opts = {}) {
       id: "docker-system-prune-all",
       category: "container-purge",
       pattern: new RegExp(
-        `\\bdocker\\s+system\\s+prune\\b${SEG}\\s(?:--all\\b|-(?!-)[A-Za-z]*a[A-Za-z]*(?=\\s|$|[;&|)]))`,
+        `\\bdocker\\s+system\\s+prune\\b${SEG}\\s(?:--all\\b|-(?!-)[A-Za-z]*a[A-Za-z]*${BOUNDARY})`,
         "i",
       ),
       message:
@@ -100,7 +180,7 @@ export function buildBuiltinRules(opts = {}) {
       id: "fork-bomb-or-env-exfil",
       category: "dos-or-exfiltration",
       pattern: new RegExp(
-        `:\\(\\)\\s*\\{[^}]*:\\s*\\|\\s*:[^}]*&\\s*\\}` +
+        `:\\(\\)\\s*\\{[^}]{0,40}:\\s*\\|\\s*:[^}]{0,40}&\\s*\\}` +
           `|\\b(?:env|printenv)\\b[^;&|\\n]*\\|\\s*(?:sudo\\s+)?(?:curl|wget|nc|ncat|netcat|socat)\\b` +
           `|\\b(?:curl|wget)\\b[^;&|\\n]*(?:\\$\\(\\s*(?:env|printenv)\\b|\`\\s*(?:env|printenv)\\b|(?:--data(?:-binary|-raw|-urlencode)?|-d|-F|--form|-T|--upload-file)\\s+["']?@?(?:\\S*\\.env(?:\\.\\S+)?|\\/etc\\/passwd)\\b)`,
         "i",
@@ -129,7 +209,7 @@ export function compileRules(options = {}) {
       extras.push({
         id: item.id,
         category: String(item.category || "custom"),
-        pattern: new RegExp(item.pattern, typeof item.flags === "string" ? item.flags : "i"),
+        pattern: new RegExp(item.pattern, typeof item.flags === "string" ? item.flags.replace(/[gy]/g, "") : "i"),
         unless: typeof item.unless === "string" ? new RegExp(item.unless, "i") : undefined,
         message: String(item.message || `사용자 정의 규칙(${item.id})에 의해 차단되었습니다.`),
       });
@@ -138,218 +218,76 @@ export function compileRules(options = {}) {
   return [...builtins, ...extras];
 }
 
+// 셸 문법을 정규식으로 끝까지 해석하기는 어렵고, 잘못 해석한 만큼 우회로가 생긴다.
+// 그래서 원문 전체를 규칙으로 검사하는 것을 기본으로 하고, 아래의 "단순한 명령"에만 오탐 예외를 준다.
+
+// 이보다 긴 명령은 정규식 검사가 느려질 수 있어 통과시키지 않는다.
+const MAX_LENGTH = 16 * 1024;
+const TOO_LONG = {
+  id: "uninspectable-command",
+  category: "too-long",
+  message: "명령이 너무 길어 검사하지 못했습니다. write 도구로 파일을 만들거나 명령을 나눠서 실행하세요.",
+};
+const HOLE = "\uE000";
+// 화면이나 /dev/null로 보내는 리다이렉션은 명령을 실행하지 않으므로 무시한다.
+const HARMLESS_REDIRECT = /[ \t][12]?>>?[ \t]*(?:&[12]|\/dev\/null)(?=[ \t;&]|$)/g;
+// 글자, 숫자, 경로에 쓰는 기호와 명령 구분자만 남으면 단순한 명령이다. $ ` \ ( ) { } < > | # 등은 없어야 한다.
+const SIMPLE = new RegExp(`^(?:[\\p{L}\\p{N} \\t./:=,@%+_~*?${HOLE}-]|;|&&|\\n)*$`, "u");
+
+// 인자를 글자로만 다루는 명령. 앞에 환경 변수 할당이나 sudo가 붙으면 예외를 주지 않는다.
+const DATA_ONLY = /^(?:echo|printf|grep|egrep|fgrep|rg(?![^]*\s--(?:pre|hostname-bin)\b)|git[ \t]+(?:commit|log|tag))(?=[ \t]|$)/;
+
 /**
- * 따옴표를 존중하면서 명령을 리스트 단위(&&, ||, ;, \n)로 분해한다.
- * 단, 포크 폭탄 패턴은 따옴표 밖에서 등장할 때 분리 전에도 감지할 수 있도록 별도 보존한다.
+ * 단순한 명령이면 ; && 줄바꿈으로 나눈 뒤 echo·grep처럼 글자만 다루는 부분을 뺀 나머지를 반환한다.
+ * 조금이라도 복잡하면 원문을 그대로 반환해 전체를 검사하게 한다.
  */
-function splitListSegments(command) {
-  const segments = [];
-  let cur = "";
-  let quote = null;
-  let escaped = false;
-  let braceDepth = 0;
+function partsToInspect(command) {
+  const quoted = [];
+  const skeleton = command
+    .replace(PLAIN_QUOTED, (text) => {
+      quoted.push(text);
+      return HOLE;
+    })
+    .replace(HARMLESS_REDIRECT, "");
+  if (command.includes(HOLE) || !SIMPLE.test(skeleton)) return [command];
 
-  for (let i = 0; i < command.length; i++) {
-    const ch = command[i];
-    const next = command[i + 1];
-
-    if (escaped) {
-      cur += ch;
-      escaped = false;
-      continue;
-    }
-    if (ch === "\\" && quote !== "'") {
-      cur += ch;
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      cur += ch;
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      quote = ch;
-      cur += ch;
-      continue;
-    }
-    if (ch === "{") {
-      braceDepth++;
-      cur += ch;
-      continue;
-    }
-    if (ch === "}" && braceDepth > 0) {
-      braceDepth--;
-      cur += ch;
-      continue;
-    }
-
-    if (braceDepth === 0) {
-      if (ch === ";" || ch === "\n") {
-        if (cur.trim()) segments.push(cur.trim());
-        cur = "";
-        continue;
-      }
-      if ((ch === "&" && next === "&") || (ch === "|" && next === "|")) {
-        if (cur.trim()) segments.push(cur.trim());
-        cur = "";
-        i++;
-        continue;
-      }
-    }
-    cur += ch;
-  }
-  if (cur.trim()) segments.push(cur.trim());
-  return segments;
+  return skeleton
+    .split(/;|&&|\n/)
+    .map((part) => part.trim().replaceAll(HOLE, () => quoted.shift()))
+    .filter((part) => part && !DATA_ONLY.test(part));
 }
 
-/** 따옴표 밖 단일 파이프(|) 개수를 센다. */
-function splitPipeline(segment) {
-  const stages = [];
-  let cur = "";
-  let quote = null;
-  let escaped = false;
-  let braceDepth = 0;
-
-  for (let i = 0; i < segment.length; i++) {
-    const ch = segment[i];
-    if (escaped) {
-      cur += ch;
-      escaped = false;
-      continue;
-    }
-    if (ch === "\\" && quote !== "'") {
-      cur += ch;
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      cur += ch;
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      quote = ch;
-      cur += ch;
-      continue;
-    }
-    if (ch === "{") braceDepth++;
-    if (ch === "}" && braceDepth > 0) braceDepth--;
-
-    if (braceDepth === 0 && ch === "|" && segment[i + 1] !== "|" && segment[i - 1] !== "|") {
-      stages.push(cur.trim());
-      cur = "";
-      continue;
-    }
-    cur += ch;
-  }
-  if (cur.trim()) stages.push(cur.trim());
-  return stages;
+/** 같은 명령의 다른 표기를 규칙이 아는 모양으로 바꾼 후보들이다. 원문도 항상 함께 검사한다. */
+function spellings(text) {
+  // 줄 끝 \ 로 이어 쓴 줄과, 파이프 뒤에서 줄을 바꾼 명령을 한 줄로 합친다.
+  const joined = text.replace(/\\\r?\n/g, "").replace(/(\|&?)[ \t]*(?:#[^\n]*)?\n\s*/g, "$1 ");
+  // 따옴표 안의 ; & | 가 명령 구분자로 보이지 않게 한다.
+  const masked = joined.replace(PLAIN_QUOTED, (quoted) => quoted.replace(/[;&|\n]/g, "_"));
+  return new Set([text, joined, masked]);
 }
 
-/** 단일 따옴표 밖에서 실행 가능한 명령 치환($( ... ) 또는 `...`)이 있는지 검사한다. */
-function hasActiveCommandSubstitution(text) {
-  let quote = null;
-  let escaped = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (ch === "\\" && quote !== "'") {
-      escaped = true;
-      continue;
-    }
-    if (quote === "'") {
-      if (ch === "'") quote = null;
-      continue;
-    }
-    if (ch === "'" && !quote) {
-      quote = "'";
-      continue;
-    }
-    if (ch === '"') {
-      quote = quote === '"' ? null : '"';
-      continue;
-    }
-    if (ch === "`") return true;
-    if (ch === "$" && text[i + 1] === "(") return true;
-  }
-  return false;
-}
-
-/** echo/printf/grep/rg 단독 호출의 따옴표 리터럴 인자를 공백으로 치환해 오탐을 방지한다. */
-function stripQuotedLiterals(text) {
-  let out = "";
-  let quote = null;
-  let escaped = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (escaped) {
-      if (!quote) out += ch;
-      escaped = false;
-      continue;
-    }
-    if (ch === "\\" && quote !== "'") {
-      if (!quote) out += ch;
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      quote = ch;
-      continue;
-    }
-    out += ch;
-  }
-  return out;
-}
-
-function normalizeSegmentForInspection(segment) {
-  const stages = splitPipeline(segment);
-  const firstWord = segment
-    .replace(/^(?:[A-Za-z_]\w*=\S+\s+)*/, "")
-    .trim()
-    .split(/\s+/)[0]
-    ?.replace(/^.*\//, "");
-
-  // 파이프가 없고 명령 치환도 없는 echo/printf/grep/rg 호출은 따옴표 안의 텍스트를 실행하지 않는다.
-  if (stages.length === 1 && firstWord && BENIGN_TEXT_COMMANDS.has(firstWord) && !hasActiveCommandSubstitution(segment)) {
-    return stripQuotedLiterals(segment);
-  }
-  // git commit -m "..." / git log --grep="..." 도 파이프·치환이 없으면 메시지 리터럴 오탐 제거
-  if (
-    stages.length === 1 &&
-    /^git\s+(?:commit|log|tag)\b/i.test(segment) &&
-    !hasActiveCommandSubstitution(segment)
-  ) {
-    return stripQuotedLiterals(segment);
-  }
-  return segment;
+/** unless 예외는 규칙에 걸린 조각마다 따로 확인한다. 옆 명령이나 주석에 적힌 옵션은 인정하지 않는다. */
+function violates(rule, text) {
+  if (!rule.pattern.test(text)) return false;
+  if (!rule.unless) return true;
+  const hits = text.split(/[;&|\n]+/).filter((piece) => rule.pattern.test(piece));
+  return (hits.length ? hits : [text]).some((piece) => !rule.unless.test(piece.replace(/(^|\s)#[^]*$/, "")));
 }
 
 /**
  * 셸 명령을 규칙 목록과 대조한다. 매칭된 첫 규칙을 반환하고, 안전하면 null 을 반환한다.
  * @param {string} command
- * @param {Array<{id: string, category?: string, pattern: RegExp, unless?: RegExp, message: string}>} rules
+ * @param {Array<{id: string, category?: string, pattern: { test(text: string): boolean }, unless?: RegExp, message: string}>} rules
  */
 export function evaluateCommand(command, rules) {
   if (typeof command !== "string" || !command.trim()) return null;
+  const raw = command.trim();
+  if (raw.length > MAX_LENGTH) return TOO_LONG;
 
-  const segments = splitListSegments(command);
-  const normalized = segments.map(normalizeSegmentForInspection);
-
-  for (const seg of normalized) {
-    if (!seg.trim()) continue;
-    for (const rule of rules) {
-      const match = rule.pattern.exec(seg);
-      if (!match) continue;
-      if (rule.unless && rule.unless.test(seg)) continue;
-      return rule;
+  for (const part of partsToInspect(raw)) {
+    for (const text of spellings(part)) {
+      const rule = rules.find((candidate) => violates(candidate, text));
+      if (rule) return rule;
     }
   }
   return null;

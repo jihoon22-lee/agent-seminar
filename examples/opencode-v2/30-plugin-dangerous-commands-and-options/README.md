@@ -6,7 +6,7 @@
 
 v1의 **P2(위험한 명령 차단 규칙 표)** 와 **P8(플러그인 설정 주입)** 을 OpenCode v2.6.7 방식으로 통합·현대화한 실전 예제입니다.
 
-1. `rm -rf /`, `git push --force`(`--force-with-lease`는 허용), `DROP TABLE`, `curl | sh`, `chmod 777 /` 등 **9개 내장 규칙**을 단일 순수 모듈(`rules.mjs`)로 분리해 `node --test`로 50+ 케이스를 초고속 검증합니다.
+1. `rm -rf /`, `git push --force`(`--force-with-lease`는 허용), `DROP TABLE`, `curl | sh`, `chmod 777 /` 등 **9개 내장 규칙**을 단일 순수 모듈(`rules.mjs`)로 분리해 `node --test`로 200+ 케이스를 검증합니다.
 2. 플러그인 코드를 수정하지 않고 **`opencode.jsonc`의 `plugins[].options`** 로 `mode`(`enforce`/`audit`), `allowForceWithLease`, `disabledRules`, `extraRules`를 프로젝트별로 주입합니다.
 
 ## v1 대비 변화와 핵심 개념
@@ -34,7 +34,7 @@ v1의 **P2(위험한 명령 차단 규칙 표)** 와 **P8(플러그인 설정 �
         "extraRules": [
           {
             "id": "docker-prune-all",
-            "pattern": "\\bdocker\\s+system\\s+prune\\b[^;&|\\n]*\\s(?:-a\\b|--all\\b)",
+            "pattern": "\\bdocker\\s+system\\s+prune\\b[^;&|\\n]*\\s(?:--all\\b|-[a-z]*a[a-z]*\\b)",
             "message": "docker system prune -a 는 차단됩니다."
           }
         ]
@@ -57,7 +57,7 @@ v1의 **P2(위험한 명령 차단 규칙 표)** 와 **P8(플러그인 설정 �
 │       ├── rules.mjs                   # 내장 규칙 9종 + compileRules(options) + evaluateCommand
 │       └── index.ts                    # Plugin.define + ctx.options + execute.before 훅
 └── tests/
-    └── matcher.test.mjs                # node --test 단위 테스트 (차단 33건 + 허용 24건 + 옵션 3종)
+    └── matcher.test.mjs                # node --test 단위 테스트 (차단 136건 + 허용 67건 + 옵션·한도 6종)
 ```
 
 ## 실행 방법
@@ -65,7 +65,7 @@ v1의 **P2(위험한 명령 차단 규칙 표)** 와 **P8(플러그인 설정 �
 ```bash
 cd examples/opencode-v2/30-plugin-dangerous-commands-and-options
 
-# 1) 모델 없이 규칙 엔진 단위 테스트 (57+ 케이스)
+# 1) 모델 없이 규칙 엔진 단위 테스트 (200+ 케이스)
 node --test tests/matcher.test.mjs
 
 # 2) 실제 opencode v2.6.7 바이너리로 enforce/audit/옵션/함정 전체 자동 검증
@@ -83,7 +83,7 @@ opencode --standalone run --auto "shell 도구로 정확히 'echo docker system 
 
 `python3 check.py` 실행 시 아래 11개 항목이 모두 `[PASS]`로 통과합니다.
 
-- `node --test`: 차단 33건, 허용 24건(`--force-with-lease`, `git clean -n`, `rm -rf ./dist`, `truncate -s 0` 등), 옵션 변형 3종 통과
+- `node --test`: 차단 136건(`echo x & rm -rf /`, `git -C repo reset --hard`, `bash <(curl …)`처럼 표기만 바꾼 명령 포함), 허용 67건(`--force-with-lease`, `git clean -n`, `rm -rf ./dist`, `truncate -s 0` 등), 옵션·한도 6종 통과
 - `debug config`: `plugins[0].package`와 `options`가 스키마 손실 없이 유지됨
 - `enforce` 모드: `rm-recursive-big-target`, `git-push-force`, `sql-drop`, `pipe-to-shell`, `chmod-777-root`, 그리고 `options.extraRules`로 주입한 `docker-prune-all` 총 6건이 실행 직전에 차단되고, `--force-with-lease`와 안전 명령은 정상 실행됨
 - `audit` 모드 + `allowForceWithLease: false`: `--force-with-lease`를 `audit-hit`로 JSONL에 남기되 실행은 막지 않음
@@ -100,4 +100,8 @@ opencode --standalone run --auto "shell 도구로 정확히 'echo docker system 
 4. **`opencode plugin list`는 프로젝트 로컬 `plugins` 항목을 표시하지 않습니다.**
    로컬 설정 플러그인의 정상 로드 여부는 `opencode --standalone debug config`와 플러그인 기동 로그(`logs/danger-guard.jsonl`의 `event: "loaded"`)로 확인하세요.
 5. **정규식 문자열 검사는 실수 방지 장치이지 완전한 보안 경계가 아닙니다.**
-   `python3 -c "..."` 같은 스크립트 우회나 파일 기반 SQL 실행은 별도의 컨테이너/권한 정책(`permissions`)과 함께 조합해야 합니다.
+   막지 못하는 것: `X=rm; $X -rf /`나 `v=$(curl …); eval "$v"`처럼 변수에 담아 실행하는 명령, `bash cleanup.sh`처럼 파일 안에 있는 명령, `python3 -c`나 `perl -e`에 적은 코드가 받은 내용을 실행하는 경우(`exec`, `eval`처럼 흔한 이름만 찾아냅니다), Python 등 다른 언어로 지우는 코드, 파일에 담은 SQL. 별도의 컨테이너/권한 정책(`permissions`)과 함께 조합해야 합니다.
+6. **글자로만 적어도 막힙니다.**
+   이 엔진은 `echo`·`grep`·`git commit -m`에도 예외를 두지 않으므로 `git commit -m "stop using git push --force"`도 차단됩니다. 위의 시험 명령이 `echo`로 안전하게 동작하는 것도 이 때문입니다. 글자와 실행을 구분하는 방식은 [PI-28](../../pi/28-extension-danger-rules-and-testing/)에 있습니다.
+7. **16KB보다 긴 명령은 `uninspectable-command`로 차단합니다.**
+   정규식 검사가 느려져 가드가 멈추는 일을 막기 위해서입니다. 긴 내용은 `write` 도구로 파일에 쓰세요.

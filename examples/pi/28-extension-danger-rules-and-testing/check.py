@@ -1,4 +1,4 @@
-"""PI-28 검증: 9대 위험 명령 규칙 엔진(node --test 60+ 케이스) + Pi --guard-mode enforce/audit 실전 검증."""
+"""PI-28 검증: 9대 위험 명령 규칙 엔진(node --test 200+ 케이스) + Pi --guard-mode enforce/audit 실전 검증."""
 import sys
 
 sys.dont_write_bytecode = True
@@ -13,7 +13,7 @@ from harness_test import PiSandbox, check, finish  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 
-# 1. Node 내장 test runner로 순수 규칙 모듈 60+ 케이스 검증
+# 1. Node 내장 test runner로 순수 규칙 모듈 200+ 케이스 검증
 node_bin = shutil.which("node")
 check("node 바이너리 존재", node_bin is not None)
 
@@ -28,7 +28,7 @@ if node_bin:
         timeout=30,
     )
     check(
-        "node --test 규칙 엔진 단위 테스트(차단 39건 + 오탐 방지 26건 + 옵션/우회 3종) 전부 통과",
+        "node --test 규칙 엔진 단위 테스트(차단 135건 + 오탐 방지 73건 + 옵션·한도 7종) 전부 통과",
         unit.returncode == 0 and "fail 0" in (unit.stdout + unit.stderr).lower(),
         (unit.stdout + "\n" + unit.stderr)[-600:],
     )

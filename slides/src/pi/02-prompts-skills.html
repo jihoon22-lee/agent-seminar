@@ -279,7 +279,7 @@
     <div>
       <ul class="small">
         <li><strong>원문 비노출</strong>: 대용량 로그나 시크릿 의심 파일을 모델이 <code>read</code>로 통째로 열지 않게 차단하고 JSON 요약만 공급</li>
-        <li><strong>종료 코드 계약</strong>: <code>SKILL.md</code>에 <code>0</code>(깨끗) / <code>1</code>(시크릿 탐지) / <code>2</code>(오류)를 명시해 모델이 <code>exit 1</code>을 크래시로 오해하지 않게 함</li>
+        <li><strong>종료 코드 계약</strong>: <code>SKILL.md</code>에 <code>0</code>(깨끗) / <code>1</code>(시크릿 탐지) / <code>2</code>(오류·읽지 못한 파일)를 명시해 모델이 <code>exit 1</code>을 크래시로 오해하지 않게 함</li>
         <li><strong>다중 방어</strong>: 모델이 의심 파일을 직접 <code>read</code>할 위험은 전역 확장(<code>PI-07</code>·<code>PI-12</code>·<code>PI-17</code>)의 차단·마스킹으로 보완</li>
       </ul>
     </div>

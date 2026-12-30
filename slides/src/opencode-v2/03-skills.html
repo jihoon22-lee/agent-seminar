@@ -209,7 +209,7 @@
       <h3>스크립트 스킬 운영 팁 3가지</h3>
       <ul class="small">
         <li><strong>경로 기준 구분</strong>: <code>shell</code>의 <code>cwd</code>는 프로젝트 루트! 스크립트는 <code>Base directory</code> 절대경로, 대상 파일은 루트 기준 상대경로로 넘긴다</li>
-        <li><strong>종료 코드 명시</strong>: <code>0</code>(안전) / <code>1</code>(탐지됨, JSON 해석) / <code>2</code>(인자 오류)를 <code>SKILL.md</code>에 적어 모델 혼동 방지</li>
+        <li><strong>종료 코드 명시</strong>: <code>0</code>(안전) / <code>1</code>(탐지됨, JSON 해석) / <code>2</code>(인자 오류·읽지 못한 파일)를 <code>SKILL.md</code>에 적어 모델 혼동 방지</li>
         <li><strong>이중 방어</strong>: 모델이 <code>read</code>로 원본을 열어 버리는 우회는 V2-07/V2-12 플러그인과 함께 차단</li>
       </ul>
     </div>

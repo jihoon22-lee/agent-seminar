@@ -28,7 +28,7 @@ python3 examples/opencode-v2/23-mcp-sqlite-and-cli-wrapper/check.py
 
 1. **`OpenCodeV2Sandbox`**: 임시 디렉터리에 격리된 `XDG_CONFIG_HOME` / `XDG_DATA_HOME` / `XDG_CACHE_HOME` / `XDG_STATE_HOME`을 만들고 `--standalone`으로 실행해 사용자의 개인 설정·세션 DB를 전혀 건드리지 않습니다.
 2. **`FakeLLM`**: 로컬 임시 포트(`127.0.0.1:0`)에 OpenAI 호환 서버를 띄워 결정적인 도구 호출 시퀀스를 반환하고, 실제 `opencode v2.6.7`이 LLM에 전송한 요청 본문(`system`, `tools`, `messages`, HTTP 헤더)을 바이트 단위로 검증합니다.
-3. **요구 도구**: `opencode` (`v2.6.7`), `python3` (3.10+), `git` (`V2-03`/`V2-27`/`V2-34`), `node` (`V2-30` 60케이스 단위 테스트).
+3. **요구 도구**: `opencode` (`v2.6.7`), `python3` (3.10+), `git` (`V2-03`/`V2-27`/`V2-34`), `node` (`V2-30` 200+ 케이스 단위 테스트).
 
 > **실제 LLM 모델로 직접 대화형 실습을 할 때**: 예제 폴더에서 바로 `opencode run --standalone --auto "..."`을 실행할 수 있으며, 파일을 생성·수정하는 예제(`V2-19`, `V2-27`, `V2-33`, `V2-34` 등)는 저장소를 오염시키지 않도록 각 예제 README의 안내대로 임시 복사본(`/tmp/...`)에서 실행하거나 실행 후 `git status`로 정리하세요.
 
@@ -95,7 +95,7 @@ python3 examples/opencode-v2/23-mcp-sqlite-and-cli-wrapper/check.py
 | **V2-27** | [27-plugin-vcs-branch-guard](27-plugin-vcs-branch-guard/) | `ctx.vcs` 네이티브 API(`get`/`branch.list`/`status`/`diff({mode})`) 기반 `main` 보호 브랜치 가드 | ★★★ | [4. 플러그인](../../docs/opencode-v2/guide/04-plugins.md) |
 | **V2-28** | [28-plugin-format-on-save-and-storage](28-plugin-format-on-save-and-storage/) | `execute.after` 저장 직후 `.py`/`.json` 자동 검증 피드백 + `ctx.storage.scan({ prefix })` 프로세스 간 영속화 | ★★★ | [4. 플러그인](../../docs/opencode-v2/guide/04-plugins.md) |
 | **V2-29** | [29-plugin-session-instructions-and-compaction](29-plugin-session-instructions-and-compaction/) | `ctx.session.instructions.entry` 캐시 스냅샷 동결 vs `session.hook("context"\|"compaction")` + `aisdk.hook` | ★★★ | [4. 플러그인](../../docs/opencode-v2/guide/04-plugins.md) |
-| **V2-30** | [30-plugin-dangerous-commands-and-options](30-plugin-dangerous-commands-and-options/) | 9개 위험 명령 규칙 표 + 60케이스 `node --test`, `opencode.jsonc` 패키지 디렉터리 `ctx.options` (`enforce`/`audit`) | ★★☆ | [4. 플러그인](../../docs/opencode-v2/guide/04-plugins.md) |
+| **V2-30** | [30-plugin-dangerous-commands-and-options](30-plugin-dangerous-commands-and-options/) | 9개 위험 명령 규칙 표 + 200+ 케이스 `node --test`, `opencode.jsonc` 패키지 디렉터리 `ctx.options` (`enforce`/`audit`) | ★★☆ | [4. 플러그인](../../docs/opencode-v2/guide/04-plugins.md) |
 | **V2-31** | [31-plugin-v1-to-v2-porting](31-plugin-v1-to-v2-porting/) | v1 5-in-1 플러그인 1:1 포팅, `shell.hook("env")` 무음 미발화 증명, 레거시 v1 파일 fail-open 실증 | ★★☆ | [0. 마이그레이션](../../docs/opencode-v2/guide/00-v1-to-v2-migration.md) · [4. 플러그인](../../docs/opencode-v2/guide/04-plugins.md) |
 
 ---

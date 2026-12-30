@@ -1,5 +1,6 @@
 """PI-18 검증: 도메인 스킬 팩(code-review/adr-writer/log-analysis/secret-scan), 번들 스크립트 결정성, --no-skills/--skill, description 비교."""
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -106,18 +107,43 @@ with PiSandbox("pi-18") as sb:
     syn_ghp = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4"
     syn_aws = "AKIA" + "0123456789ABCDEF"
     (syn_dir / ".env").write_text(f"GH_TOKEN={syn_ghp}\nAWS_KEY={syn_aws}\n", encoding="utf-8")
+    # 따옴표로 감싼 JSON 키(한 줄에 두 개), 따옴표 없는 YAML 값, 중간에 -가 있는 키 형식
+    syn_llm = "sk" + "-proj-" + "a1B2c3D4e5F6g7H8i9J0"
+    (syn_dir / "conf.json").write_text('{"db_password": "json-dummy-4411", "api_key": "json-dummy-5522"}\n', encoding="utf-8")
+    (syn_dir / "conf.yml").write_text("api_key: yaml-dummy-6633\ntoken: ${CI_TOKEN}\n", encoding="utf-8")
+    (syn_dir / "client.py").write_text(f'KEY = "{syn_llm}"\ntoken = load_token()\n', encoding="utf-8")
     p_syn = subprocess.run(
         [sys.executable, str(SCAN_SCRIPT), "--json", str(syn_dir)],
         capture_output=True, text=True, encoding="utf-8", check=False,
     )
-    syn_rules = {f["rule"] for f in json.loads(p_syn.stdout).get("findings", [])}
+    syn_findings = json.loads(p_syn.stdout).get("findings", [])
+    syn_rules = {f["rule"] for f in syn_findings}
+    syn_files = [pathlib.Path(f["file"]).name for f in syn_findings]
+
+    # 읽지 못한 파일이나 폴더가 있으면 "깨끗함(0)"이 아니라 2로 끝나야 한다. (root는 권한과 무관하게 읽으므로 제외)
+    locked = sb.root / "locked"
+    (locked / "dir").mkdir(parents=True)
+    (locked / "secret.py").write_text('PASSWORD = "locked-dummy-7744"\n', encoding="utf-8")
+    (locked / "secret.py").chmod(0)
+    (locked / "dir").chmod(0)
+    p_locked = subprocess.run(
+        [sys.executable, str(SCAN_SCRIPT), "--json", str(locked)],
+        capture_output=True, text=True, encoding="utf-8", check=False,
+    )
+    unreadable_ok = os.access(locked / "secret.py", os.R_OK) or (
+        p_locked.returncode == 2 and {e["file"] for e in json.loads(p_locked.stdout)["errors"]} == {"secret.py", "dir"}
+    )
+    (locked / "secret.py").chmod(0o600)
+    (locked / "dir").chmod(0o700)
     check(
-        "4) 임시 샌드박스 .env의 런타임 조립 토큰(ghp_/AKIA) 탐지(exit 1) 및 원문 비유출 확인",
+        "4) 런타임 조립 토큰(ghp_/AKIA/sk-proj)과 JSON·YAML 표기 탐지(exit 1), 원문 비유출, 읽지 못한 파일·폴더는 exit 2",
         p_syn.returncode == 1
         and {"env-file", "known-token-prefix"} <= syn_rules
         and syn_ghp not in p_syn.stdout
-        and syn_aws not in p_syn.stdout,
-        p_syn.stdout[:400],
+        and all(raw not in p_syn.stdout for raw in (syn_aws, syn_llm, "json-dummy", "yaml-dummy"))
+        and [syn_files.count(n) for n in (".env", "conf.json", "conf.yml", "client.py")] == [3, 2, 1, 1]
+        and unreadable_ok,
+        f"files={syn_files} locked_rc={p_locked.returncode}\n{p_syn.stdout[:400]}",
     )
 
     # 5. 점진적 공개: 시스템 프롬프트에 4개 스킬 메타데이터(이름/설명/경로)만 노출, 본문 마커는 미포함

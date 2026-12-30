@@ -246,5 +246,5 @@ Pi를 팀에 도입할 때 처음부터 7계층을 전부 만들 필요는 없�
 - [1장: 설정, 모델, 가상 모델 라우터와 Project Trust](01-settings-models-and-trust.md) — 전역 vs 프로젝트 우선순위, `APPEND_SYSTEM.md` 대체 함정, `registerVirtualModel`, 8개 리소스 Trust 경계 매트릭스
 - [2장: 프롬프트 템플릿, `@file`과 도메인 스킬 팩](02-prompts-and-skills.md) — 템플릿 치환·중첩 폴더·`registerFlag` 파싱 함정, 점진적 공개 스킬 설계
 - [3장: MCP 4종 노출 전략과 QuickJS Codemode 심층](03-mcp-and-codemode.md) — 52.5% 페이로드 절감 실측, Streamable HTTP 복구, 듀얼 MCP 교차 조인
-- [4장: TypeScript Extensions, TUI와 Pi Packages](04-extensions-and-packages.md) — `ExtensionAPI` 전체 이벤트, 내장 도구 오버라이드, 컴팩션, 9대 위험 규칙 65+ 테스트, 패키지 필터링
+- [4장: TypeScript Extensions, TUI와 Pi Packages](04-extensions-and-packages.md) — `ExtensionAPI` 전체 이벤트, 내장 도구 오버라이드, 컴팩션, 9대 위험 규칙 200+ 테스트, 패키지 필터링
 - [5장: 양방향 RPC 자동화, DIY 서브에이전트와 문제 해결](05-automation-and-troubleshooting.md) — `--mode rpc` 제어 루프, 7계층 캡스톤, 증상별 트러블슈팅 사전

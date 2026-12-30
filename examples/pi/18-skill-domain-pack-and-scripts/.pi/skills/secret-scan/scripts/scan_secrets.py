@@ -4,16 +4,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
 PLACEHOLDERS = {"changeme", "replace-me", "your-api-key", "example", "todo", "xxx", "placeholder"}
 
+# KEY = "value", key: value 뿐 아니라 JSON의 "key": "value" 처럼 키를 따옴표로 감싼 표기도 받는다.
+CREDENTIAL_KEY = r"""(?i)\b[A-Z0-9_]*(?:password|passwd|secret|api_key|apikey|token)\b["']?\s*[:=]\s*"""
+
 RULES: list[tuple[str, re.Pattern[str]]] = [
     (
         "known-token-prefix",
-        re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|FAKE_TOK_[A-Za-z0-9_]{12,}|DEMO_KEY_[A-Za-z0-9_]{12,})\b"),
+        re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}|FAKE_TOK_[A-Za-z0-9_]{12,}|DEMO_KEY_[A-Za-z0-9_]{12,})\b"),
     ),
     (
         "url-credentials",
@@ -21,13 +26,20 @@ RULES: list[tuple[str, re.Pattern[str]]] = [
     ),
     (
         "hardcoded-credential",
-        re.compile(r"(?i)\b[A-Z0-9_]*(?:password|passwd|secret|api_key|apikey|token)\b\s*[:=]\s*[\"']([^\"'\s]{8,})[\"']"),
+        re.compile(CREDENTIAL_KEY + r"""["']([^"'\s]{8,})["']"""),
     ),
     (
         "private-key-header",
-        re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DEMO )?PRIVATE KEY-----"),
+        re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
     ),
 ]
+
+# 설정 파일에서는 따옴표 없는 값도 찾는다. 코드 파일에 적용하면 token = load_token() 같은 줄이 걸린다.
+CONFIG_SUFFIXES = {".yml", ".yaml", ".ini", ".cfg", ".conf", ".toml", ".properties"}
+UNQUOTED_CREDENTIAL = (
+    "hardcoded-credential",
+    re.compile(CREDENTIAL_KEY + r"""([^\s"'#$<>(){}\[\]*&|]{8,})\s*(?:#.*)?$"""),
+)
 
 
 def mask_value(val: str) -> str:
@@ -35,20 +47,37 @@ def mask_value(val: str) -> str:
     return f"{prefix}***({len(val)} chars)"
 
 
-def iter_files(target: Path) -> list[Path]:
+def read_error(path: Path, target: Path, exc: OSError) -> dict:
+    rel = path.relative_to(target).as_posix() if path != target else path.name
+    return {"file": rel, "error": exc.strerror or type(exc).__name__}
+
+
+def iter_files(target: Path, errors: list[dict]) -> list[Path]:
     if target.is_file():
         return [target]
     files: list[Path] = []
-    for p in sorted(target.rglob("*")):
-        if p.is_file() and "__pycache__" not in p.parts:
-            files.append(p)
-    return files
+    # rglob은 열 수 없는 폴더를 말없이 건너뛰므로 os.walk의 onerror로 받아 errors에 남긴다.
+    for root, dirs, names in os.walk(target, onerror=lambda exc: errors.append(read_error(Path(exc.filename), target, exc))):
+        dirs[:] = [d for d in dirs if d not in {"__pycache__"}]
+        for name in names:
+            p = Path(root, name)
+            try:
+                if stat.S_ISREG(p.stat().st_mode):
+                    files.append(p)
+            except FileNotFoundError:  # 끊어진 심볼릭 링크
+                continue
+            except OSError as exc:
+                errors.append(read_error(p, target, exc))
+    return sorted(files)
 
 
-def scan_target(target: Path) -> list[dict]:
+def scan_target(target: Path) -> tuple[list[dict], list[dict]]:
     findings: list[dict] = []
-    for fpath in iter_files(target):
-        if fpath.name == ".env" or (fpath.name.startswith(".env.") and not fpath.name.endswith(".example")):
+    errors: list[dict] = []
+    for fpath in iter_files(target, errors):
+        is_env = fpath.name == ".env" or (fpath.name.startswith(".env.") and not fpath.name.endswith(".example"))
+        rules = [*RULES, UNQUOTED_CREDENTIAL] if is_env or fpath.suffix in CONFIG_SUFFIXES else RULES
+        if is_env:
             findings.append(
                 {
                     "file": str(fpath),
@@ -57,15 +86,21 @@ def scan_target(target: Path) -> list[dict]:
                     "masked": mask_value(fpath.name),
                 }
             )
-        text = fpath.read_text(encoding="utf-8", errors="replace")
+        try:
+            text = fpath.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            errors.append(read_error(fpath, target, exc))
+            continue
         for lineno, line in enumerate(text.splitlines(), 1):
             if "secret-scan: ignore" in line:
                 continue
-            for rule_name, pattern in RULES:
+            seen: set[str] = set()
+            for rule_name, pattern in rules:
                 for match in pattern.finditer(line):
                     raw_secret = match.group(1) if match.lastindex else match.group(0)
-                    if raw_secret.lower() in PLACEHOLDERS:
+                    if raw_secret.lower() in PLACEHOLDERS or raw_secret in seen:
                         continue
+                    seen.add(raw_secret)
                     findings.append(
                         {
                             "file": str(fpath),
@@ -74,7 +109,7 @@ def scan_target(target: Path) -> list[dict]:
                             "masked": mask_value(raw_secret),
                         }
                     )
-    return findings
+    return findings, errors
 
 
 def main() -> int:
@@ -88,11 +123,12 @@ def main() -> int:
         print(json.dumps(err, ensure_ascii=False), file=sys.stderr)
         return 2
 
-    findings = scan_target(args.target)
+    findings, errors = scan_target(args.target)
     report = {
         "target": str(args.target),
         "finding_count": len(findings),
         "findings": findings,
+        "errors": errors,
     }
     if args.as_json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -100,6 +136,11 @@ def main() -> int:
         print(f"Scanned {args.target}: {len(findings)} finding(s)")
         for f in findings:
             print(f"  - [{f['rule']}] {f['file']}:{f['line']} -> {f['masked']}")
+    for e in errors:
+        print(f"Not scanned: {e['file']} ({e['error']})", file=sys.stderr)
+    # 읽지 못한 파일이 있으면 "깨끗함"도 "이게 전부"도 아니므로 탐지 여부와 관계없이 2로 끝낸다.
+    if errors:
+        return 2
     return 1 if findings else 0
 
 

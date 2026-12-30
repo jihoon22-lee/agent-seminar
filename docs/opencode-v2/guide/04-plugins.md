@@ -136,7 +136,7 @@ v2 플러그인을 프로젝트에 붙이는 방법은 두 가지입니다.
         "extraRules": [
           {
             "id": "docker-prune-all",
-            "pattern": "\\bdocker\\s+system\\s+prune\\b[^;&|\\n]*\\s(?:-a\\b|--all\\b)",
+            "pattern": "\\bdocker\\s+system\\s+prune\\b[^;&|\\n]*\\s(?:--all\\b|-[a-z]*a[a-z]*\\b)",
             "message": "docker system prune -a 는 차단됩니다."
           }
         ]
@@ -323,9 +323,9 @@ await ctx.session.hook("compaction", (ev: any) => {
 });
 ```
 
-### 9. 60케이스 규칙 표 위험 명령 가드 (`V2-30`) & v1→v2 포팅 (`V2-31`)
+### 9. 200+ 케이스 규칙 표 위험 명령 가드 (`V2-30`) & v1→v2 포팅 (`V2-31`)
 
-- **[V2-30](../../../examples/opencode-v2/30-plugin-dangerous-commands-and-options/)**: `rm -rf /`, `git push --force`(`--force-with-lease`는 허용), `DROP TABLE`, `curl | sh`, `chmod 777 /` 등 9개 규칙을 순수 모듈 `rules.mjs`로 분리하고 **`node --test`로 60개 케이스(차단 33 + 허용 24 + 옵션 변형 3)**를 밀리초 단위로 검증합니다. 팀 도입 시 `options.mode: "audit"`로 1주일간 오탐을 관찰한 뒤 `"enforce"`로 전환하는 패턴이 효과적입니다.
+- **[V2-30](../../../examples/opencode-v2/30-plugin-dangerous-commands-and-options/)**: `rm -rf /`, `git push --force`(`--force-with-lease`는 허용), `DROP TABLE`, `curl | sh`, `chmod 777 /` 등 9개 규칙을 순수 모듈 `rules.mjs`로 분리하고 **`node --test`로 200+ 케이스(차단 136 + 허용 67 + 옵션·한도 6)**를 1초 안에 검증합니다. `echo x & rm -rf /`, `git -C repo reset --hard`, `bash <(curl …)`처럼 표기만 바꾼 명령도 막지만, 변수에 담아 실행하는 명령이나 스크립트 파일 안의 명령은 막지 못합니다. 팀 도입 시 `options.mode: "audit"`로 1주일간 오탐을 관찰한 뒤 `"enforce"`로 전환하는 패턴이 효과적입니다.
 - **[V2-31](../../../examples/opencode-v2/31-plugin-v1-to-v2-porting/)**: v1 5-in-1 플러그인을 v2로 포팅하며 레거시 v1 파일의 조용한 fail-open(`PluginModule.LoadError`)과 `shell.hook("env")` 무음 미발화 vs `shell.hook("create.before")` 실동작을 증명합니다.
 
 ### 10. 종합 캡스톤 패턴 (`V2-10` · `V2-32` · `V2-33` · `V2-34`)

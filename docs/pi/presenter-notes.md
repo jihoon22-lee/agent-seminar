@@ -16,7 +16,7 @@
    정확히 **`1.11.0`**인지 확인합니다.
 
 2. **필수 도구 확인**
-   - `pi` (`1.11.0`), `python3` (`3.10+`), `git` (`PI-27`), `node` (`PI-28` 65+ 케이스 `node --test`).
+   - `pi` (`1.11.0`), `python3` (`3.10+`), `git` (`PI-27`), `node` (`PI-28` 200+ 케이스 `node --test`).
    - 모든 자동 검증은 `PiSandbox`(`PI_CODING_AGENT_DIR` 임시 폴더 + `PI_OFFLINE=1` + 임시 세션)와 로컬 `FakeLLM`을 사용하므로 발표자 개인 `~/.pi/agent/` 설정·`trust.json`·세션 기록을 전혀 건드리지 않습니다.
 
 3. **34개 전체 예제 자동 검증 (약 1~2분, 모델 한도 · 인터넷 불필요)**
@@ -30,7 +30,7 @@
    - `PI-01` & `PI-17` (기본 4도구 + Project Trust 매트릭스)
    - `PI-04` & `PI-18` (`.agents/skills/` + `disable-model-invocation` + 도메인 스킬 팩)
    - `PI-05` & `PI-22` (4종 `exposure` + 16도구 **52.5% 절감** + `store()` 롤백)
-   - `PI-07` & `PI-28` (`.env` 차단 + 9대 위험 명령 65+ `node --test`)
+   - `PI-07` & `PI-28` (`.env` 차단 + 9대 위험 명령 200+ `node --test`)
    - `PI-16` (Virtual Model 라우터 `router/smart` + `router/phased`)
    - `PI-31` & `PI-32` (양방향 RPC + DIY 병렬 서브에이전트 워커 풀)
    - `PI-34` (7계층 프로덕션 장애 대응·CI 캡스톤 + 단일 HTML 보고서)
@@ -88,7 +88,7 @@
 | **2. 설정·모델·Virtual Model·Trust** | 9분 | 15분 | `defaultTools` 델타, `APPEND_SYSTEM.md` 대체 함정, `registerVirtualModel`, 8리소스 Trust 경계(`AGENTS.md` 주의!) | **`PI-01`** + **`PI-17`** |
 | **3. 프롬프트 템플릿 & 도메인 스킬** | 7분 | 22분 | `.pi/prompts/*.md` 슬라이스, `registerFlag` boolean 함정, `.agents/skills/` 공용화 & `disable-model-invocation` | **`PI-04`** + **`PI-18`** |
 | **4. MCP 4종 Exposure & QuickJS Codemode** | 12분 | 34분 | `codemode`/`deferred`/`direct`/`hidden`, **16도구 52.5% 절감**, `Promise.all` 조인, `store()` 롤백, `parentToolCallId` | **`PI-22`** (또는 `PI-05`+`PI-06`) |
-| **5. TypeScript Extensions & Pi Packages** | 12분 | 46분 | 호스트 `typebox`, `tool_call`/`tool_result` 재귀 마스킹(`structuredContent`), 내장 `read` 교체, 65+ 단위 테스트, `!pattern` 필터 | **`PI-07`** + **`PI-28`** |
+| **5. TypeScript Extensions & Pi Packages** | 12분 | 46분 | 호스트 `typebox`, `tool_call`/`tool_result` 재귀 마스킹(`structuredContent`), 내장 `read` 교체, 200+ 단위 테스트, `!pattern` 필터 | **`PI-07`** + **`PI-28`** |
 | **6. 양방향 RPC · DIY 서브에이전트 · 캡스톤** | 9분 | 55분 | `--mode rpc` `steer`/`agent_settled`, 160줄 DIY 병렬 워커(`PI-32`), 3방식 비교(`PI-33`), 7계층 캡스톤(`PI-34`) | **`PI-32`** + **`PI-34`** |
 | **7. 청중 Q&A** | 5분 | 60분 | 부록 치트시트·트러블슈팅 사전 + 질문별 심화 데모 즉석 시연 | (질문별 선택 실행) |
 
@@ -107,7 +107,7 @@
 
 1. **1순위 (3분 절약)**: 3장 `PI-04`/`PI-18` 터미널 데모를 생략하고 슬라이드의 점진적 공개 3단계와 `disable-model-invocation` 표로 설명.
 2. **2순위 (3분 절약)**: 2장에서 `PI-01` 실행을 생략하고 `PI-17` 8개 리소스 매트릭스 결과만 실행해 강조.
-3. **3순위 (3분 절약)**: 5장에서 `PI-07` 실행을 빼고 `PI-28`(`node --test` 65+ 케이스 + `enforce`/`audit`)만 실행.
+3. **3순위 (3분 절약)**: 5장에서 `PI-07` 실행을 빼고 `PI-28`(`node --test` 200+ 케이스 + `enforce`/`audit`)만 실행.
 4. **4순위 (3분 절약)**: 6장에서 `PI-32` 터미널 실행은 생략하고 코드 20줄(`getPiInvocation` + `--no-approve --tools read,grep,find,ls`)만 짚은 뒤 `PI-34` 7계층 캡스톤으로 직행.
 
 > **절대 빼지 말아야 할 하이라이트 2개**: **`PI-22`(16개 MCP 도구 52.5% 스키마 절감 + `store()` 롤백)**와 **`PI-34`(7계층 통합 + QuickJS 내부 `parentToolCallId` 재귀 시크릿 마스킹 + 원문 0건 HTML 보고서)**는 Pi의 가치 제안을 한눈에 증명하므로 끝까지 유지하세요.
@@ -128,7 +128,7 @@ python3 tools/run_checks.py 04-skills-and-manual 18-skill-domain-pack-and-script
 # [데모 3] PI-22: 16개 MCP 도구 52.5% 스키마 절감 실측 + store() 트랜잭션 롤백 (4장)
 python3 tools/run_checks.py 22-codemode-discovery-and-limits
 
-# [데모 4] PI-07 & PI-28: .env 차단 + 9대 위험 명령 65+ node --test + audit/enforce (5장)
+# [데모 4] PI-07 & PI-28: .env 차단 + 9대 위험 명령 200+ node --test + audit/enforce (5장)
 node --test examples/pi/28-extension-danger-rules-and-testing/tests/rules.test.mjs
 python3 tools/run_checks.py 07-extension-tool-guard 28-extension-danger-rules-and-testing
 
@@ -179,7 +179,7 @@ python3 tools/run_checks.py 29-tui-themes-keybindings-and-rpc-ui 31-rpc-bidirect
 | **3장 · `PI-04`/`PI-18`** | `python3 tools/run_checks.py 04-skills 18-skill-domain` | `deploy-check` 자동 목록 제외 + `scan_secrets.py` `FAK***(29 chars)` | "`.agents/skills/`에 두면 Pi·OpenCode·OMP가 공유하고, 세고 스캔하는 일은 Python 스크립트에 맡깁니다." |
 | **4장 · `PI-21`/`PI-22`** | `python3 tools/run_checks.py 21-mcp-sqlite 22-codemode` | `11,437 B → 5,437 B (-52.5%)` + 실패 스크립트 `store()` 롤백 | "16개 도구만 붙여도 스키마가 반 토막 나고, 100개가 되어도 5.4 KB 상수로 고정됩니다." |
 | **4장 · `PI-20`/`PI-23`** | `python3 tools/run_checks.py 20-mcp-http 23-mcp-pitfalls` | `boot_id 1→2` HTTP 404 자동 복구 + 고장 3종 속 정상 서버 생존 | "HTTP MCP는 재기동 시 404만 제대로 주면 세션이 안 끊기고, 깨진 서버가 섞여도 정상 서버는 격리됩니다." |
-| **5장 · `PI-07`/`PI-28`** | `python3 tools/run_checks.py 07-extension-tool 28-extension-danger` | `node --test` 65+ 케이스 0.1초 통과 + `--guard-mode audit/enforce` | "보안 가드를 순수 ESM 규칙으로 빼면 모델 없이 0.1초 만에 65개 회귀 테스트를 CI에 박을 수 있습니다." |
+| **5장 · `PI-07`/`PI-28`** | `python3 tools/run_checks.py 07-extension-tool 28-extension-danger` | `node --test` 200+ 케이스 1초 안에 통과 + `--guard-mode audit/enforce` | "보안 가드를 순수 ESM 규칙으로 빼면 모델 없이 1초 안에 200개 넘는 회귀 테스트를 CI에 박을 수 있습니다." |
 | **5장 · `PI-25`/`PI-26`** | `python3 tools/run_checks.py 25-extension-builtin 26-extension-compaction` | `read` 심볼릭 링크 탈출 차단 + `[PRUNED-TOOL-RESULT]` 비파괴 압축 | "내장 `read`조차 `registerTool({ name: 'read' })`로 경로 감옥·절단·감사 헤더 버전으로 갈아 끼웁니다." |
 | **5장 · `PI-30`** | `python3 tools/run_checks.py 30-package-install` | `pi install -l` → `!extensions/deprecated.ts` 제외 → `pi remove -l` | "팀 키트를 npm 패키지로 배포하되 소비 레포에서는 글롭 `!pattern`으로 낡은 확장만 쏙 빼고 씁니다." |
 | **6장 · `PI-31`/`PI-32`** | `python3 tools/run_checks.py 31-rpc 32-diy-subagent` | `tool_execution_start` 중 `steer` 주입 / `delegate_workers` 병렬 2워커 | "코어에 서브에이전트가 없는 게 단점이 아니라 장점입니다. 160줄로 팀 규격에 딱 맞는 워커 풀을 짭니다." |
@@ -191,7 +191,7 @@ python3 tools/run_checks.py 29-tui-themes-keybindings-and-rpc-ui 31-rpc-bidirect
 2. **2장 (설정 · 가상 모델 · Trust)**: `defaultTools` 델타(`+grep,-write`)와 `shellCommandPrefix` 교체 규칙 설명 → **함정 3종**(`--append-system-prompt`가 `APPEND_SYSTEM.md`를 교체, `AGENTS.md`는 `--no-approve`에서도 로드됨, `thinkingLevels`에서 `"medium"` 누락 시 `"high"` 상향 클램핑)을 짚어 신뢰 확보 → "매번 같은 지시를 치지 않는 법"으로 3장 전환.
 3. **3장 (프롬프트 · `@file` · 스킬)**: 코드 0줄 `/명령`과 `.agents/skills/` 3대 하네스 공용화 강조 → **함정 2종**(boolean `registerFlag` 뒤 `--` 구분자 필수, `@file` + `/템플릿` 비확장)과 결정적 `scripts/`(마스킹 + 종료 코드 계약) 시연 → "외부 DB와 사내 API를 붙일 때 컨텍스트가 터지지 않으려면?"으로 4장 전환.
 4. **4장 (MCP · QuickJS Codemode)**: 4종 `exposure` 표와 **16도구 11,437 B → 5,437 B (-52.5%)** 실측치로 임팩트 극대화 → `Promise.all` 듀얼 MCP 1턴 조인, `store()` 실패 롤백, `ALL_TOOLS` 첫 턴 대신 `await api()`, `// @options` 1번 줄 제약 짚기 → "모델 판단과 무관하게 강제하는 코드 계층"으로 5장 전환.
-5. **5장 (Extensions · TUI · Packages)**: 호스트 `"typebox"` 규칙(npm 설치 0초) + `tool_call`/`tool_result`(`structuredContent` 보존!) + 내장 `read` 경로 감옥 교체 + 65+ 케이스 `node --test` + 패키지 `!pattern` 글롭 필터링 강조 → "이제 이 모든 것을 CI·IDE·멀티 워커에 엮어 보겠습니다"로 6장 전환.
+5. **5장 (Extensions · TUI · Packages)**: 호스트 `"typebox"` 규칙(npm 설치 0초) + `tool_call`/`tool_result`(`structuredContent` 보존!) + 내장 `read` 경로 감옥 교체 + 200+ 케이스 `node --test` + 패키지 `!pattern` 글롭 필터링 강조 → "이제 이 모든 것을 CI·IDE·멀티 워커에 엮어 보겠습니다"로 6장 전환.
 6. **6장 (RPC · DIY 워커 · 7계층 캡스톤)**: `--mode rpc`의 `agent_settled` & `steer` + 160줄 DIY 병렬 워커(`getPiInvocation` Bun 가상 경로 주의) + `PI-33` 3방식 비교 + `PI-34` 7계층 캡스톤으로 전체 그림 완결.
 
 ---

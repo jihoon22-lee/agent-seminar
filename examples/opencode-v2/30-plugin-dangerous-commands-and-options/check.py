@@ -13,7 +13,7 @@ LOGS = HERE / "logs"
 shutil.rmtree(LOGS, ignore_errors=True)
 
 try:
-    # 1. Node 내장 test runner로 57+ 단위 케이스 검증
+    # 1. Node 내장 test runner로 200+ 단위 케이스 검증
     node_bin = shutil.which("node")
     check("node 바이너리 존재", node_bin is not None)
     if node_bin:
@@ -27,7 +27,7 @@ try:
             timeout=30,
         )
         check(
-            "node --test 단위 테스트(차단 33건 + 허용 24건 + 옵션 3종) 전부 통과",
+            "node --test 단위 테스트(차단 136건 + 허용 67건 + 옵션·한도 6종) 전부 통과",
             unit.returncode == 0,
             (unit.stdout + "\n" + unit.stderr)[-600:],
         )

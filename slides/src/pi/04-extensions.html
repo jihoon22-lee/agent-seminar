@@ -465,7 +465,7 @@
       <tr><td><code>rm-recursive-root</code></td><td><code>rm -rf /</code> · <code>/*</code> · <code>~</code> · <code>$HOME</code> · <code>.</code></td></tr>
       <tr><td><code>git-push-force</code></td><td><code>git push -f</code> / <code>--force</code> / <code>+branch</code> (<code>--force-with-lease</code> 허용)</td></tr>
       <tr><td><code>git-reset-hard</code></td><td><code>git reset --hard</code></td></tr>
-      <tr><td><code>pipe-to-shell</code></td><td><code>curl ... | sh</code> · <code>wget ... | sudo bash</code></td></tr>
+      <tr><td><code>pipe-to-shell</code></td><td><code>curl ... | sh</code> · <code>bash &lt;(curl ...)</code></td></tr>
       <tr><td><code>chmod-recursive-777</code></td><td><code>chmod -R 777</code> · <code>a+rwx</code> · <code>chmod 777 /...</code></td></tr>
       <tr><td><code>sql-drop</code> · <code>disk-wipe</code></td><td><code>DROP TABLE/DATABASE</code> · <code>mkfs.*</code> · <code>dd of=/dev/sd*</code></td></tr>
       <tr><td><code>docker-prune</code> · <code>exfil</code></td><td><code>docker system prune -af</code> · 포크폭탄 · <code>env | curl</code></td></tr>
@@ -474,17 +474,17 @@
       <h3>오탐 방지 vs 우회 차단</h3>
       <ul class="small">
         <li><strong style="color:#2f6b45">안전 허용</strong>: <code>echo "rm -rf /"</code>, <code>grep "git reset --hard"</code>, <code>rm -rf ./dist</code>, <code>--force-with-lease</code></li>
-        <li><strong style="color:var(--warn)">우회 차단</strong>: <code>echo "$(rm -rf /)"</code> (명령 치환), <code>echo "rm -rf /" | sh</code> (파이프)</li>
+        <li><strong style="color:var(--warn)">우회 차단</strong>: <code>echo "$(rm -rf /)"</code>, <code>echo x &amp; rm -rf /</code>, <code>git -C repo reset --hard</code></li>
       </ul>
       <div class="callout small"><p><strong>디렉터리 확장 구조:</strong> <code>.pi/extensions/danger-guard/index.ts</code> + <code>rules.mjs</code>로 두어야 <code>rules.mjs</code>가 별도 확장으로 오인 로드되지 않습니다.</p></div>
     </div>
   </div>
   <div class="ref">examples/pi/28-extension-danger-rules-and-testing</div>
-  <aside class="notes"><p>단순 정규식으로 "rm -rf"만 막으면 echo나 grep 같은 문서 작업까지 오탐으로 막힙니다. 순수 규칙 모듈(rules.mjs)에서 따옴표와 명령 치환 구문을 분리해 정확도를 높였습니다.</p></aside>
+  <aside class="notes"><p>단순 정규식으로 "rm -rf"만 막으면 echo나 grep 같은 문서 작업까지 오탐으로 막힙니다. 그래서 따옴표와 일반 글자만으로 된 단순한 명령에만 예외를 주고, 명령 치환이나 파이프가 있으면 원문 전체를 검사합니다. 변수에 담아 실행하는 명령까지는 막지 못합니다.</p></aside>
 </section>
 
-<section class="slide" data-optional data-chapter="extension" data-title="PI-28 node --test 65케이스 &amp; --guard-mode">
-  <h2><span class="tag extension">PI-28</span><code>node --test</code> 65케이스 단위 테스트 &amp; <code>--guard-mode</code></h2>
+<section class="slide" data-optional data-chapter="extension" data-title="PI-28 node --test 200+ 케이스 &amp; --guard-mode">
+  <h2><span class="tag extension">PI-28</span><code>node --test</code> 200+ 케이스 단위 테스트 &amp; <code>--guard-mode</code></h2>
   <div class="cols c64">
     <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/danger-guard/index.ts" data-mark="2-6,9-11,14-16">
     export default function (pi: ExtensionAPI) {
@@ -505,18 +505,18 @@
     }
     </script>
     <div>
-      <script type="text/x-code" data-lang="bash" class="term sm" data-title="모델 없이 90ms 단위 테스트">
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="모델 없이 1초 안에 단위 테스트">
       $ node --test tests/rules.test.mjs
-      ✔ 위험 명령 39건(9개 카테고리) 차단
-      ✔ 안전 명령 26건 오탐 없이 허용
-      ✔ 파이프 우회 · 옵션 3종 검증
-      ℹ pass 6, fail 0 (89.7ms)
+      ✔ 위험 명령 135건(9개 카테고리) 차단
+      ✔ 안전 명령 73건 오탐 없이 허용
+      ✔ 옵션 · 16KB 한도 · 반복 입력 검증
+      ℹ pass 9, fail 0
       </script>
       <p class="small"><strong>점진 도입:</strong> 1주차 <code>--guard-mode audit</code>로 로그 수집 → 오탐 규칙 조정 → 2주차 <code>enforce</code> 강제 전환.</p>
     </div>
   </div>
   <div class="ref">examples/pi/28-extension-danger-rules-and-testing</div>
-  <aside class="notes"><p>순수 로직을 rules.mjs로 떼어내면 LLM 호출 없이 node --test로 65개 엣지 케이스를 0.1초 만에 CI에서 회귀 테스트할 수 있습니다. registerFlag로 등록한 플래그는 pi --help에도 자동 노출됩니다.</p></aside>
+  <aside class="notes"><p>순수 로직을 rules.mjs로 떼어내면 LLM 호출 없이 node --test로 200개가 넘는 엣지 케이스를 1초 안에 CI에서 회귀 테스트할 수 있습니다. registerFlag로 등록한 플래그는 pi --help에도 자동 노출됩니다.</p></aside>
 </section>
 
 <section class="slide" data-chapter="extension" data-title="PI-29 TUI 커스터마이징 — 테마 · 단축키 · ctx.ui">

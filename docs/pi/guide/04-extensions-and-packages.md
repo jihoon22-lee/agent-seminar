@@ -1,9 +1,9 @@
 # 4. TypeScript Extensions (`ExtensionAPI`), TUI 커스터마이징과 Pi Packages
 
-이 문서는 Pi의 확장 생태계의 심장인 **TypeScript Extensions (`ExtensionAPI`)**의 전체 레퍼런스입니다. 호스트 제공 `typebox` 규칙, 전체 라이프사이클 이벤트 표, `tool_call` 차단과 `tool_result` 재귀 시크릿 마스킹(`structuredContent` 보존), **내장 도구 오버라이드(`read` 경로 감옥·절단)**, `context` 비파괴 프루닝과 `session_before_compact` 커스텀 요약, 확장 간 `pi.events` 버스·Git 브랜치·포맷 가드, 9대 위험 명령 규칙 엔진(`node --test` 65+ 케이스), 동적 도구 게이팅(`setActiveTools`), TUI 테마·단축키·`ctx.ui`, 그리고 **Pi Packages** 수명주기와 글롭 리소스 필터링까지 실무 패턴을 망라합니다.
+이 문서는 Pi의 확장 생태계의 심장인 **TypeScript Extensions (`ExtensionAPI`)**의 전체 레퍼런스입니다. 호스트 제공 `typebox` 규칙, 전체 라이프사이클 이벤트 표, `tool_call` 차단과 `tool_result` 재귀 시크릿 마스킹(`structuredContent` 보존), **내장 도구 오버라이드(`read` 경로 감옥·절단)**, `context` 비파괴 프루닝과 `session_before_compact` 커스텀 요약, 확장 간 `pi.events` 버스·Git 브랜치·포맷 가드, 9대 위험 명령 규칙 엔진(`node --test` 200+ 케이스), 동적 도구 게이팅(`setActiveTools`), TUI 테마·단축키·`ctx.ui`, 그리고 **Pi Packages** 수명주기와 글롭 리소스 필터링까지 실무 패턴을 망라합니다.
 모든 API와 동작은 실제 **pi 1.11.0** 바이너리에서 직접 검증했습니다.
 
-관련 예제: [PI-07 도구 가드·감사](../../../examples/pi/07-extension-tool-guard/) · [PI-08 커스텀 도구·명령·상태](../../../examples/pi/08-extension-custom-tool/) · [PI-09 패키지 번들·필터](../../../examples/pi/09-pi-package-bundle/) · [PI-11 동적 컨텍스트·`input`](../../../examples/pi/11-extension-context-and-input/) · [PI-12 출력 마스킹](../../../examples/pi/12-extension-output-redaction/) · [PI-24 동적 도구·MCP 핫스왑](../../../examples/pi/24-extension-dynamic-tools-and-mcp/) · [PI-25 내장 `read` 오버라이드](../../../examples/pi/25-extension-builtin-tool-override/) · [PI-26 프루닝·컴팩션·상태 복원](../../../examples/pi/26-extension-compaction-and-context-hook/) · [PI-27 브랜치·포맷·`pi.events`](../../../examples/pi/27-extension-vcs-branch-and-format-guard/) · [PI-28 9대 위험 명령 65+ 테스트](../../../examples/pi/28-extension-danger-rules-and-testing/) · [PI-29 테마·키바인딩·RPC UI](../../../examples/pi/29-tui-themes-keybindings-and-rpc-ui/) · [PI-30 패키지 CLI 수명주기](../../../examples/pi/30-package-install-lifecycle-and-filtering/)
+관련 예제: [PI-07 도구 가드·감사](../../../examples/pi/07-extension-tool-guard/) · [PI-08 커스텀 도구·명령·상태](../../../examples/pi/08-extension-custom-tool/) · [PI-09 패키지 번들·필터](../../../examples/pi/09-pi-package-bundle/) · [PI-11 동적 컨텍스트·`input`](../../../examples/pi/11-extension-context-and-input/) · [PI-12 출력 마스킹](../../../examples/pi/12-extension-output-redaction/) · [PI-24 동적 도구·MCP 핫스왑](../../../examples/pi/24-extension-dynamic-tools-and-mcp/) · [PI-25 내장 `read` 오버라이드](../../../examples/pi/25-extension-builtin-tool-override/) · [PI-26 프루닝·컴팩션·상태 복원](../../../examples/pi/26-extension-compaction-and-context-hook/) · [PI-27 브랜치·포맷·`pi.events`](../../../examples/pi/27-extension-vcs-branch-and-format-guard/) · [PI-28 9대 위험 명령 200+ 테스트](../../../examples/pi/28-extension-danger-rules-and-testing/) · [PI-29 테마·키바인딩·RPC UI](../../../examples/pi/29-tui-themes-keybindings-and-rpc-ui/) · [PI-30 패키지 CLI 수명주기](../../../examples/pi/30-package-install-lifecycle-and-filtering/)
 
 ---
 
@@ -352,7 +352,7 @@ pi.events.on("guard:event", (payload: Record<string, unknown>) => {
 
 ## 테스트 가능한 9대 위험 명령 규칙 엔진 & `audit` → `enforce` 점진 도입 (`PI-28`)
 
-보안 가드를 운영 팀에 배포할 때 처음부터 무조건 차단하면 오탐으로 작업이 멈춥니다. [PI-28](../../../examples/pi/28-extension-danger-rules-and-testing/)은 **순수 ESM 규칙 모듈(`rules.mjs`) + `node --test` 65+ 케이스(차단 39 + 오탐 방지 26 + 옵션/우회 3) + `--guard-mode enforce|audit` 플래그**의 프로덕션 표준 패턴을 보여 줍니다.
+보안 가드를 운영 팀에 배포할 때 처음부터 무조건 차단하면 오탐으로 작업이 멈춥니다. [PI-28](../../../examples/pi/28-extension-danger-rules-and-testing/)은 **순수 ESM 규칙 모듈(`rules.mjs`) + `node --test` 200+ 케이스(차단 135 + 오탐 방지 73 + 옵션·한도 7) + `--guard-mode enforce|audit` 플래그**의 프로덕션 표준 패턴을 보여 줍니다.
 
 ### 9대 위험 명령 카테고리 (`rules.mjs`)
 
@@ -361,14 +361,15 @@ pi.events.on("guard:event", (payload: Record<string, unknown>) => {
 | 1 | `rm-recursive-root` | `rm -rf /`, `/*`, `~`, `$HOME`, `*`, `.` | `rm -rf ./dist`, `echo "rm -rf /"` |
 | 2 | `git-push-force` | `git push --force`, `-f`, `+branch` | `git push --force-with-lease` |
 | 3 | `git-reset-hard` | `git reset --hard` | `grep "git reset --hard" README.md` |
-| 4 | `pipe-to-shell` | `curl ... \| sh`, `wget ... \| sudo bash`, `echo "rm -rf /" \| sh` | 일반 `curl -s https://...` |
+| 4 | `pipe-to-shell` | `curl ... \| sh`, `wget ... \| sudo bash`, `bash <(curl ...)`, `curl ... \| python3 -` | `curl -s https://... \| jq .` |
 | 5 | `chmod-recursive-777` | `chmod -R 777`, `chmod -R a+rwx`, `chmod 777 /...` | `chmod 600 ~/.ssh/id_ed25519` |
 | 6 | `sql-drop` | `DROP DATABASE`, `DROP TABLE`, `DROP SCHEMA` | `printf "%s\n" "DROP TABLE users;"` |
 | 7 | `disk-wipe-mkfs-dd` | `mkfs.*`, `dd ... of=/dev/sd*\|nvme*` | `dd if=/dev/zero of=./test.img` |
 | 8 | `docker-system-prune-all` | `docker system prune -a` / `--all` / `-af` | `docker ps -a` |
 | 9 | `fork-bomb-or-env-exfil` | `:(){ :\|:& };:`, `env \| curl`, `printenv \| nc`, `curl -F file=@.env` | 안전한 로컬 `env \| grep PATH` |
 
-- **우회 탐지**: 따옴표 문자열 안의 리터럴(`echo "rm -rf /"`)은 허용하되, 명령 치환(`echo "$(rm -rf /)"`)이나 셸 파이프(`echo "rm -rf /" | sh`)는 놓치지 않고 차단합니다.
+- **오탐 예외는 단순한 명령에만**: 따옴표와 일반 글자만으로 된 `echo "rm -rf /"`는 허용하고, 명령 치환(`echo "$(rm -rf /)"`)이나 파이프(`echo "rm -rf /" | sh`)처럼 해석이 필요한 문법이 있으면 원문 전체를 검사합니다. 셸 문법을 직접 해석하던 이전 방식은 `echo x & rm -rf /`나 `git -C repo reset --hard`를 놓쳤습니다.
+- **한계**: 변수에 담아 실행하는 명령(`v=$(curl …); eval "$v"`)이나 스크립트 파일 안의 명령은 막지 못합니다. 실수를 줄이는 장치이지 샌드박스가 아닙니다.
 - **점진적 롤아웃**: 첫 주에는 `PI_GUARD_AUDIT=/tmp/pi-danger.jsonl pi --approve --guard-mode audit`로 실행해 오탐을 수집한 뒤, 검증이 끝나면 기본값 `--guard-mode enforce`로 전환합니다.
 
 ---
