@@ -4,14 +4,21 @@
 const SEG = "[^;&|\\n]*";
 const DANGEROUS_ROOT_TARGET =
   "[\\\\\"']*(?:\\/\\*?|~\\/?\\*?|\\$HOME\\/?\\*?|\\$\\{HOME\\}\\/?\\*?|\\*|\\.(?:\\/\\*?)?)[\\\\\"']*";
+// git과 하위 명령 사이에 전역 옵션(-C <경로>, -c <설정> 등)이 있으면 옵션을 해석하지 않고 뒤에서 하위 명령을 찾습니다.
+const GIT = "\\bgit\\s+(?:-[^]*?\\s)?";
 const BOUNDARY = "(?=\\s|$|[;&|)}<>`\"'])";
 
-// 파이프 뒤에서 표준 입력을 코드로 실행하는 단계: sh, /bin/bash, sudo -E bash, env A=1 bash, python3(인자 없음) 등
+// 셸 단어 하나: 이스케이프, 따옴표, $( … ) 와 일반 글자가 이어진 것
+const WORD = `(?:\\\\[^]|"(?:[^"\\\\]|\\\\[^])*"|'[^']*'|\\$\\([^)]*\\)|\\$(?!\\()|[^\\s|;&"'\\\\$])+`;
 const PATH_PREFIX = "(?:[^\\s|;&]*\\/)?";
 const SHELL = `${PATH_PREFIX}(?:ba|z|da|k)?sh(?![\\w.-])`;
-const INTERPRETER = `${PATH_PREFIX}(?:python[\\d.]*(?:[ \\t]+-[uBEIsS]+(?=\\s|$))*|node|perl|ruby|php)[ \\t]*(?:-(?:\\s|$)|(?=$|[\\n;&|)}"'\`#<>]|\\d[<>]))`;
-const WRAPPER = "(?:sudo|env|command|exec|nohup|time|timeout|nice|stdbuf)\\s+(?:[^\\s|;&]+\\s+)*?";
-const STDIN_EXEC = `\\|&?\\s*(?:\\w+=[^\\s|;&]*\\s+)*(?:${WRAPPER})?(?:${SHELL}|${INTERPRETER})`;
+// 인터프리터는 인라인 코드(-c, -m, -e)나 스크립트 파일이 분명할 때만 통과시킵니다. 그 외에는 표준 입력을 실행한다고 봅니다.
+const FLAGS = "(?:\\s+--?\\w[^\\s|;&]*)*\\s+";
+const INTERPRETER =
+  `${PATH_PREFIX}(?:python[\\d.]*(?![\\w.-])(?!${FLAGS}(?:-[bBdEiIOPqsSuvx]*[cm]\\b|[^\\s|;&-][^\\s|;&]*\\.py\\b))` +
+  `|(?:node|perl|ruby|php)(?![\\w.-])(?!${FLAGS}(?:-[lnaip0w]*e\\b|--eval\\b|[^\\s|;&-][^\\s|;&]*\\.(?:[cm]?js|ts|pl|rb|php)\\b)))`;
+const WRAPPER = `(?:sudo|env|command|exec|nohup|time|timeout|nice|stdbuf)\\s+(?:${WORD}\\s+)*?`;
+const STDIN_EXEC = `\\|&?\\s*(?:\\w+=(?:${WORD})?\\s+)*(?:${WRAPPER})?(?:${SHELL}|${INTERPRETER})`;
 // 내려받은 내용을 인자로 실행하는 형태의 앞부분: <(curl …), $(curl …), `curl …`
 const FETCHED = "\\s+(?:<\\s+|<<<\\s*)?[\"']?(?:<\\(|\\$\\(|`)\\s*(?:curl|wget)\\b";
 
@@ -24,11 +31,11 @@ export function buildBuiltinRules(opts = {}) {
 
   const gitPushForcePattern = allowLease
     ? new RegExp(
-        `\\bgit\\s+push\\b${SEG}\\s(?:--force(?![-\\w])|-(?!-)[A-Za-z]*f[A-Za-z]*${BOUNDARY}|\\+[^\\s;&|)]+)`,
+        `${GIT}push\\b${SEG}\\s(?:--force(?![-\\w])|-(?!-)[A-Za-z]*f[A-Za-z]*${BOUNDARY}|\\+[^\\s;&|)]+)`,
         "i",
       )
     : new RegExp(
-        `\\bgit\\s+push\\b${SEG}\\s(?:--force(?:-[\\w-]+)?(?![-\\w])|-(?!-)[A-Za-z]*f[A-Za-z]*${BOUNDARY}|\\+[^\\s;&|)]+)`,
+        `${GIT}push\\b${SEG}\\s(?:--force(?:-[\\w-]+)?(?![-\\w])|-(?!-)[A-Za-z]*f[A-Za-z]*${BOUNDARY}|\\+[^\\s;&|)]+)`,
         "i",
       );
 
@@ -41,7 +48,7 @@ export function buildBuiltinRules(opts = {}) {
         `^(?=([^]*?\\b(?:curl|wget|echo|printf)\\b))\\1[^]*?${STDIN_EXEC}` +
           `|(?:^|[\\s(/])(?:ba|z|da|k)?sh(?:\\s+-\\S+)*${FETCHED}` +
           `|(?:^|[\\s(])(?:eval|source|\\.)${FETCHED}`,
-        "i",
+        "", // -E 와 -e 를 구분해야 하므로 대소문자를 가립니다.
       ),
       message:
         "원격 또는 동적 문자열을 파이프로 셸에 바로 실행(| sh / | bash)하는 것은 차단됩니다. 스크립트를 파일로 검토한 뒤 실행하세요.",
@@ -67,7 +74,7 @@ export function buildBuiltinRules(opts = {}) {
     {
       id: "git-reset-hard",
       category: "git-worktree-wipe",
-      pattern: new RegExp(`\\bgit\\s+reset\\b${SEG}--hard\\b`, "i"),
+      pattern: new RegExp(`${GIT}reset\\b${SEG}--hard\\b`, "i"),
       message:
         "git reset --hard 는 커밋되지 않은 변경 사항을 영구 삭제합니다. 먼저 커밋해 두거나 git reset --soft 를 사용하세요.",
     },
@@ -193,15 +200,7 @@ function spellings(text) {
   const joined = text.replace(/\\\r?\n/g, "").replace(/(\|&?)[ \t]*(?:#[^\n]*)?\n\s*/g, "$1 ");
   // 따옴표 안의 ; & | 가 명령 구분자로 보이지 않게 합니다.
   const masked = joined.replace(PLAIN_QUOTED, (quoted) => quoted.replace(/[;&|\n]/g, "_"));
-  // git과 하위 명령 사이의 전역 옵션(-C <경로>, -c <설정>, --no-pager 등)을 지웁니다.
-  // 값은 "$HOME"/repo 처럼 따옴표와 글자가 이어진 한 단어일 수 있습니다.
-  const value = `(?:"(?:[^"\\\\]|\\\\[^])*"|'[^']*'|\\\\[^]|[^\\s"'\\\\])+`;
-  const withValue = "(?:git-dir|work-tree|namespace|config-env)";
-  const gitGlobals = new RegExp(
-    `\\bgit(?:\\s+(?:-[Cc]\\s+${value}|--${withValue}[=\\s]\\s*${value}|-[pP]\\b|--(?!${withValue}\\b)[a-z][a-z-]*(?:=${value})?))+(?=\\s)`,
-    "g",
-  );
-  return new Set([text, joined, masked, joined.replace(gitGlobals, "git"), masked.replace(gitGlobals, "git")]);
+  return new Set([text, joined, masked]);
 }
 
 /** unless 예외는 규칙에 걸린 조각마다 따로 확인합니다. 옆 명령이나 주석에 적힌 옵션은 인정하지 않습니다. */

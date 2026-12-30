@@ -141,7 +141,7 @@ omp ttsr test --source tool --tool edit --path app/worker.py "model.eval()"
 omp ttsr test --source tool --tool edit --path app/worker.py "eval(user_input)"
 cd -
 
-# 5장: 위험 명령 규칙 단위 테스트 145건
+# 5장: 위험 명령 규칙 단위 테스트 156건
 node --test examples/omp/28-extension-danger-rules-and-testing/tests/rules.test.mjs
 ```
 
@@ -186,7 +186,7 @@ export PI_CODING_AGENT_DIR="$(mktemp -d)"
 → "설정과 문서로 안 되는 일은 코드로 합니다."
 
 **5장. 확장과 플러그인**
-`tool_call`에서 막고 `tool_result`에서 가린다는 두 문장으로 요약됩니다. 강조할 것은 가드도 코드이므로 테스트해야 한다는 점입니다. `OMP-28`의 145건이 1초 안에 끝나는 모습을 보여 주고, 처음에는 `audit`으로 기록만 하다가 `enforce`로 바꾸는 도입 순서를 권하세요.
+`tool_call`에서 막고 `tool_result`에서 가린다는 두 문장으로 요약됩니다. 강조할 것은 가드도 코드이므로 테스트해야 한다는 점입니다. `OMP-28`의 156건이 1초 안에 끝나는 모습을 보여 주고, 처음에는 `audit`으로 기록만 하다가 `enforce`로 바꾸는 도입 순서를 권하세요.
 → "이제 여러 에이전트가 함께 일할 때를 보겠습니다."
 
 **6장. 서브에이전트·보안·CI**
