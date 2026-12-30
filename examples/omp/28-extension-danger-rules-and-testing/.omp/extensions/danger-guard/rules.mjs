@@ -265,10 +265,12 @@ function spellings(text) {
 function violates(rule, text) {
   if (!rule.pattern.test(text)) return false;
   if (!rule.unless) return true;
-  const hits = text.split(/[;&|\n]+/).filter((piece) => rule.pattern.test(piece));
-  // 여러 조각에 걸쳐서만 걸리면 어느 옵션이 그 명령의 것인지 알 수 없으므로 예외를 주지 않습니다.
-  if (!hits.length) return true;
-  return hits.some((piece) => !rule.unless.test(piece.replace(/(^|\s)#[^]*$/, "")));
+  // 예외에 해당하는 명령만 지우고 다시 봅니다. $(…; …)처럼 여러 조각에 걸친 명령은 남아서 예외를 받을 수 없습니다.
+  const rest = text.split(/([;&|\n]+)/).map((piece) => {
+    const exempt = rule.pattern.test(piece) && rule.unless.test(piece.replace(/(^|\s)#[^]*$/, ""));
+    return exempt ? "" : piece;
+  });
+  return rule.pattern.test(rest.join(""));
 }
 
 /**

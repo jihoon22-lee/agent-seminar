@@ -100,6 +100,8 @@ with OpenCodeV2Sandbox("v2-20") as sb:
     (tmp_dirty / "conf.json").write_text('{"db_password": "json-dummy-4411", "api_key": "json-dummy-5522", "pwd": "undetected-dummy"}\n', encoding="utf-8")
     (tmp_dirty / "conf.yml").write_text("api_key: yaml-dummy-6633\ntoken: ${CI_TOKEN}\n", encoding="utf-8")
     (tmp_dirty / "client.py").write_text(f'KEY = "{syn_llm}"\ntoken = load_token()\n', encoding="utf-8")
+    # URL의 사용자 이름도 토큰일 수 있으므로 키 이름처럼 출력되면 안 된다.
+    (tmp_dirty / "urls.txt").write_text(f"https://corp-user-dummy:url-dummy-8899@db.example/x\nhttps://bot-user-dummy:{syn_ghp}@git.example/x\n", encoding="utf-8")
     p_env = subprocess.run(
         [sys.executable, str(SCAN_SCRIPT), "--json", str(tmp_dirty)],
         capture_output=True, text=True, encoding="utf-8", check=False,
@@ -129,8 +131,8 @@ with OpenCodeV2Sandbox("v2-20") as sb:
         and "env-file" in env_rules
         and "known-token-prefix" in env_rules
         and syn_ghp not in p_env.stdout
-        and all(raw not in p_env.stdout for raw in (syn_aws, syn_llm, "json-dummy", "yaml-dummy", "undetected-dummy"))
-        and [env_files.count(n) for n in (".env", "conf.json", "conf.yml", "client.py")] == [3, 2, 1, 1]
+        and all(raw not in p_env.stdout for raw in (syn_aws, syn_llm, "json-dummy", "yaml-dummy", "undetected-dummy", "url-dummy", "user-dummy"))
+        and [env_files.count(n) for n in (".env", "conf.json", "conf.yml", "client.py", "urls.txt")] == [3, 2, 1, 1, 2]
         and unreadable_ok,
         f"files={env_files} locked_rc={p_locked.returncode}\n{p_env.stdout[:400]}",
     )

@@ -300,7 +300,9 @@ test("unless exception applies only to the command that matched", () => {
   // Only the whole text matches here, so the option cannot be tied to the delete command.
   const loose = { extraRules: [{ id: "kubectl-delete", pattern: "\\bkubectl\\s[^]*?\\bdelete\\b", unless: "--dry-run" }] };
   assert.equal(evaluateCommand("kubectl --context $(cd x; pwd) delete pod a; echo --dry-run", loose).blocked, true);
+  assert.equal(evaluateCommand("kubectl delete pod b --dry-run; kubectl --context $(cd x; pwd) delete pod a", loose).blocked, true);
   assert.equal(evaluateCommand("kubectl delete pod a --dry-run", loose).blocked, false);
+  assert.equal(evaluateCommand("cd x && kubectl delete pod a --dry-run | head", loose).blocked, false);
 });
 
 test("commands too long to inspect are blocked, not allowed", () => {
