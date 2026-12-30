@@ -1,0 +1,6 @@
+# 배포 릴리스 컨텍스트 (V2-17 --file 첨부 테스트용)
+RELEASE_TAG=v2.6.7-rc1
+SERVICE_NAME=checkout-api
+ROLLOUT_REGION=ap-northeast-2
+OWNER_TEAM=platform-reliability
+NOTES=카나리 10% 배포 후 오류율 0.1% 미만이면 전체 롤아웃 진행

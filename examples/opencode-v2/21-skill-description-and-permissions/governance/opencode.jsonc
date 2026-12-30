@@ -1,0 +1,9 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // OpenCode v2 permissions 배열: 마지막 일치 규칙이 이긴다 (last-match-wins)
+  "permissions": [
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "deploy-*", "effect": "deny" },
+    { "action": "skill", "resource": "audit-*", "effect": "ask" }
+  ]
+}

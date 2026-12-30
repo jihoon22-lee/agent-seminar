@@ -1,41 +1,107 @@
-<section class="slide divider" data-chapter="policy" data-title="3. 설정 계층과 정책">
+<section class="slide divider" data-chapter="policy" data-title="3. 설정 계층 · 정책 · 에이전트">
   <div class="cols c46 center">
     <div>
       <div class="num">3</div>
-      <h2>설정·정책</h2>
-      <p class="lead">4계층 설정 소스, cli.json 분리, { action, resource, effect } 정책 모델</p>
+      <h2>설정·정책·에이전트</h2>
+      <p class="lead">5계층 탐색 우선순위, cli.json 분리, permissions[] 정책 모델, 커스텀 에이전트</p>
     </div>
     <x-diagram focus="policy"></x-diagram>
   </div>
-  <aside class="notes"><p>9분. 사내 보안팀과 개발팀이 가장 관심 있어 하는 Managed Policy와 권한 배열을 다룹니다.</p></aside>
+  <aside class="notes">
+    <p>9분. 모노레포와 사내 보안 환경에서 가장 자주 헷갈리는 설정 계층 우선순위, 변수 치환, permissions 배열, 커스텀 에이전트와 플러그인 경계를 다룹니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-chapter="policy" data-title="설정 4계층과 cli.json">
-  <h2>설정은 4계층으로 쌓이고, TUI 설정은 분리되었습니다</h2>
-  <div class="flow sm" style="margin:8px 0 28px">
-    <div class="node"><b>① 전역 사용자</b><code>~/.config/opencode/<br>opencode.jsonc</code></div>
+<section class="slide" data-chapter="policy" data-title="설정 5계층과 cli.json 분리">
+  <h2>설정은 5계층으로 쌓이고, 터미널 설정은 <code>cli.json</code>에 분리</h2>
+  <div class="flow sm" style="margin:6px 0 26px">
+    <div class="node"><b>① 전역</b><code>~/.config/opencode/<br>opencode.jsonc</code></div>
     <div class="arrow">›</div>
-    <div class="node config"><b>② 프로젝트</b><code>opencode.jsonc</code><br><code>.opencode/</code></div>
+    <div class="node config"><b>② 환경 파일</b><code>OPENCODE_CONFIG</code><br><span class="tiny muted">(프로젝트보다 먼저!)</span></div>
     <div class="arrow">›</div>
-    <div class="node service"><b>③ 런타임 오버레이</b><code>OPENCODE_CONFIG</code><br><code>..._CONTENT</code></div>
+    <div class="node service"><b>③ 프로젝트</b>직접 <code>opencode.jsonc</code><br>→ <code>.opencode/</code></div>
     <div class="arrow">›</div>
-    <div class="node rule fill"><b>④ Managed (최우선)</b><code>/etc/opencode/<br>opencode.json</code></div>
+    <div class="node policy"><b>④ 인라인</b><code>OPENCODE_CONFIG<br>_CONTENT</code></div>
+    <div class="arrow">›</div>
+    <div class="node rule fill"><b>⑤ Managed</b><code>/etc/opencode/<br>opencode.json</code></div>
   </div>
   <div class="cols">
     <ul class="small">
-      <li><strong>Managed 정책이 최우선</strong>: 조직이 금지한 규칙(원격 페어링 차단, 모델/MCP 제한)을 개인·프로젝트가 덮어쓸 수 없다</li>
-      <li><strong><code>cli.json</code> 분리</strong>: 키바인딩·화면 테마 같은 터미널 클라이언트 설정은 <code>~/.config/opencode/cli.json</code> 하나로 통합</li>
+      <li><strong><code>cli.json</code> 분리</strong>: 키바인딩·화면 테마 등 터미널 UI 설정은 <strong>전역 <code>~/.config/opencode/cli.json</code>에만</strong> 둔다 (v1 <code>tui.json</code> 대체, 프로젝트 설정과 분리)</li>
+      <li><strong>Managed 정책 최우선</strong>: 조직이 금지한 규칙(페어링 차단, 모델·MCP 제한)을 개인·프로젝트가 덮어쓸 수 없다</li>
     </ul>
-    <div class="callout small">
-      <p><strong>v2의 <code>debug config</code> 출력 변화</strong></p>
-      <p>v1처럼 합쳐진 단일 객체가 아니라 <strong>설정 소스 배열</strong>(<code>directory</code>, <code>document</code>)을 보여 줍니다. 어느 파일에서 어떤 설정이 들어왔는지 출처를 바로 추적합니다.</p>
+    <div class="callout">
+      <p class="small"><strong>v2 <code>debug config</code> 출력의 혁신</strong></p>
+      <p class="tiny">병합된 단일 객체 대신 <strong>설정 소스 배열</strong>(<code>type: "document"</code>, <code>path</code>, <code>info</code>)을 로드 순서대로 출력해 어느 파일이 최종 승리하는지 바로 추적합니다.</p>
     </div>
   </div>
   <div class="ref">examples/opencode-v2/02-config-layers-policy</div>
-  <aside class="notes"><p>Managed 정책이 최우선이라는 점이 엔터프라이즈 도입에서 결정적입니다.</p></aside>
+  <aside class="notes">
+    <p>v1에서 tui.json과 opencode.json에 섞여 있던 터미널 환경 설정이 v2에서는 전역 cli.json 하나로 깔끔하게 분리되었습니다. 프로젝트 저장소에는 팀 공용 opencode.jsonc만 커밋하면 됩니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-chapter="policy" data-title="V2-02 정책 배열 모델">
+<section class="slide" data-chapter="policy" data-title="V2-15 탐색 우선순위 실증">
+  <h2><span class="tag policy">V2-15</span>모노레포 탐색 우선순위 실증 (아래가 이긴다)</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="text" class="term sm" data-title="packages/billing/에서 실행한 debug config 실제 순서" data-mark="2,5,7">
+    1. ~/.config/opencode/opencode.jsonc        (전역 기본값)
+    2. $OPENCODE_CONFIG (team-overlay.jsonc)    ← 프로젝트보다 먼저!
+    3. <root>/opencode.jsonc                    (echo ... deny)
+    4. <root>/packages/billing/opencode.jsonc   (하위 직접 설정)
+    5. <root>/.opencode/opencode.jsonc          (allow ← 3·4 덮어씀!)
+    6. <root>/packages/billing/.opencode/opencode.jsonc
+    7. $OPENCODE_CONFIG_CONTENT                 (deny ← 최우선 재차단!)
+    </script>
+    <div>
+      <div class="callout warn">
+        <p class="small"><strong>실무에서 가장 많이 속는 2가지</strong></p>
+        <p class="tiny">① <code>OPENCODE_CONFIG</code>는 프로젝트 설정을 덮어쓰지 못합니다. CI에서 프로젝트 규칙까지 강제 덮어쓰려면 <strong><code>OPENCODE_CONFIG_CONTENT</code></strong>를 쓰세요.</p>
+        <p class="tiny">② <strong>루트 <code>.opencode/opencode.jsonc</code></strong>가 하위 폴더의 직접 <code>packages/billing/opencode.jsonc</code>보다 <strong>나중에 평가</strong>되어 덮어씁니다!</p>
+      </div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/15-config-variables-and-precedence</div>
+  <aside class="notes">
+    <p>V2-15 check.py에서 packages/billing 하위 폴더에서 실제로 7개 레이어를 모두 올려 검증했습니다. 직접 opencode.jsonc를 루트→하위 순으로 다 읽은 뒤에, 다시 .opencode/opencode.jsonc를 루트→하위 순으로 읽는 2-pass 탐색이 핵심입니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="policy" data-title="V2-15 {env:VAR} · {file:./rel} 치환 &amp; 시크릿 마스킹">
+  <h2><span class="tag policy">V2-15</span><code>{env:VAR}</code> · <code>{file:./rel}</code> 치환과 시크릿 마스킹</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="jsonc" class="sm" data-title="opencode.jsonc (시크릿 하드코딩 제거)" data-mark="2,7-8">
+    {
+      "username": "{file:./snippets/operator-note.txt}",
+      "provider": {
+        "demo": {
+          "npm": "@ai-sdk/openai-compatible",
+          "options": {
+            "baseURL": "{env:DEMO_API_BASE_URL}",
+            "apiKey": "{file:./snippets/demo-api-key.txt}"
+          }
+        }
+      }
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong><code>{env:VAR}</code></strong>: 환경 변수 값으로 치환. 미설정 변수여도 크래시 없이 빈 문자열 <code>""</code></li>
+        <li><strong><code>{file:./rel}</code></strong>: 해당 <code>opencode.jsonc</code> 위치 기준 상대 경로 파일 읽기 + 끝 개행(<code>\n</code>) 자동 제거</li>
+        <li><strong>마스킹 vs 실제 전송</strong>: <code>debug config</code> 출력에서 <code>apiKey</code>는 <code>"***"</code>로 가려지지만, 실제 LLM HTTP 요청 <code>Authorization: Bearer</code>에는 <strong>원문 키가 정상 전달</strong>됨</li>
+      </ul>
+      <div class="callout warn">
+        <p class="tiny">오타 난 변수명·없는 파일 경로도 조용히 <code>""</code>가 됩니다. 인증 실패 시 <code>debug config</code>로 <code>baseURL</code>과 상대 경로 기준을 먼저 확인하세요.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/15-config-variables-and-precedence</div>
+  <aside class="notes">
+    <p>V2-15의 AuthCaptureLLM이 실제 HTTP Authorization 헤더를 캡처해 {file:./snippets/demo-api-key.txt} 원문이 그대로 전송됨을 확인하고, 동시에 debug config JSON에는 "***"로 마스킹되어 있음을 증명합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="policy" data-title="V2-02 permissions[] 배열 모델">
   <h2><span class="tag policy">V2-02</span>권한은 <code>{ action, resource, effect }</code> 순서 배열입니다</h2>
   <div class="cols c64">
     <script type="text/x-code" data-lang="jsonc" class="sm" data-title="opencode.jsonc" data-mark="4-7">
@@ -51,21 +117,23 @@
     </script>
     <div>
       <ul class="small">
-        <li><strong>마지막 일치가 이긴다</strong>(last-match-wins)</li>
-        <li><code>deny</code> 규칙은 <code>--auto</code> 자동 승인 모드에서도 <strong>무조건 차단</strong></li>
-        <li>세분화된 기능 정책 지원: <code>mcp.use</code>, <code>skill.use</code>, <code>plugin.use</code>, <code>integration.use</code>, <code>experimental.server.pair</code></li>
-        <li>확인 명령: <code>opencode --standalone debug agents</code></li>
+        <li><strong>마지막 일치가 이긴다</strong>(last-match-wins) — 넓은 <code>*</code>을 앞, 예외 <code>deny</code>를 뒤에 배치</li>
+        <li><code>deny</code> 규칙은 <code>--auto</code> 자동 승인 모드에서도 <strong>무조건 차단</strong>(<code>status: error</code>)</li>
+        <li>기능 정책(<code>policies</code>): <code>mcp.use</code>, <code>skill.use</code>, <code>plugin.use</code>, <code>integration.use</code>, <code>experimental.server.pair</code></li>
+        <li>최종 병합 확인: <code>opencode --standalone debug agents</code></li>
       </ul>
     </div>
   </div>
   <div class="ref">examples/opencode-v2/02-config-layers-policy</div>
-  <aside class="notes"><p>V2-02 check.py에서 --auto로 실행해도 git push* deny가 실제로 status:error로 막히는 것을 검증했습니다.</p></aside>
+  <aside class="notes">
+    <p>V2-02 check.py에서 --auto를 켜고 git push origin main을 호출해도 status: error로 차단되고, 같은 세션에서 허용된 echo ALLOWED-CMD는 정상 실행되는 것을 확인합니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-optional data-chapter="policy" data-title="기본 에이전트 정책과 external_directory">
-  <h2><code>debug agents</code>로 보는 v2 기본 정책과 주의점</h2>
+<section class="slide" data-optional data-chapter="policy" data-title="기본 build 에이전트 정책 &amp; external_directory">
+  <h2>기본 <code>build</code> 에이전트 정책과 <code>external_directory</code> 경계</h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="json" class="sm" data-title="opencode --standalone debug agents (build 발췌)">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="opencode --standalone debug agents (build 발췌)" data-mark="3-5,6-7">
     "permissions": [
       { "action": "*", "resource": "*", "effect": "allow" },
       { "action": "read", "resource": "*.env", "effect": "ask" },
@@ -76,44 +144,81 @@
     ]
     </script>
     <div>
-      <div class="callout warn small">
-        <p><strong>v2 기본값 변화: <code>external_directory</code> 기본 허용</strong></p>
-        <p>v1과 달리 프로젝트 바깥 폴더 파일 접근에 매번 승인 창을 띄우지 않습니다. <code>--worktree</code> 병렬 작업 시 형제 폴더로 넘어가지 않도록 민감 경로는 명시적 <code>deny</code>나 플러그인 가드로 경계를 잡으세요.</p>
+      <div class="callout warn">
+        <p class="small"><strong>v2 기본값 변화: <code>external_directory</code> 기본 허용</strong></p>
+        <p class="tiny">v1과 달리 프로젝트 바깥 폴더 접근에 매번 승인 창을 띄우지 않습니다. <code>--worktree</code> 병렬 작업 시 형제 폴더로 넘어가지 않도록 민감 경로는 명시적 <code>deny</code>나 플러그인 가드로 경계를 잡으세요.</p>
       </div>
-      <p class="small muted" style="margin-top:16px">또한 <code>*.env</code> 기본 <code>ask</code>는 <code>--auto</code>에서 통과되므로, 완전 차단은 <code>deny</code> 정책이나 플러그인(V2-07)이 필요합니다.</p>
+      <p class="small muted" style="margin-top:18px">또한 <code>*.env</code> 기본 <code>ask</code>는 <code>--auto</code>에서 자동 승인되므로, 완전 차단이 필요하면 <code>effect: "deny"</code> 또는 V2-07 플러그인을 함께 걸어야 합니다.</p>
     </div>
   </div>
-  <aside class="notes"><p>이 JSON은 opencode v2.6.7의 debug agents 실제 출력입니다.</p></aside>
+  <div class="ref">examples/opencode-v2/02-config-layers-policy</div>
+  <aside class="notes">
+    <p>이 JSON은 opencode v2.6.7의 debug agents 실제 출력 발췌입니다. *.env.* 뒤에 *.env.example allow가 놓여 last-match-wins로 템플릿 파일만 열어 주는 구조가 눈에 띕니다.</p>
+  </aside>
 </section>
 
-<section class="slide demo" data-chapter="policy" data-title="데모: V2-02 설정·정책">
+<section class="slide" data-optional data-chapter="policy" data-title="3대 진단 명령: debug config · agents · paths">
+  <h2>3대 진단 명령: <code>debug config</code> · <code>agents</code> · <code>paths</code></h2>
+  <table class="compact">
+    <tr><th class="policy">명령</th><th class="policy"><code>--standalone</code></th><th class="policy">무엇을 보여 주나</th></tr>
+    <tr><td><code>opencode --standalone debug config</code></td><td class="yes">지원 (권장)</td><td>전역→<code>OPENCODE_CONFIG</code>→직접→<code>.opencode/</code>→<code>CONTENT</code> 소스 배열과 치환·정규화 결과</td></tr>
+    <tr><td><code>opencode --standalone debug agents</code></td><td class="yes">지원 (권장)</td><td>기본(<code>build</code>/<code>plan</code>/<code>explore</code> 등) + 커스텀 에이전트별 최종 <code>permissions[]</code> 목록</td></tr>
+    <tr><td><code>opencode debug paths [name]</code></td><td class="no"><strong>사용 불가!</strong></td><td><code>home</code>·<code>data</code>·<code>cache</code>·<code>config</code>·<code>state</code>·<code>tmp</code>·<code>bin</code>·<code>log</code>·<code>repos</code>·<code>db</code> 10개 경로 출력</td></tr>
+  </table>
+  <div class="gap"></div>
+  <div class="cols">
+    <div class="callout warn">
+      <p class="small"><strong>함정: <code>debug paths --standalone</code>은 오류 종료</strong></p>
+      <p class="tiny"><code>debug paths</code>는 서버를 띄우지 않는 순수 로컬 명령이라 <code>--standalone</code>을 넘기면 <code>Unrecognized flag: --standalone</code>(rc≠0)으로 실패합니다 (V2-15 실증).</p>
+    </div>
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="실제 사용 예">
+    $ opencode debug paths config
+    /home/user/.config/opencode
+    $ opencode debug paths db
+    /home/user/.local/share/opencode/opencode.db
+    # 그 외 서버 힙 진단: opencode debug heap-dump
+    </script>
+  </div>
+  <div class="ref">examples/opencode-v2/15-config-variables-and-precedence</div>
+  <aside class="notes">
+    <p>v1에 있던 debug skill은 v2.6.7에 없고 대신 agents, config, heap-dump, paths 4개가 제공됩니다. 자동화 래퍼에서 모든 명령에 일괄 --standalone을 붙이다가 debug paths에서 깨지는 사례가 흔하므로 주의하세요.</p>
+  </aside>
+</section>
+
+<section class="slide demo" data-chapter="policy" data-title="데모: V2-02 &amp; V2-15 설정 우선순위·정책">
   <div class="demo-mark">데모</div>
-  <h2>설정 계층과 <code>deny</code> 정책 강제 검증</h2>
+  <h2>설정 우선순위(V2-15)와 <code>deny</code> 강제(V2-02) 확인</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="bash" data-title="Terminal">
-    $ cd examples/opencode-v2/02-config-layers-policy
-    $ opencode --standalone debug config
-    $ opencode --standalone debug agents | head -n 30
-    $ python3 check.py
+    <script type="text/x-code" data-lang="bash" class="sm" data-title="Terminal">
+    $ python3 examples/opencode-v2/02-config-layers-policy/check.py
     [PASS] debug config가 전역/OPENCODE_CONFIG/프로젝트 소스를 모두 나열
-    [PASS] build 에이전트 기본 정책에 *.env ask 및 *.env.example allow 포함
     [PASS] deny 규칙(git push*)은 --auto에서도 차단(status:error)
     [PASS] 허용된 shell 명령(echo ALLOWED-CMD)은 정상 실행
+
+    $ python3 examples/opencode-v2/15-config-variables-and-precedence/check.py
+    [PASS] 3) debug paths에 --standalone 전달 시 Unrecognized flag 오류로 실패
+    [PASS] 4) {env:VAR}·{file:...} 치환 성공 및 apiKey 마스킹(***) 확인
+    [PASS] 5) 순서: global < OPENCODE_CONFIG < 직접 < .opencode/ < CONTENT
+    [PASS] 7) .opencode/(allow)가 직접(deny)을 이기고, CONTENT(deny)가 재차단
+    [PASS] 8) {file:./key.txt} apiKey가 실제 HTTP Authorization 헤더에 원문 전달
+    == 9 checks, 0 failed, 0 warnings
     </script>
     <ol class="steps small">
-      <li><code>debug config</code>로 소스 배열 추적</li>
-      <li><code>debug agents</code>로 최종 적용 규칙 확인</li>
-      <li><code>--auto</code>에서도 <code>deny</code>가 이기는지 검증</li>
+      <li><code>debug config</code>로 7단계 모노레포 소스 순서 확인</li>
+      <li><code>{file:}</code> 키가 마스킹(<code>***</code>)되면서도 실제 Bearer로 전송됨을 확인</li>
+      <li><code>--auto</code>에서도 최종 <code>deny</code>가 이기는지 검증</li>
     </ol>
   </div>
-  <div class="ref">examples/opencode-v2/02-config-layers-policy</div>
-  <aside class="notes"><p>설정이 의도대로 안 먹을 때는 항상 debug config와 debug agents 두 명령부터 실행합니다.</p></aside>
+  <div class="ref">examples/opencode-v2/15-config-variables-and-precedence</div>
+  <aside class="notes">
+    <p>설정이 의도대로 안 먹을 때는 항상 debug config와 debug agents 두 명령으로 실제 로드 순서와 최종 규칙 배열부터 눈으로 확인하는 습관이 가장 빠릅니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-optional data-chapter="policy" data-title="V2-13 커스텀 에이전트 & 명령">
-  <h2><span class="tag policy">V2-13</span>마크다운 커스텀 에이전트(<code>.opencode/agents/</code>) &amp; <code>/명령</code></h2>
+<section class="slide" data-optional data-chapter="policy" data-title="V2-13 커스텀 에이전트 &amp; 명령어">
+  <h2><span class="tag policy">V2-13</span>커스텀 에이전트(<code>.opencode/agents/</code>) &amp; 명령(<code>commands/</code>)</h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="md" class="sm" data-title=".opencode/agents/reviewer.md" data-mark="2,4,8-14">
+    <script type="text/x-code" data-lang="md" class="sm" data-title=".opencode/agents/reviewer.md" data-mark="2,4,7-9">
     ---
     name: Reviewer
     description: 읽기 전용 코드 리뷰 에이전트
@@ -135,11 +240,76 @@
       3줄로 요약하세요: $ARGUMENTS
       </script>
       <ul class="small">
-        <li><code>opencode --standalone debug agents</code>에 <code>Reviewer</code>가 자동 등록</li>
-        <li><code>--agent Reviewer</code> 실행 시 <code>--auto</code>여도 <code>shell</code>·<code>write</code>가 강제 차단되고 <code>read</code>만 허용됨</li>
+        <li><code>debug agents</code>에 <code>Reviewer</code>가 자동 등록되고 파일 저장 시 <strong>즉시 핫리로드</strong></li>
+        <li><code>--agent Reviewer --auto</code> 실행 시 <code>shell</code>·<code>write</code>는 차단되고 <code>read</code>만 허용 (V2-13 실증)</li>
+        <li>JSON에 긴 프롬프트를 넣지 않고 마크다운으로 git 리뷰 가능</li>
       </ul>
     </div>
   </div>
   <div class="ref">examples/opencode-v2/13-custom-agents-and-commands</div>
-  <aside class="notes"><p>JSON 설정에 긴 프롬프트를 넣지 않고 마크다운 파일로 에이전트와 명령을 관리하면 git 리뷰와 핫리로드가 훨씬 편합니다.</p></aside>
+  <aside class="notes">
+    <p>복수형 디렉터리(.opencode/agents/, .opencode/commands/)에 마크다운 파일을 두면 JSON 설정을 건드리지 않고도 역할별 에이전트와 슬래시 명령을 팀 저장소에서 버전 관리할 수 있습니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="policy" data-title="내장 명령 4종 &amp; CLI 변화">
+  <h2>기본 내장 명령 4종과 CLI 변화 (<code>run --command</code> 제거)</h2>
+  <div class="cols c64">
+    <table class="compact">
+      <tr><th class="policy">내장 슬래시 명령</th><th class="policy">역할</th></tr>
+      <tr><td><code>/init</code></td><td>저장소 구조를 분석해 프로젝트 안내(<code>AGENTS.md</code> 등) 초안 생성</td></tr>
+      <tr><td><code>/review</code></td><td>현재 변경사항·브랜치 diff를 기준으로 코드 리뷰 수행</td></tr>
+      <tr><td><code>/goal</code></td><td>상위 목표를 단계별 작업으로 쪼개고 완료 조건을 추적</td></tr>
+      <tr><td><code>/automation</code></td><td>반복 개발·운영 절차를 자동화 워크플로우로 구성</td></tr>
+    </table>
+    <div>
+      <div class="callout warn">
+        <p class="small"><strong>CLI 변화: <code>opencode run --command</code> 제거</strong></p>
+        <p class="tiny">v1에서 수동 명령·스킬 실행에 쓰던 <code>opencode run --command &lt;이름&gt;</code> 플래그가 v2.6.7에서 제거되었습니다.</p>
+      </div>
+      <ul class="small" style="margin-top:16px">
+        <li>대화형 실행: TUI에서 <code>/triage</code>, <code>/review</code>, <code>/&lt;mcp&gt;:&lt;prompt&gt;</code> 입력</li>
+        <li>자동화 실행: HTTP <code>POST /api/session/{id}/command</code> 또는 플러그인 <code>ctx.session.command()</code> (V2-24 실증)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/13-custom-agents-and-commands</div>
+  <aside class="notes">
+    <p>v1 스크립트에서 opencode run --command를 쓰고 있었다면 v2에서는 run에 직접 지시문을 주거나, HTTP API session.command / 플러그인 ctx.session.command()로 전환해야 합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="policy" data-title="에이전트별 모델·도구·권한 격리 패턴">
+  <h2>에이전트별 모델 · 도구 · 권한 격리 3대 패턴</h2>
+  <table class="compact">
+    <tr><th class="policy">에이전트</th><th class="policy"><code>mode</code></th><th class="policy">권한·도구 경계</th><th class="policy">권장 모델 &amp; 용도</th></tr>
+    <tr><td><strong><code>Reviewer</code></strong><br><span class="tiny muted">V2-13</span></td><td><code>primary</code></td><td><code>write</code>·<code>edit</code>·<code>shell</code> <code>deny</code><br><code>read</code>/<code>grep</code>/<code>glob</code> 허용</td><td>정확도 높은 추론 모델 · 사람이 직접 <code>--agent Reviewer</code>로 PR 검토</td></tr>
+    <tr><td><strong><code>auditor</code></strong><br><span class="tiny muted">V2-18</span></td><td><code>subagent</code></td><td><code>write</code>·<code>edit</code>·<code>shell</code> <code>deny</code><br><strong>자식 도구 스키마에서 제거</strong></td><td>비용 효율 모델 · 주 에이전트가 백그라운드 보안·설정 감사 위임</td></tr>
+    <tr><td><strong><code>release</code></strong><br><span class="tiny muted">V2-21</span></td><td><code>primary</code></td><td>프로젝트 <code>skill deploy-* deny</code>를<br>에이전트 <code>allow</code>로 <strong>선택 개방</strong></td><td>고신뢰 모델 · 배포 담당자만 <code>--agent release</code>로 운영 스킬 실행</td></tr>
+    <tr><td><strong><code>build</code></strong><br><span class="tiny muted">기본</span></td><td><code>primary</code></td><td>기본 <code>* allow</code>, <code>*.env ask</code>,<br><code>browser deny</code></td><td>기본 구현 에이전트 · <code>-m provider/model#variant</code>로 단계별 전환</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:16px">역할마다 권한을 쪼개 두면 "실수로 코드를 고치거나 배포 스킬을 호출하는 사고"를 프롬프트가 아니라 <strong>런타임 정책</strong>으로 차단할 수 있습니다.</p>
+  <div class="ref">examples/opencode-v2/21-skill-description-and-permissions</div>
+  <aside class="notes">
+    <p>한 에이전트에 모든 권한을 주고 프롬프트로 "수정하지 마"라고 부탁하는 대신, Reviewer(읽기 전용), auditor(위임 감사), release(배포 전용)처럼 최소 권한 에이전트로 분리하는 것이 v2 권장 패턴입니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="policy" data-title="설정(permissions) vs 플러그인 경계 기준">
+  <h2>언제 <code>permissions</code>로 끝내고, 언제 플러그인을 쓰나</h2>
+  <table class="compact">
+    <tr><th>요구사항</th><th class="policy">설정 (<code>permissions</code> / <code>policies</code>)</th><th class="plugin">플러그인 (<code>Plugin.define</code>)</th></tr>
+    <tr><td><strong>정적 글롭 차단</strong> (<code>git push*</code>, <code>*.secret</code>, <code>deploy-*</code>)</td><td class="yes">1순위 (선언적, 코드 0줄)</td><td>중복 구현 불필요</td></tr>
+    <tr><td><strong>조직 강제 정책</strong> (<code>/etc/opencode/</code>, 페어링 차단)</td><td class="yes">1순위 (Managed 최우선)</td><td>단독으로는 개인 설정이 끌 수 있음</td></tr>
+    <tr><td><strong>복합 셸 우회 탐지</strong> (<code>echo &amp;&amp; git push</code>, <code>cat .env</code>)</td><td>단순 문자열 글롭 한계</td><td class="yes"><code>execute.before</code> · <code>permission.evaluate</code></td></tr>
+    <tr><td><strong>도구 출력 시크릿 마스킹</strong> (API 키·JWT 제거)</td><td class="no">불가</td><td class="yes"><code>execute.after</code> (<code>content[].text</code>)</td></tr>
+    <tr><td><strong>감사 로그 · 환경 변수 · 동적 상태 판단</strong></td><td class="no">불가</td><td class="yes"><code>shell.hook("create.before")</code> · <code>storage</code></td></tr>
+  </table>
+  <div class="callout" style="margin-top:20px">
+    <p class="small"><strong>이중 방어 원칙:</strong> 정적 경계는 <code>permissions</code>/<code>policies</code>로 먼저 선언하고, 우회 탐지·출력 마스킹·감사 기록처럼 코드가 필요한 지점만 플러그인으로 얹습니다.</p>
+  </div>
+  <div class="ref">examples/opencode-v2/02-config-layers-policy</div>
+  <aside class="notes">
+    <p>모든 규칙을 플러그인으로 짜면 유지보수 비용이 커지고, 반대로 permissions만 믿으면 cat .env나 셸 체이닝 우회, 출력 시크릿 유출을 막지 못합니다. 이 경계 표를 기준 삼아 역할을 나누세요.</p>
+  </aside>
 </section>

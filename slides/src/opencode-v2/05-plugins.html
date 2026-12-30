@@ -1,98 +1,158 @@
-<section class="slide divider" data-chapter="plugin" data-title="6. 플러그인 v2">
+<section class="slide divider" data-chapter="plugin" data-title="6. 플러그인 v2 (@opencode/plugin)">
   <div class="cols c46 center">
     <div>
       <div class="num">6</div>
       <h2>플러그인 v2</h2>
-      <p class="lead">Plugin.define, 내장 @opencode/plugin, 26개 ctx 네임스페이스</p>
+      <p class="lead">런타임 내장 @opencode/plugin, Plugin.define, 26개 ctx 네임스페이스</p>
     </div>
     <x-diagram focus="plugin"></x-diagram>
   </div>
-  <aside class="notes"><p>11분. v1에서 가장 크게 바뀐 플러그인 시스템을 실증 코드로 봅니다.</p></aside>
+  <aside class="notes"><p>11분. v1에서 의도적으로 비호환 전환된 플러그인 v2 시스템을 실증 코드로 봅니다. 설치 지연 0, 26개 ctx API, 훅 파이프라인, 보안 가드·레닥션·커스텀 도구까지 다룹니다.</p></aside>
 </section>
 
-<section class="slide" data-chapter="plugin" data-title="v1 vs v2 플러그인 코드 대조">
-  <h2>v1 플러그인은 v2에서 동작하지 않습니다 — 이렇게 바꿉니다</h2>
+<section class="slide" data-chapter="plugin" data-title="아키텍처 대전환: 런타임 내장 @opencode/plugin">
+  <h2>아키텍처 대전환: 런타임 내장 <code>@opencode/plugin</code></h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="js" class="sm" data-title="v1 (동작 불가 — PluginModule.LoadError)">
-    // @opencode-ai/plugin (npm 설치 필요)
-    export const EnvGuard = async ({ directory }) => {
-      return {
-        "tool.execute.before": async (input, output) => {
-          if (input.tool === "bash") { ... }
-        },
-      };
-    };
+    <div>
+      <h3>v1 플러그인의 3대 고통</h3>
+      <ul class="small">
+        <li><strong>npm 70~130초 멈춤</strong>: 첫 실행마다 <code>.opencode/</code>에 <code>@opencode-ai/plugin</code>을 npm 설치 — 폐쇄망에서는 기동 지연·실패</li>
+        <li><strong>비함수 export 무음 실패</strong>: 상수나 헬퍼 함수를 export하면 파일 전체가 조용히 로드 거부</li>
+        <li><strong>제한된 훅</strong>: <code>permission.ask</code> 미호출, 영속 스토리지·VCS API 부재, <code>experimental.*</code> 의존</li>
+      </ul>
+    </div>
+    <div>
+      <h3>v2의 해법 (<code>v2.6.7</code>)</h3>
+      <ul class="small">
+        <li><strong>바이너리 내장</strong>: <code>import { Plugin } from "@opencode/plugin"</code> — <code>node_modules</code> 설치 지연 <strong>0초</strong></li>
+        <li><strong>단일 기본 export</strong>: <code>export default Plugin.define({ id, async setup(ctx) })</code> — 보조 모듈 분리·import 자유</li>
+        <li><strong>26개 정식 <code>ctx</code> API</strong> + <code>.opencode/plugins/*.ts</code> 자동 발견 &amp; 실시간 핫리로드</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout small" style="margin-top:14px"><p><strong>보안 일관성:</strong> Code Mode(<code>execute</code>) 안에서 실행되는 개별 MCP 도구도 <code>tool.hook</code>과 <code>permission.hook</code>을 그대로 통과합니다.</p></div>
+  <div class="ref">examples/opencode-v2/07-plugin-define-guard · examples/opencode-v2/31-plugin-v1-to-v2-porting</div>
+  <aside class="notes"><p>v1 발표에서 가장 큰 리스크였던 npm 레지스트리 70~130초 멈춤이 v2에서는 바이너리 내장으로 완전히 사라졌습니다. 단, v1 플러그인은 v2에서 호환되지 않으므로 반드시 포팅해야 합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="plugin" data-title="v1 vs v2 플러그인 코드 1:1 대조">
+  <h2>v1 vs v2 플러그인 코드 1:1 대조 (hook · arg · result)</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="js" class="sm" data-title="v1 (1.19.5 — v2에서 PluginModule.LoadError)">
+    // 외부 npm @opencode-ai/plugin 필요
+    export const Guard = async ({ directory }) => ({
+      "tool.execute.before": async (input, output) => {
+        if (input.tool === "read" &&
+            output.args.filePath.endsWith(".env"))
+          throw new Error("blocked");
+        if (input.tool === "bash") { /* ... */ }
+      },
+      "tool.execute.after": async (_in, output) => {
+        output.output = redact(output.output);
+      },
+    });
     </script>
-    <script type="text/x-code" data-lang="ts" class="sm" data-title="v2 (런타임 내장 @opencode/plugin)" data-mark="1,3-5,7">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title="v2 (2.6.7 — 내장 @opencode/plugin)" data-mark="1,3,7,9,12-13">
     import { Plugin } from "@opencode/plugin";
 
     export default Plugin.define({
-      id: "v2-env-guard",
-      async setup(ctx) {
-        // ctx.location.directory 로 작업 경로 접근
+      id: "v2-guard",
+      async setup(ctx) {  // ctx.location.directory
         await ctx.tool.hook("execute.before", (ev) => {
-          if (ev.tool === "shell") { ... }
+          if (ev.tool === "read" && ev.input?.path?.endsWith(".env"))
+            throw new Error("blocked");
+          if (ev.tool === "shell") { /* ... */ }
+        });
+        await ctx.tool.hook("execute.after", (ev: any) => {
+          for (const p of ev.result?.content ?? [])
+            if (typeof p?.text === "string") p.text = redact(p.text);
         });
       },
     });
     </script>
   </div>
-  <p class="small muted"><code>@opencode/plugin</code>이 바이너리에 내장되어 별도 <code>node_modules</code> 설치가 필요 없습니다. v1의 "상수 export 시 파일 전체 무음 실패" 함정도 <code>export default Plugin.define(...)</code> 단일 진입점으로 해소되었습니다.</p>
-  <div class="ref">examples/opencode-v2/07-plugin-define-guard</div>
-  <aside class="notes"><p>v1에서 가장 고생했던 export 함정과 npm 설치 70초 정지가 v2에서 한 번에 해결되었습니다.</p></aside>
+  <p class="small muted">핵심 4대 변경: <code>bash</code>→<code>shell</code> · <code>filePath</code>→<code>path</code> · <code>output.output</code>→<code>ev.result.content[].text</code> · <code>shell.env</code>→<code>shell.hook("create.before")</code>.</p>
+  <div class="ref">examples/opencode-v2/07-plugin-define-guard · examples/opencode-v2/31-plugin-v1-to-v2-porting</div>
+  <aside class="notes"><p>오른쪽 하이라이트된 네 줄만 정확히 옮기면 대부분의 v1 가드와 레닥션 플러그인을 10분 안에 v2로 포팅할 수 있습니다.</p></aside>
 </section>
 
-<section class="slide" data-chapter="plugin" data-title="26개 ctx 네임스페이스">
-  <h2><code>setup(ctx)</code>가 열어 주는 26개 네임스페이스 (핵심 7종)</h2>
+<section class="slide" data-chapter="plugin" data-title="실측 26개 ctx 네임스페이스 지도">
+  <h2><code>setup(ctx)</code>가 열어 주는 실측 26개 네임스페이스 지도</h2>
   <table class="compact">
-    <tr><th class="plugin">네임스페이스</th><th class="plugin">주요 메서드 (v2.6.7 실증)</th><th class="plugin">실무 용도</th></tr>
-    <tr><td><code>ctx.tool</code></td><td><code>hook("execute.before" | "execute.after")</code>, <code>transform</code>, <code>list</code></td><td>차단·감사·출력 가공·도구 추가</td></tr>
-    <tr><td><code>ctx.shell</code></td><td><code>hook("create.before")</code></td><td>셸 <code>command</code>, <code>cwd</code>, <code>env</code>, <code>timeout</code> 주입/수정</td></tr>
-    <tr><td><code>ctx.permission</code></td><td><code>hook("evaluate")</code>, <code>list</code>, <code>reply</code>, <code>assert</code></td><td>동적 권한 판정(<code>event.effect = "deny"</code>)</td></tr>
-    <tr><td><code>ctx.session</code></td><td><code>hook("compaction")</code>, <code>prompt</code>, <code>compact</code>, <code>instructions</code></td><td>세션 압축 훅·시스템 지시 제어</td></tr>
-    <tr><td><code>ctx.storage</code></td><td><code>get</code>, <code>set</code>, <code>remove</code>, <code>scan</code></td><td>플러그인 전용 영속 KV 저장소</td></tr>
-    <tr><td><code>ctx.event</code></td><td><code>subscribe</code></td><td>서버 전역 이벤트 스트림 수신</td></tr>
-    <tr><td><code>ctx.skill</code> / <code>mcp</code> / <code>worktree</code></td><td><code>list</code>, <code>transform</code>, <code>reload</code>, <code>create</code></td><td>하네스 리소스 프로그래밍 제어</td></tr>
+    <tr><th class="plugin">영역</th><th class="plugin">네임스페이스 (v2.6.7 <code>Object.keys(ctx)</code> 실측 26개)</th><th class="plugin">대표 기능</th></tr>
+    <tr><td><strong>실행·보안 (3)</strong></td><td><code>tool</code> · <code>permission</code> · <code>shell</code></td><td><code>execute.before/after</code>, <code>transform</code>, <code>evaluate</code>, <code>create.before</code></td></tr>
+    <tr><td><strong>세션·모델 (3)</strong></td><td><code>session</code> · <code>generate</code> · <code>aisdk</code></td><td><code>instructions.entry</code>, <code>context/compaction/prompt</code> 훅, 텍스트 생성</td></tr>
+    <tr><td><strong>상태·통신 (4)</strong></td><td><code>storage</code> · <code>event</code> · <code>options</code> · <code>rpc</code></td><td>영속 KV(<code>get/set/scan</code>), 이벤트 구독, 설정 옵션, TUI 교차 RPC</td></tr>
+    <tr><td><strong>하네스 리소스 (5)</strong></td><td><code>mcp</code> · <code>skill</code> · <code>agent</code> · <code>command</code> · <code>reference</code></td><td>전부 <code>list</code> · <code>reload</code> · <code>transform</code> 지원 (동적 추가·수정·제거)</td></tr>
+    <tr><td><strong>코드·격리 (3)</strong></td><td><code>vcs</code> · <code>worktree</code> · <code>websearch</code></td><td>브랜치·diff·상태 조회, Git worktree 생성·목록, 웹 검색 프로바이더</td></tr>
+    <tr><td><strong>플랫폼·확장 (8)</strong></td><td><code>app</code> · <code>location</code> · <code>plugin</code> · <code>model</code> · <code>provider</code> · <code>credential</code> · <code>integration</code> · <code>experimental</code></td><td>버전·경로, 모델/프로바이더/인증, 외부 연동, <code>artifact/automation/terminal</code></td></tr>
   </table>
-  <div class="ref">docs/opencode-v2/guide/04-plugins.md</div>
-  <aside class="notes"><p>v1에는 없던 ctx.storage와 정식 ctx.permission.hook("evaluate"), ctx.worktree API가 v2 플러그인의 격을 완전히 바꿨습니다.</p></aside>
+  <p class="tiny muted" style="margin-top:12px">전체 26개 메서드의 상세 참조표는 부록 3번 슬라이드에서 바로 찾아볼 수 있습니다.</p>
+  <div class="ref">examples/opencode-v2/08-plugin-audit-shell · examples/opencode-v2/14-plugin-dynamic-transform</div>
+  <aside class="notes"><p>opencode v2.6.7 바이너리에서 Object.keys(ctx)를 직접 실행해 확인한 26개 네임스페이스 전체입니다. 특히 mcp, skill, agent, command, tool, vcs, worktree가 모두 일관된 list/reload/transform 패턴을 따릅니다.</p></aside>
 </section>
 
-<section class="slide" data-chapter="plugin" data-title="V2-07 .env 가드 포팅">
-  <h2><span class="tag plugin">V2-07</span><code>execute.before</code>로 <code>.env</code> 읽기 &amp; 셸 우회 차단</h2>
+<section class="slide" data-chapter="plugin" data-title="도구 1회 실행 시 훅 파이프라인">
+  <h2>도구 1회 실행 시 훅 파이프라인 (Code Mode 재진입 포함)</h2>
+  <div class="flow sm" style="margin:6px 0 24px">
+    <div class="node plugin fill"><b>1. <code>tool.hook</code></b><code>execute.before</code><br>인자 검사·차단(throw)</div>
+    <div class="arrow">›</div>
+    <div class="node rule fill"><b>2. <code>permission</code></b><code>hook("evaluate")</code><br>셸 AST 분해·동적 deny</div>
+    <div class="arrow">›</div>
+    <div class="node plugin fill"><b>3. <code>shell.hook</code></b><code>create.before</code><br>env·cwd·timeout 주입</div>
+    <div class="arrow">›</div>
+    <div class="node"><b>4. 도구 실행</b>내장 도구 · MCP<br><span class="tiny muted">Code Mode 내부도 1→2→5 통과!</span></div>
+    <div class="arrow">›</div>
+    <div class="node plugin fill"><b>5. <code>tool.hook</code></b><code>execute.after</code><br>레닥션·피드백·감사</div>
+  </div>
+  <table class="compact">
+    <tr><th class="plugin">v2 도구명</th><th class="plugin"><code>ev.input</code> 주요 키 (v2.6.7 실측)</th><th class="plugin">주의점</th></tr>
+    <tr><td><code>shell</code></td><td><code>command</code>, <code>workdir</code>, <code>timeout</code>, <code>background</code></td><td>v1 <code>bash</code>에서 변경됨</td></tr>
+    <tr><td><code>read</code> / <code>write</code> / <code>edit</code></td><td><code>path</code> (+ <code>content</code> / <code>oldString</code>, <code>newString</code>)</td><td>v1 <code>filePath</code> → <code>path</code></td></tr>
+    <tr><td><code>skill</code> / <code>execute</code></td><td><code>skill.id</code> / <code>execute.code</code></td><td>Code Mode 안쪽 MCP는 <code>ev.codemode === true</code></td></tr>
+  </table>
+  <div class="callout small" style="margin-top:16px"><p><code>execute.before</code>에서 <code>throw</code>하면 권한 확인 전 즉시 종료(<code>--auto</code>에서도 차단). <code>execute.after</code>는 이미 실행된 뒤이므로 <strong>절대 throw 금지</strong>.</p></div>
+  <div class="ref">examples/opencode-v2/07-plugin-define-guard · examples/opencode-v2/08-plugin-audit-shell · examples/opencode-v2/09-plugin-policy-events</div>
+  <aside class="notes"><p>execute.before가 permission.evaluate보다 먼저 돕니다. 그리고 Code Mode execute 안에서 MCP 도구를 부르면 바깥 execute뿐 아니라 안쪽 MCP 도구에도 훅이 재진입하므로 보안 가드가 우회되지 않습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="plugin" data-title="V2-07 .env 차단 가드">
+  <h2><span class="tag plugin">V2-07</span><code>.env</code> 차단 가드: <code>path</code> · <code>shell</code> 우회 &amp; 행동 지침 오류</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/env-guard.ts (핵심)" data-mark="6,8-9,13">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/env-guard.ts (핵심)" data-mark="6-8,11-12">
     export default Plugin.define({
       id: "v2-env-guard",
       async setup(ctx) {
-        await ctx.tool.hook("execute.before", (event) => {
-          const input = event.input as Record&lt;string, any&gt;;
-          // v2 read/edit/write 인자는 path, 셸 도구명은 shell
-          if (event.tool === "read" &amp;&amp; /\.env(?!\.example)/.test(input?.path))
-            throw new Error("[v2-env-guard] .env 금지 — .env.example 사용");
-          if (event.tool === "shell" &amp;&amp; /cat\s+.*\.env\b/.test(input?.command))
-            throw new Error("[v2-env-guard] shell .env 우회 금지");
+        await ctx.tool.hook("execute.before", (ev) => {
+          const inp = (ev.input || {}) as Record<string, any>;
+          if (ev.tool === "read" || ev.tool === "edit" || ev.tool === "write") {
+            const fp = String(inp.path || inp.filePath || "");
+            if (ENV_FILE_RE.test(fp)) throw new Error(
+              "[v2-env-guard] .env 접근 금지 — .env.example을 읽으세요.");
+          }
+          if (ev.tool === "shell" && SHELL_ENV_RE.test(String(inp.command || "")))
+            throw new Error("[v2-env-guard] shell .env 우회 금지 — .env.example 사용");
         });
       },
     });
     </script>
     <div>
       <ul class="small">
-        <li><code>throw new Error(...)</code>하면 도구를 실행하지 않고 <strong>오류와 대안을 모델에게 그대로 전달</strong></li>
-        <li><code>--auto</code> 실행에서도 예외 없이 차단</li>
-        <li><code>.env.example</code>은 허용해 작업 흐름 유지</li>
-        <li>비밀값 문자열이 모델 요청 본문 어디에도 남지 않음을 <code>check.py</code>로 검증</li>
+        <li><strong>이중 차단</strong>: 파일 도구(<code>inp.path</code>)와 셸 우회(<code>cat/head/grep/python .env</code>)를 함께 봉쇄</li>
+        <li><strong>대안 포함 오류 메시지</strong>: <code>throw</code> 문자열이 모델에게 그대로 전달되므로 <em>"왜 막혔는지 + 무엇을 대신 읽을지(<code>.env.example</code>)"</em>를 명시</li>
+        <li><strong><code>--auto</code> 무력화 불가</strong>: 승인 생략 모드에서도 플러그인 차단은 예외 없이 작동</li>
       </ul>
+      <p class="tiny muted"><code>check.py</code>가 모델 요청 본문 전체에 실제 비밀 문자열이 0건임을 검증.</p>
     </div>
   </div>
   <div class="ref">examples/opencode-v2/07-plugin-define-guard</div>
-  <aside class="notes"><p>v2에서 read/write/edit의 경로 키가 filePath에서 path로 바뀐 점에 꼭 주의하세요.</p></aside>
+  <aside class="notes"><p>기본 build 에이전트에도 read *.env = ask가 있지만, 플러그인은 묻지도 않고 즉시 거절하며 cat .env 같은 shell 우회와 --auto 실행까지 한꺼번에 막습니다.</p></aside>
 </section>
 
-<section class="slide" data-chapter="plugin" data-title="V2-08 감사·셸·스토리지">
-  <h2><span class="tag plugin">V2-08</span>감사 로그 + 셸 환경 주입 + 내장 KV 스토리지</h2>
+<section class="slide" data-chapter="plugin" data-title="V2-08 shell.hook · 감사 로그 · ctx.storage">
+  <h2><span class="tag plugin">V2-08</span><code>shell.hook("create.before")</code> + 감사 로그 + <code>ctx.storage</code></h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/audit-shell.ts" data-mark="4-5,9-10,14-16">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/audit-shell.ts" data-mark="4-5,7-9,11-14">
     export default Plugin.define({
       id: "v2-audit-and-shell",
       async setup(ctx) {
@@ -104,182 +164,407 @@
         });
 
         await ctx.tool.hook("execute.after", (ev) => {
-          // ev.tool, ev.codemode, ev.status, ev.agent 기록
-          appendAudit({ tool: ev.tool, codemode: ev.codemode, status: ev.status });
+          appendAudit({ tool: ev.tool, codemode: Boolean(ev.codemode),
+                        status: ev.status, agent: ev.agent });
         });
       },
     });
     </script>
     <div>
       <ul class="small">
-        <li><strong><code>ctx.storage</code></strong>: 외부 파일/DB 없이 플러그인 상태 영속 저장</li>
-        <li><strong><code>ctx.shell.hook</code></strong>: 에이전트 셸 프로세스에만 추적 ID·프록시·환경 변수 주입</li>
-        <li><strong><code>execute.after</code></strong>: <code>codemode: true</code> 플래그와 함께 Code Mode 안쪽 MCP 호출까지 빠짐없이 기록</li>
+        <li><strong><code>ctx.storage</code></strong>: 외부 DB 없이 플러그인 전용 영속 KV(<code>get/set/remove/scan</code>)</li>
+        <li><strong><code>shell.hook("create.before")</code></strong>: <code>command</code>, <code>cwd</code>, <code>env</code>, <code>timeout</code>을 실행 직전에 안전 주입</li>
+        <li><strong><code>execute.after</code></strong>: Code Mode 내부 호출(<code>codemode: true</code>)까지 JSONL 감사 로그 기록</li>
       </ul>
+      <div class="callout warn small"><p><strong>v2.6.7 실증 함정:</strong> <code>ctx.shell.hook("env", ...)</code>는 등록 시 오류도 안 나면서 <strong>실제 실행 시 발화하지 않습니다</strong>. 반드시 <code>"create.before"</code>를 쓰세요!</p></div>
     </div>
   </div>
-  <div class="ref">examples/opencode-v2/08-plugin-audit-shell</div>
-  <aside class="notes"><p>특히 execute.after가 Code Mode 내부에서 실행된 개별 MCP 도구까지 기록해 준다는 점이 보안 감사에서 매우 강력합니다.</p></aside>
+  <div class="ref">examples/opencode-v2/08-plugin-audit-shell · examples/opencode-v2/31-plugin-v1-to-v2-porting</div>
+  <aside class="notes"><p>V2-31에서 shell.hook("env")와 shell.hook("create.before")를 동시에 등록해 실험한 결과 create.before만 환경변수를 주입하고 env 훅은 무발화함을 확인했습니다.</p></aside>
 </section>
 
-<section class="slide" data-optional data-chapter="plugin" data-title="V2-09 동적 권한 평가 훅">
-  <h2><span class="tag plugin">V2-09</span><code>ctx.permission.hook("evaluate")</code>: 정적 정책을 넘어 동적 <code>deny</code></h2>
+<section class="slide" data-optional data-chapter="plugin" data-title="V2-09 permission.hook &amp; event.subscribe">
+  <h2><span class="tag plugin">V2-09</span><code>permission.hook("evaluate")</code> 셸 AST 분해 &amp; <code>event.subscribe</code></h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/policy-events.ts" data-mark="3-7">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/policy-events.ts" data-mark="2-7,10-12">
+    // "echo prep && git push --force origin main" →
+    // event.resources = ["echo prep", "git push --force origin main"]
     await ctx.permission.hook("evaluate", (event) => {
-      // v2는 "echo prep && git push --force"를
-      // resources: ["echo prep", "git push --force ..."] 배열로 AST 분해한다!
       const list = (event.resources || []).map(String);
-      if (event.action === "shell" &amp;&amp; list.some((r) => /git\s+push\b.*--force/i.test(r))) {
+      if (event.action === "shell" &&
+          list.some((r) => /git\s+push\b.*--force/i.test(r))) {
         event.effect = "deny";
       }
+    });
+
+    await ctx.event.subscribe((ev: any) => {
+      record({ kind: "event", type: ev?.type || ev?.name });
     });
     </script>
     <div>
       <ul class="small">
-        <li>v1의 <code>permission.ask</code> 훅은 호출되지 않았지만, v2의 <code>permission.hook("evaluate")</code>는 정식으로 매 평가마다 실행</li>
-        <li><strong>셸 AST 분해</strong>: <code>&amp;&amp;</code>나 <code>|</code>로 묶은 복합 명령도 개별 명령 배열(<code>event.resources</code>)로 쪼개어 전달</li>
-        <li>브랜치 상태·시간대·사내 API를 조회해 동적으로 <code>event.effect = "deny"</code> 가능</li>
+        <li><strong>정식 권한 평가 훅</strong>: v1의 <code>permission.ask</code> 미호출 한계를 해결 — 매 평가마다 실행</li>
+        <li><strong>셸 파이프라인 AST 분해</strong>: <code>&amp;&amp;</code>, <code>;</code>, <code>|</code>로 묶은 복합 명령을 개별 명령 배열(<code>event.resources</code>)로 쪼개 전달</li>
+        <li><strong>동적 격상</strong>: 정적 정책이 <code>allow</code>여도 런타임 조건에 따라 <code>event.effect = "deny"</code> 적용</li>
+        <li><strong><code>ctx.event.subscribe</code></strong>: 세션·메시지·권한 이벤트를 단일 스트림으로 관측</li>
       </ul>
     </div>
   </div>
   <div class="ref">examples/opencode-v2/09-plugin-policy-events</div>
-  <aside class="notes"><p>v2가 셸 파이프라인을 AST로 분해해 event.resources 배열로 넘겨 준다는 점은 V2-09를 검증하며 확인한 아주 유용한 디테일입니다.</p></aside>
+  <aside class="notes"><p>단순 문자열 매칭과 달리 v2가 셸 명령을 파싱해 resources 배열로 쪼개어 주기 때문에 "echo prep &amp;&amp; git push --force"처럼 앞에 안전한 명령을 붙여 우회하는 패턴도 정확히 잡아냅니다.</p></aside>
 </section>
 
-<section class="slide" data-optional data-chapter="plugin" data-title="패키지 플러그인 자동 업데이트">
-  <h2>패키지 플러그인 배포·자동 업데이트·자동 롤백</h2>
-  <div class="cols">
-    <script type="text/x-code" data-lang="jsonc" class="sm" data-title="opencode.jsonc">
-    {
-      "plugins": [
-        "opencode-acme-plugin@^1.2.0",
-        {
-          "package": "./plugins/local-guard",
-          "options": { "strict": true }
-        }
-      ]
-    }
-    </script>
-    <div>
-      <script type="text/x-code" data-lang="bash" class="term sm" data-title="플러그인 관리 CLI">
-      $ opencode plugin add @acme/opencode-plugin
-      $ opencode plugin list --builtin
-      $ opencode plugin check
-      $ opencode plugin update
-      </script>
-      <p class="small muted">버전 범위(<code>^1.2.0</code>, <code>@latest</code>, Git 브랜치)로 선언하면 시작 시와 24시간마다 업데이트를 확인하고, 새 버전 로드에 실패하면 직전 버전으로 자동 롤백합니다.</p>
-    </div>
-  </div>
-  <aside class="notes"><p>팀 공용 플러그인을 npm 사내 레지스트리나 git으로 배포할 때 운영 부담을 크게 줄여 줍니다.</p></aside>
-</section>
-
-<section class="slide demo" data-chapter="plugin" data-title="데모: V2-07 & V2-09">
+<section class="slide demo" data-chapter="plugin" data-title="데모: V2-07 &amp; V2-09">
   <div class="demo-mark">데모</div>
-  <h2><code>Plugin.define</code> 가드와 동적 권한 평가 실행</h2>
+  <h2><code>.env</code> 차단 가드와 동적 권한 평가 실행</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="bash" data-title="Terminal">
+    <script type="text/x-code" data-lang="bash" class="sm" data-title="Terminal">
     $ python3 tools/run_checks.py 07-plugin-define-guard 09-plugin-policy-events
     ### examples/opencode-v2/07-plugin-define-guard
     [PASS] read .env와 shell cat .env 모두 차단됨 (BLOCKED 2건)
     [PASS] .env.example 읽기는 허용되어 DEMO_API_KEY 반환
     [PASS] 실제 비밀값은 모델 요청 본문 어디에도 노출되지 않음
     ### examples/opencode-v2/09-plugin-policy-events
-    [PASS] 복합 명령(echo &amp;&amp; git push --force)을 resources 배열로 분해해 동적 deny 격상
+    [PASS] 복합 명령(echo && git push --force)을 resources 배열로 분해해 동적 deny 격상
     [PASS] 동적 deny된 명령은 실제로 error 상태로 차단됨
+    [PASS] ctx.event.subscribe로 서버 이벤트 스트림 수신 확인
     </script>
     <ol class="steps small">
-      <li>내장 <code>@opencode/plugin</code>으로 지연 없이 로드</li>
+      <li>내장 <code>@opencode/plugin</code>으로 npm 대기 없이 즉시 로드</li>
       <li><code>.env</code> 차단 + <code>.env.example</code> 허용 확인</li>
-      <li>복합 셸 명령의 AST 분해 및 동적 <code>deny</code> 확인</li>
+      <li>복합 셸 명령 AST 분해 및 동적 <code>deny</code> 격상 확인</li>
     </ol>
   </div>
-  <div class="ref">examples/opencode-v2/07-plugin-define-guard · 09-plugin-policy-events</div>
-  <aside class="notes"><p>v1에서 npm 설치 기다리던 시간 없이 몇 초 만에 플러그인 검증이 끝납니다.</p></aside>
+  <div class="ref">examples/opencode-v2/07-plugin-define-guard · examples/opencode-v2/09-plugin-policy-events</div>
+  <aside class="notes"><p>v1에서 첫 실행 npm 설치로 70초 이상 기다리던 경험과 비교하면 몇 초 만에 플러그인 검증이 끝나는 체감이 확실합니다.</p></aside>
 </section>
 
-<section class="slide" data-optional data-chapter="plugin" data-title="V2-11 커스텀 도구 등록 (reg.add)">
-  <h2><span class="tag plugin">V2-11</span><code>ctx.tool.transform</code>: <code>reg.add()</code>로 커스텀 도구 등록</h2>
+<section class="slide" data-chapter="plugin" data-title="V2-11 reg.add 커스텀 도구 등록">
+  <h2><span class="tag plugin">V2-11</span><code>ctx.tool.transform</code> <code>reg.add()</code> 커스텀 도구 등록</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/custom-tool.ts" data-mark="2-5,10-12">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/custom-tool.ts" data-mark="2-4,7,11">
     await ctx.tool.transform((reg: any) => {
       reg.add({
         id: "team_oncall", name: "team_oncall",
-        options: { codemode: false },   // 모델에 직접 노출 (true면 execute 내부)
-        description: "사내 서비스의 현재 온콜 담당자 조회",
+        options: { codemode: false }, // 직접 노출 (true면 execute 내부)
+        description: "사내 서비스의 현재 온콜 담당자와 장애 채널 조회",
         input:  { type: "object", properties: { service: { type: "string" } }, required: ["service"] },
         output: { type: "object", properties: { found: { type: "boolean" }, engineer: { type: "string" } }, required: ["found"] },
         async execute(args: { service: string }) {
           const hit = ONCALL[args.service];
-          return { output: { found: true, engineer: hit.engineer },
-                   content: [{ type: "text", text: `${hit.team} · ${hit.engineer}` }] };
+          return {
+            output: { found: Boolean(hit), engineer: hit?.engineer },
+            content: [{ type: "text", text: `${hit.team} · ${hit.engineer}` }],
+          };
         },
       });
     });
     </script>
     <div>
       <ul class="small">
-        <li><code>reg</code> 레지스트리 메서드: <code>list</code>, <code>get</code>, <code>namespace</code>, <code>add</code>, <code>update</code>, <code>remove</code></li>
-        <li>v1의 <code>@opencode-ai/plugin</code> <code>tool()</code>(npm 설치 필요) 없이 런타임 내장만으로 바로 동작</li>
-        <li><strong>실증 주의점</strong>: 반환값에 <code>output</code>을 넣으려면 도구 정의에 <code>output</code> JSON Schema를 함께 선언해야 합니다</li>
+        <li>v1의 외부 <code>@opencode-ai/plugin</code> <code>tool()</code> 헬퍼 없이 내장 API만으로 인프로세스 도구 등록</li>
+        <li><code>options: { codemode: false }</code>를 주면 최상위 도구 목록에 직접 노출</li>
+        <li><code>shell: deny</code> 에이전트에서도 안전하게 호출 가능</li>
       </ul>
+      <div class="callout warn small"><p><strong>필수 주의:</strong> 반환값에 <code>output</code> 필드를 넣으려면 도구 정의에 <strong><code>output</code> JSON Schema</strong>를 함께 선언해야 합니다. 누락 시 런타임 검증 오류가 발생합니다.</p></div>
     </div>
   </div>
   <div class="ref">examples/opencode-v2/11-plugin-custom-tool</div>
-  <aside class="notes"><p>output 스키마 없이 output 필드를 반환하면 "Tool result declared output without an output schema" 오류가 난다는 점도 v2.6.7에서 직접 검증했습니다.</p></aside>
+  <aside class="notes"><p>output 스키마 없이 output 필드를 반환하면 "Tool result declared output without an output schema" 오류가 난다는 점을 v2.6.7에서 직접 확인했습니다.</p></aside>
 </section>
 
-<section class="slide" data-optional data-chapter="plugin" data-title="V2-12 출력 시크릿 마스킹">
-  <h2><span class="tag plugin">V2-12</span><code>execute.after</code>에서 로그 속 API 키·JWT 자동 마스킹</h2>
+<section class="slide" data-optional data-chapter="plugin" data-title="V2-14 reg.update · reg.namespace · 인트로스펙션">
+  <h2><span class="tag plugin">V2-14</span><code>reg.update</code> · <code>reg.namespace</code> 내장 도구 보강 &amp; 인트로스펙션</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/output-redactor.ts" data-mark="2-8">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/dynamic-transform.ts" data-mark="2-5,7,11">
+    await ctx.tool.transform((reg: any) => {
+      // reg.update 콜백은 반환값이 아니라 tool 객체를 제자리(in-place) 수정
+      reg.update("read", (tool: any) => {
+        tool.description += " [TEAM-HINT: *.example 우선 확인]";
+      });
+      reg.remove("websearch"); // 불필요한 내장 도구 동적 제거
+      // reg.list() · reg.get(id) · reg.namespace(ns) 도 함께 제공
+    });
+
+    // 하네스 자기 점검(인트로스펙션)
+    const { data: agents } = await ctx.agent.list();
+    const version = ctx.app?.version; // "2.6.7"
+    </script>
+    <div>
+      <ul class="small">
+        <li>v1의 <code>tool.definition</code> 훅을 <code>reg.update("read", ...)</code>로 깔끔하게 대체</li>
+        <li>내장 도구 설명에 팀 전용 가이드를 덧붙여 모델의 첫 도구 선택 정확도 향상</li>
+        <li><code>reg.namespace()</code>로 네임스페이스 단위 그룹 조회, <code>reg.remove()</code>로 도구 제거</li>
+        <li><code>ctx.agent.list()</code>, <code>ctx.skill.list()</code>, <code>ctx.app.version</code>으로 런타임 환경 검증</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/14-plugin-dynamic-transform</div>
+  <aside class="notes"><p>reg.update의 콜백이 새 객체를 리턴하는 방식이 아니라 전달받은 tool 객체를 제자리에서 수정하는(in-place mutator) 방식이라는 점이 실전 팁입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="plugin" data-title="V2-12 execute.after 민감정보 출력 레닥션">
+  <h2><span class="tag plugin">V2-12</span><code>execute.after</code> 민감정보 출력 레닥션 (재귀 마스킹)</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title="output-redactor.ts + incident-security.ts (재귀)" data-mark="2-8,10-12">
     await ctx.tool.hook("execute.after", (ev: any) => {
-      // v2에서 모델에게 돌아가는 텍스트는 ev.result.content[].text 에 있다
+      // 1) 모델에게 전달되는 실제 텍스트 페이로드: ev.result.content[].text
       if (Array.isArray(ev.result?.content)) {
         for (const part of ev.result.content) {
           if (typeof part?.text === "string") {
-            part.text = part.text
-              .replace(/sk-live-[A-Za-z0-9]{8,}/g, "[REDACTED-API-KEY]")
-              .replace(/Bearer\s+[A-Za-z0-9._-]{12,}/g, "Bearer [REDACTED-TOKEN]");
+            part.text = redactString(part.text);
           }
         }
+      }
+      // 2) 구조화 출력(ev.result.output)까지 재귀 마스킹(redactDeep)
+      if (ev.result && "output" in ev.result) {
+        ev.result.output = redactDeep(ev.result.output);
       }
     });
     </script>
     <div>
       <ul class="small">
-        <li><code>.env</code>를 막아도 앱 로그(<code>sample-app.log</code>)에 찍힌 토큰이 모델로 유출될 수 있다</li>
-        <li><code>ev.result.content[].text</code>를 치환하면 일반 로그는 유지하면서 원본 비밀값만 <strong>모델 요청 본문에서 100% 제거</strong></li>
-        <li><code>shell</code> 출력 객체(<code>ev.result.output.output</code>)까지 함께 치환해 이중 보호</li>
+        <li><code>.env</code>를 막아도 앱 로그(<code>sample-app.log</code>)나 MCP 진단 응답에 <code>sk-live-*</code>, <code>Bearer</code>, <code>postgres://u:p@</code>가 섞여 들어올 수 있다</li>
+        <li><strong><code>ev.result.content[].text</code></strong>를 치환해야 모델 요청 본문에서 원문이 100% 제거된다</li>
+        <li>Code Mode 내부 MCP 호출도 <code>execute.after</code>를 통과하므로 진단 트레이스 시크릿까지 자동 마스킹(<code>V2-33</code>)</li>
       </ul>
     </div>
   </div>
-  <div class="ref">examples/opencode-v2/12-plugin-output-redaction</div>
-  <aside class="notes"><p>v1의 P11(output.output 치환)에서 v2(ev.result.content[].text 치환)로 구조가 바뀐 핵심 포인트입니다.</p></aside>
+  <div class="ref">examples/opencode-v2/12-plugin-output-redaction · examples/opencode-v2/33-combined-incident-response</div>
+  <aside class="notes"><p>v1 습관대로 output.output만 바꾸면 모델에게 원본 시크릿이 그대로 넘어갑니다. v2에서는 ev.result.content[].text와 ev.result.output 양쪽을 모두 재귀 마스킹하는 것이 안전합니다.</p></aside>
 </section>
 
-<section class="slide" data-optional data-chapter="plugin" data-title="V2-14 내장 도구 보강 & 인트로스펙션">
-  <h2><span class="tag plugin">V2-14</span><code>reg.update()</code> 내장 도구 보강 &amp; 하네스 인트로스펙션</h2>
+<section class="slide" data-optional data-chapter="plugin" data-title="V2-27 ctx.vcs 보호 브랜치 가드">
+  <h2><span class="tag plugin">V2-27</span><code>ctx.vcs</code> 상태 기반 보호 브랜치(<code>main</code>) 가드</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/dynamic-transform.ts" data-mark="2-5,8">
-    await ctx.tool.transform((reg: any) => {
-      // 주의: reg.update 콜백은 반환값이 아니라 tool 객체를 제자리 수정(in-place)
-      reg.update("read", (tool: any) => {
-        tool.description += " [TEAM-HINT: *.example 우선 확인]";
-      });
-      reg.remove("websearch");   // 불필요한 내장 도구 동적 제거
-    });
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/vcs-branch-guard.ts (핵심)" data-mark="2-3,5,10-12">
+    await ctx.tool.hook("execute.before", async (ev: any) => {
+      const info = await ctx.vcs.get(); // setup()이 아닌 훅 시점 호출!
+      const branch = info?.data?.branch?.current ?? null;
+      if (!branch) return;              // 비-git / detached HEAD는 fail-open
+      const diff = await ctx.vcs.diff({ mode: "working" }); // mode 필수!
 
-    const { data: agents } = await ctx.agent.list(); // ctx.app.version 도 조회 가능
+      if (ev.tool === "shell" && targetsProtectedPush(ev.input?.command))
+        throw new Error("[v2-vcs-guard] main 직접 push 금지 — PR 사용");
+
+      if (PROTECTED.has(branch) && (ev.tool === "write" || ev.tool === "edit"))
+        throw new Error(`[v2-vcs-guard] '${branch}' 수정 금지 — ` +
+                        "git switch -c feature/<작업명> 실행");
+    });
     </script>
     <div>
       <ul class="small">
-        <li>v1의 <code>tool.definition</code> 훅을 v2에서는 <code>reg.update("read", ...)</code>로 깔끔하게 대체</li>
-        <li>내장 도구 설명에 팀 전용 힌트·제약을 주입하면 모델의 첫 도구 선택 정확도가 높아진다</li>
-        <li><code>ctx.skill.list()</code>, <code>ctx.agent.list()</code>, <code>ctx.app.version</code>으로 플러그인이 실행 환경을 스스로 점검</li>
+        <li>v1의 <code>git symbolic-ref</code> 서브프로세스 대신 내장 <code>ctx.vcs</code>(<code>get</code>, <code>branch.list</code>, <code>status</code>, <code>diff</code>) 사용</li>
+        <li><code>main</code>에서 <code>read</code>는 허용, <code>write/edit/commit/push</code> 차단 + 피처 브랜치에서도 <code>HEAD:main</code> 푸시 차단</li>
+      </ul>
+      <div class="callout warn small"><p><strong>실증 함정 3가지:</strong> ① <code>setup()</code> 초반엔 <code>branch</code>가 <code>{}</code>일 수 있음 → 훅에서 실시간 조회 ② <code>vcs.diff({ mode: "working"|"branch" })</code> 필수 ③ detached HEAD·로컬 브랜치에서 <code>vcs.base()</code>는 <code>Vcs.DiffError</code> 예외!</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/27-plugin-vcs-branch-guard</div>
+  <aside class="notes"><p>V2-27은 임시 git 저장소에서 main, feature/add-metrics, non-git 세 시나리오를 모두 자동 검증합니다. 특히 --worktree 세션은 detached HEAD이므로 vcs.base() 대신 vcs.status()와 vcs.diff({ mode: "working" })을 써야 합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="V2-28 Format/Lint-on-Save &amp; ctx.storage.scan">
+  <h2><span class="tag plugin">V2-28</span>저장 직후 자동 검증(Lint-on-Save) + <code>ctx.storage.scan</code> 영속화</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/check-on-save-storage.ts" data-mark="2-3,6-8,11-12">
+    await ctx.tool.hook("execute.after", async (ev: any) => {
+      try { // after 훅은 절대 throw 금지!
+        if (ev.tool !== "write" && ev.tool !== "edit") return;
+        const issues = runValidator(ev.input?.path); // spawnSync, 5s timeout
+        const key = `file:${relPath}`;
+        const prev = await ctx.storage.get(key);
+        await ctx.storage.set(key, { totalChecks: (prev?.totalChecks ?? 0) + 1, issues });
+        const { entries } = await ctx.storage.scan({ prefix: "file:" });
+        // 모델이 다음 턴에 바로 고치도록 도구 결과 뒤에 피드백 추가
+        if (issues.length > 0)
+          appendText(ev, `[auto-check] 문제 ${issues.length}건:\n` + issues.join("\n"));
+      } catch (err) { writeLog({ kind: "hook.error", error: String(err) }); }
+    });
+    </script>
+    <div>
+      <ul class="small">
+        <li><code>write</code>/<code>edit</code> 직후 <code>.py</code>(AST·미사용 import·<code>breakpoint()</code>)·<code>.json</code> 자동 검사</li>
+        <li>진단 결과를 <code>ev.result.content</code>에 붙여 <strong>모델이 다음 턴에 자가 수정</strong></li>
+        <li><strong>프로세스 간 영속화</strong>: 별도 2차 <code>opencode run</code>에서도 누적 검사 이력 복원</li>
+      </ul>
+      <div class="callout warn small"><p><strong><code>storage.scan</code> 함정:</strong> <code>scan()</code>은 <code>TypeError</code>, <code>scan({})</code>은 빈 배열 반환! 반드시 <code>scan({ prefix: "file:" })</code>처럼 접두사를 지정하세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/28-plugin-format-on-save-and-storage</div>
+  <aside class="notes"><p>execute.after 시점에는 파일이 이미 디스크에 쓰여진 뒤입니다. 여기서 예외를 던지면 모델이 쓰기 실패로 오인해 파일을 반복 작성하므로 반드시 try/catch로 감싸야 합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="V2-29 session.instructions vs session.hook &amp; aisdk.hook">
+  <h2><span class="tag plugin">V2-29</span><code>session.instructions</code> 캐시 고정 vs <code>session.hook</code> &amp; <code>aisdk.hook</code></h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/session-context-hooks.ts" data-mark="3-5,8-9,12-13">
+    // 1. 세션 접두사 주입 → <context key="..."> 자동 렌더링 (프롬프트 캐시 안정)
+    await ctx.session.hook("prompt", async (ev: any) => {
+      await ctx.session.instructions.entry.put({
+        sessionID: ev.sessionID, key: "workspace-brief", value: wsText,
+      }); // 필수 키는 content가 아니라 value!
+    });
+    // 2. 매 턴 실시간 주입 (재개 세션에서도 즉시 반영)
+    await ctx.session.hook("context", (ev: any) => {
+      ev.system.push({ type: "text", text: `[TURN] alert=${alertActive}` });
+    });
+    // 3. 세션 압축 시 불변 사실 보호 (/compact · ctx.session.compact)
+    await ctx.session.hook("compaction", (ev: any) => {
+      ev.system.push({ type: "text", text: readFile("compaction-facts.md") });
+    });
+    </script>
+    <div>
+      <ul class="small">
+        <li>v1의 불안정한 <code>experimental.chat.system.transform</code>·<code>session.compacting</code>을 정식 API로 승격</li>
+        <li><strong>캐시 vs 실시간 구분</strong>: <code>instructions.entry</code>는 기존 세션 접두사를 캐시 고정(새 세션부터 변경 반영), 턴별 실시간 상태는 <code>session.hook("context")</code>로 주입</li>
+        <li><strong><code>ev.system</code> 타입</strong>: 문자열이 아니라 <code>{ type: "text", text }</code> 객체</li>
+        <li><strong><code>ctx.aisdk.hook("sdk"|"language")</code></strong>: 외부 <code>aisdk:</code> 어댑터(GitLab·SAP 등) 커스터마이징 전용</li>
       </ul>
     </div>
   </div>
-  <div class="ref">examples/opencode-v2/14-plugin-dynamic-transform</div>
-  <aside class="notes"><p>reg.remove("websearch")처럼 특정 내장 도구를 레지스트리에서 동적으로 빼는 패턴도 가능합니다.</p></aside>
+  <div class="ref">examples/opencode-v2/29-plugin-session-instructions-and-compaction</div>
+  <aside class="notes"><p>V2-29에서 재개 세션(--session)과 새 세션, 그리고 ctx.session.compact()까지 총 11개 항목을 FakeLLM 요청 본문으로 직접 검증했습니다. instructions.entry.put의 키 이름이 content가 아니라 value임에 주의하세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="V2-30 위험 명령 규칙표 &amp; ctx.options">
+  <h2><span class="tag plugin">V2-30</span>위험 명령 규칙표(60개 단위 테스트) + <code>ctx.options</code></h2>
+  <div class="cols c64">
+    <div>
+      <script type="text/x-code" data-lang="jsonc" class="sm" data-title="opencode.jsonc (로컬 패키지 + 옵션 주입)" data-mark="3-7">
+      {
+        "plugins": [{
+          "package": "./plugins/danger-guard", // package.json 있는 디렉터리 필수!
+          "options": {
+            "mode": "enforce",                 // "audit" 로 점진 도입 가능
+            "allowForceWithLease": true,
+            "extraRules": [{ "id": "docker-prune-all", "pattern": "..." }]
+          }
+        }]
+      }
+      </script>
+      <p class="small">순수 규칙 엔진(<code>rules.mjs</code>)을 분리해 <code>node --test</code>로 <strong>60개 케이스</strong>(차단 33 + 허용 24 + 옵션 3)를 86ms에 검증.</p>
+    </div>
+    <div>
+      <ul class="small">
+        <li><code>rm -rf /</code>, <code>git push --force</code>(<code>--force-with-lease</code> 허용), <code>DROP TABLE</code>, <code>curl | sh</code> 등 9개 기본 규칙 + 프로젝트별 <code>extraRules</code></li>
+        <li><code>mode: "audit"</code>로 로그만 먼저 수집한 뒤 <code>"enforce"</code>로 전환</li>
+      </ul>
+      <div class="callout warn small"><p><strong>디렉터리 필수 함정:</strong> <code>package</code>에 단일 <code>.ts</code> 파일을 넣으면 <code>configured plugin path must be a directory</code> 경고로 무시됩니다. 또한 중복 로드를 피하려면 <code>.opencode/plugins/</code> 밖에 두세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/30-plugin-dangerous-commands-and-options</div>
+  <aside class="notes"><p>튜플(["./dir", opts])이나 맵 문법도 v2.6.7에서 거부됩니다. 반드시 { "package": "./디렉터리", "options": {...} } 객체 배열 형식을 사용하고, 디렉터리 안에 package.json을 두세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="V2-31 v1→v2 포팅 &amp; fail-open 경고">
+  <h2><span class="tag plugin">V2-31</span>실제 v1→v2 5대 책임 포팅 &amp; 레거시 <em>fail-open</em> 경고</h2>
+  <table class="compact">
+    <tr><th class="plugin">보안·운영 책임</th><th class="plugin">v1 (<code>v1-legacy-reference.js</code>)</th><th class="plugin">v2 (<code>v2-ported.ts</code>)</th></tr>
+    <tr><td><strong>1. 진입점·경로</strong></td><td><code>export const Name = async ({ directory })</code></td><td><code>export default Plugin.define</code> + <code>ctx.location.directory</code></td></tr>
+    <tr><td><strong>2. <code>.env</code> 차단</strong></td><td><code>tool.execute.before</code> + <code>bash</code> + <code>filePath</code></td><td><code>ctx.tool.hook("execute.before")</code> + <code>shell</code> + <code>ev.input.path</code></td></tr>
+    <tr><td><strong>3. 시크릿 레닥션</strong></td><td><code>output.output = redact(...)</code></td><td><strong><code>ev.result.content[].text</code></strong> + <code>ev.result.output</code></td></tr>
+    <tr><td><strong>4. 동적 권한 거부</strong></td><td><code>permission.ask</code> (미호출 한계)</td><td><code>ctx.permission.hook("evaluate")</code> (<code>ev.resources</code> AST 배열)</td></tr>
+    <tr><td><strong>5. 셸 환경 주입</strong></td><td><code>"shell.env": (_in, out) =&gt; ...</code></td><td><strong><code>ctx.shell.hook("create.before")</code></strong> (<code>"env"</code>는 무발화!)</td></tr>
+  </table>
+  <div class="callout warn small" style="margin-top:18px"><p><strong>치명적 fail-open 경고:</strong> v1 플러그인을 그대로 두면 <code>opencode run</code>은 <strong>종료 코드 0</strong>으로 계속 돌면서 <code>PluginModule.LoadError (Missing key at ["default"])</code>만 남기고 보안 가드가 꺼져 <code>.env</code>가 노출됩니다. 반드시 기동 로그 + CI <code>check.py</code>로 검증하세요.</p></div>
+  <div class="ref">examples/opencode-v2/31-plugin-v1-to-v2-porting</div>
+  <aside class="notes"><p>V2-31의 Part 2가 실제로 v1 파일을 격리 프로젝트에 넣고 실행해 fail-open으로 .env 비밀값이 모델에 노출되는 현상을 재현해 보여 줍니다. 마이그레이션 시 가장 주의해야 할 보안 리스크입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="패키지 플러그인 관리 &amp; 자동 업데이트">
+  <h2>패키지 플러그인 관리: 배포 · 자동 업데이트 · 롤백</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="jsonc" class="sm" data-title="opencode.jsonc" data-mark="3-7">
+      {
+        "plugins": [
+          "@acme/opencode-security@^1.2.0",
+          {
+            "package": "./plugins/danger-guard",
+            "options": { "mode": "enforce" }
+          }
+        ]
+      }
+      </script>
+      <p class="small">Semver 범위(<code>^1.2.0</code>, <code>@latest</code>)나 Git 브랜치로 팀 공용 보안 플러그인을 중앙 배포할 수 있습니다.</p>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="플러그인 관리 CLI 5종">
+      $ opencode plugin list --builtin  # 전역·내장 플러그인 조회
+      $ opencode plugin add @acme/opencode-security
+      $ opencode plugin check           # 업데이트 가능 버전 확인
+      $ opencode plugin update          # 일괄 업데이트
+      $ opencode plugin remove @acme/opencode-security
+      </script>
+      <div class="callout small"><p>시작 시 및 24시간마다 업데이트를 확인하며, 새 버전 로드에 실패하면 직전 버전으로 자동 롤백합니다. <span class="tiny muted">(단, 로컬 <code>plugins</code> 항목은 <code>plugin list</code>에 안 뜨므로 <code>debug config</code>와 기동 로그로 확인)</span></p></div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/30-plugin-dangerous-commands-and-options</div>
+  <aside class="notes"><p>사내 npm 레지스트리에 보안·감사 플러그인 패키지를 올려 두고 opencode.jsonc(또는 Managed Policy)로 버전을 고정하면 수십 개 레포에 안전하게 전파할 수 있습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="CLI(TUI) 플러그인(cli.json)과 ctx.rpc">
+  <h2>CLI(TUI) 플러그인(<code>cli.json</code>)과 <code>ctx.rpc</code> 교차 통신</h2>
+  <div class="cols">
+    <div>
+      <h3>서버-클라이언트 분리 구조</h3>
+      <table class="compact">
+        <tr><th class="plugin">구분</th><th class="plugin">서버 플러그인</th><th class="plugin">CLI / TUI 계층</th></tr>
+        <tr><td><strong>설정 위치</strong></td><td><code>opencode.jsonc</code> · <code>.opencode/plugins/</code></td><td><code>~/.config/opencode/cli.json</code></td></tr>
+        <tr><td><strong>실행 주체</strong></td><td>공유 백그라운드 서버 (<code>service</code>/<code>serve</code>)</td><td>터미널 TUI 클라이언트 프로세스</td></tr>
+        <tr><td><strong>담당 역할</strong></td><td>도구·권한·셸·MCP·세션·VCS 가드 및 감사</td><td>키바인딩·테마·클라이언트 UI 확장</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3><code>ctx.rpc</code> 교차 통신 역할</h3>
+      <ul class="small">
+        <li>v2에서는 서버(<code>service</code>)와 클라이언트(TUI·Web·IDE)가 <strong>서로 다른 프로세스</strong>에서 동작</li>
+        <li><strong><code>ctx.rpc</code></strong>: 서버 플러그인이 정의한 RPC 엔드포인트를 클라이언트·외부 CLI 확장과 안전하게 연결하는 경량 브리지</li>
+        <li>보안 정책·시크릿 레닥션·감사 로그는 항상 <strong>서버 플러그인</strong>에 두어 TUI·<code>run</code>·Web·IDE 모든 클라이언트에 일괄 강제</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/08-plugin-audit-shell · examples/opencode-v2/14-plugin-dynamic-transform</div>
+  <aside class="notes"><p>v2가 공유 서비스 아키텍처로 바뀌면서 TUI 표시 설정은 cli.json으로 분리됐고, 에이전트 행동 제어는 서버 플러그인(Plugin.define)에 집중됩니다. 서버-클라이언트 경계 너머 상태를 주고받을 때 ctx.rpc 네임스페이스가 브리지 역할을 합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="plugin" data-title="플러그인 디버깅 체크리스트 &amp; 6대 함정">
+  <h2>플러그인 디버깅 체크리스트 &amp; v2.6.7 6대 함정 총정리</h2>
+  <div class="cols c64">
+    <table class="compact">
+      <tr><th class="plugin">#</th><th class="plugin">함정 (v2.6.7 실증)</th><th class="plugin">올바른 해법</th></tr>
+      <tr><td><strong>1</strong></td><td>v1 파일 무음 fail-open</td><td><code>export default Plugin.define</code> + 기동 JSONL 마커</td></tr>
+      <tr><td><strong>2</strong></td><td><code>shell.hook("env")</code> 무발화</td><td><strong><code>ctx.shell.hook("create.before")</code></strong> 사용</td></tr>
+      <tr><td><strong>3</strong></td><td><code>filePath</code>만 검사해 놓침</td><td><code>ev.input?.path ?? ev.input?.filePath</code></td></tr>
+      <tr><td><strong>4</strong></td><td><code>output.output</code>만 레닥션</td><td><strong><code>ev.result.content[].text</code></strong> + <code>output</code> 재귀 치환</td></tr>
+      <tr><td><strong>5</strong></td><td><code>options</code>에 단일 <code>.ts</code> 지정</td><td><code>package.json</code> 포함 <strong>디렉터리</strong> 경로 지정</td></tr>
+      <tr><td><strong>6</strong></td><td>필수 인자 생략 <code>SchemaError</code></td><td><code>storage.scan({ prefix })</code> · <code>vcs.diff({ mode })</code> · <code>worktree.list({ projectID })</code></td></tr>
+    </table>
+    <div>
+      <h3>3단계 디버깅 루틴</h3>
+      <ol class="steps small">
+        <li><code>setup()</code> 첫 줄에 JSONL 기동 로그 기록 (로드 여부 100% 확인)</li>
+        <li><code>opencode --standalone --print-logs --log-level debug run ...</code> <span class="tiny muted">(레벨 소문자 필수!)</span></li>
+        <li>규칙 로직은 순수 <code>.mjs</code>로 분리해 <code>node --test</code> 단위 테스트 고정</li>
+      </ol>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/30-plugin-dangerous-commands-and-options · examples/opencode-v2/31-plugin-v1-to-v2-porting</div>
+  <aside class="notes"><p>이 6가지 함정은 34개 예제를 실제 opencode v2.6.7 바이너리에서 검증하며 직접 부딪혀 확인한 것들입니다. 특히 --log-level debug는 대문자 DEBUG를 주면 CLI 옵션 오류로 거부됩니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="plugin" data-title="권한 vs 플러그인 vs 스킬 선택 기준">
+  <h2>권한(<code>permissions</code>) vs 플러그인 vs 스킬 — 선택 기준</h2>
+  <table class="compact">
+    <tr><th>기준</th><th class="rule"><code>permissions</code> / 에이전트</th><th class="plugin">플러그인 (<code>Plugin.define</code>)</th><th class="skill">스킬 (<code>SKILL.md</code>)</th></tr>
+    <tr><td><strong>작성</strong></td><td>JSONC 규칙 배열 몇 줄</td><td>TypeScript 코드 + 단위 테스트</td><td>마크다운 절차 (+ 스크립트)</td></tr>
+    <tr><td><strong>강제력</strong></td><td class="yes">선언적 강제 (<code>--auto</code>도 <code>deny</code> 유지)</td><td class="yes">코드 강제 (<code>throw</code> / 동적 <code>deny</code>)</td><td class="no">지침(모델이 따르길 기대)</td></tr>
+    <tr><td><strong>판정 조건</strong></td><td><code>*</code> 글롭 패턴 (<code>last-match-wins</code>)</td><td>AST 배열, VCS 상태, 정규식, 외부 API</td><td>작업 맥락·체크리스트 판단</td></tr>
+    <tr><td><strong>사람 승인(<code>ask</code>)</strong></td><td class="yes">지원 (TUI 승인 프롬프트)</td><td><code>permission.evaluate</code>에서 <code>ask</code> 가능</td><td>해당 없음</td></tr>
+    <tr><td><strong>출력 변조·감사</strong></td><td>불가</td><td class="yes">레닥션, 린트 피드백, JSONL 감사, KV</td><td>불가</td></tr>
+  </table>
+  <div class="callout small" style="margin-top:20px"><p><strong>실무 황금 조합:</strong> ① <strong>굵은 경계</strong>(<code>shell: deny</code>, 읽기 전용 에이전트)는 <code>permissions</code> · ② <strong>업무 절차</strong>는 스킬 · ③ <strong>조건부 차단·레닥션·감사</strong>는 <code>Plugin.define</code>.</p></div>
+  <div class="ref">examples/opencode-v2/09-plugin-policy-events · examples/opencode-v2/30-plugin-dangerous-commands-and-options</div>
+  <aside class="notes"><p>"git push는 되지만 --force는 안 되고 --force-with-lease는 된다"처럼 정밀한 조건, 브랜치 상태 검사, 민감정보 레닥션, 감사 로그는 플러그인이 맡고, 단순 전면 차단은 permissions로 선언하는 것이 유지보수 비용이 가장 낮습니다.</p></aside>
 </section>

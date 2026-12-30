@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "broken_stdout": {
+        "type": "local",
+        "command": ["python3", "broken_stdout.py"],
+        "timeout": 1200
+      },
+      "needs_env": {
+        "type": "local",
+        "command": ["python3", "needs_env.py"],
+        "environment": {
+          "REQUIRED_API_KEY": "{env:REQUIRED_API_KEY}"
+        },
+        "timeout": 1500
+      },
+      "clean_srv": {
+        "type": "local",
+        "command": ["python3", "clean_stderr.py"],
+        "timeout": 4000
+      }
+    }
+  }
+}

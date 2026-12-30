@@ -1,7 +1,7 @@
 <section class="slide title" data-chapter="intro" data-title="표지">
   <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
     <div>
-      <p class="tiny" style="margin-bottom:16px"><span class="tag service">opencode v2.6.7</span></p>
+      <p class="tiny" style="margin-bottom:16px"><span class="tag service">opencode v2.6.7</span> <span class="tag line">34개 실증 예제</span></p>
       <h1>OpenCode v2<br>에이전트 확장</h1>
       <p class="lead" style="margin-top:26px">공유 서비스, 정책, Code Mode MCP,<br>Plugin.define으로 팀 플랫폼 구축하기</p>
       <p class="tiny muted" style="margin-top:28px"><a href="../index.html">← 하네스 포털</a> · <a href="../opencode-v1/index.html">v1 (1.19.5) 아카이브</a></p>
@@ -9,54 +9,80 @@
     <x-diagram></x-diagram>
   </div>
   <aside class="notes">
-    <p>OpenCode v2는 v1의 단순 버전 업이 아니라 아키텍처 전면 개편입니다. 공유 백그라운드 서비스, 정책 배열, Code Mode MCP, 런타임 내장 @opencode/plugin까지 실증된 v2.6.7 기준으로 살펴봅니다.</p>
+    <p>OpenCode v2는 v1의 단순 버전 업이 아니라 아키텍처 전면 개편입니다. 공유 백그라운드 서비스, 정책 배열, Code Mode MCP, 런타임 내장 @opencode/plugin까지 실제 opencode v2.6.7 바이너리에서 검증한 34개 예제를 기준으로 살펴봅니다.</p>
+    <p>오른쪽 다이어그램의 색상이 장별 색상(서비스 파랑, 정책 빨강, 스킬 주황, MCP 청색, 플러그인 자주)으로 발표 내내 유지됩니다.</p>
   </aside>
 </section>
 
 <section class="slide" data-chapter="intro" data-title="오늘의 순서">
-  <h2>오늘의 순서 (60분)</h2>
+  <h2>오늘의 순서 (60분 핵심 · 전체 심화)</h2>
   <div class="cols c64">
     <ol class="steps small">
-      <li><strong>v1 → v2 변화</strong> <span class="muted">무엇이 유지되고 무엇이 깨지나, 6분</span></li>
-      <li><strong>공유 서비스 &amp; 워크트리</strong> <span class="muted">service, --standalone, --worktree, 핫리로드, 8분</span></li>
-      <li><strong>설정 계층 &amp; 정책</strong> <span class="muted">opencode.jsonc, cli.json, Managed Policy, 9분</span></li>
-      <li><strong>스킬</strong> <span class="muted">.agents/skills 공용화, 핫리로드, 서버 제공 스킬, 8분</span></li>
+      <li><strong>v1 → v2 변화</strong> <span class="muted">재설계 이유, 브레이킹 체인지, 설정 정규화, 6분</span></li>
+      <li><strong>공유 서비스 · 세션 · 워크트리</strong> <span class="muted">service, --worktree, serve API, subagent, 8분</span></li>
+      <li><strong>설정 계층 · 정책 · 에이전트</strong> <span class="muted">5계층 우선순위, permissions[], 커스텀 에이전트, 9분</span></li>
+      <li><strong>스킬</strong> <span class="muted">점진적 공개, .agents/skills, 스크립트 번들, 거버넌스, 8분</span></li>
       <li><strong>MCP v2 &amp; Code Mode</strong> <span class="muted">mcp.servers, execute, &lt;tool-repair&gt;, 재연결, 10분</span></li>
-      <li><strong>플러그인 v2</strong> <span class="muted">Plugin.define, 26개 ctx API, 동적 권한 훅, 11분</span></li>
-      <li><strong>종합 &amp; 질문</strong> <span class="muted">V2-10 장애 분석, 마이그레이션 체크리스트, 8분</span></li>
+      <li><strong>플러그인 v2</strong> <span class="muted">Plugin.define, 26개 ctx API, 동적 권한·마스킹, 11분</span></li>
+      <li><strong>종합 &amp; 마무리</strong> <span class="muted">팀 플랫폼 종합 시나리오, 체크리스트, Q&amp;A, 8분</span></li>
     </ol>
-    <div class="callout small">
-      <p><strong>검증 예제 14개 (V2-01 ~ V2-14)</strong></p>
-      <p>모든 예제는 실제 <code>opencode v2.6.7</code>에서 <code>--standalone</code> 격리 샌드박스로 자동 검증을 통과했습니다.</p>
-      <p><code>python3 tools/run_checks.py opencode-v2</code></p>
+    <div>
+      <div class="callout">
+        <p class="small"><strong>검증 예제 34개 (V2-01 ~ V2-34)</strong></p>
+        <p class="small">모든 예제는 실제 <code>opencode v2.6.7</code> + <code>FakeLLM</code> 격리 샌드박스로 모델 한도 없이 자동 검증됩니다.</p>
+        <p class="tiny"><code>python3 tools/run_checks.py opencode-v2</code></p>
+      </div>
+      <div class="gap"></div>
+      <p class="small muted">발표 중 <code>S</code> 키를 누르면 <strong>심화</strong> 장표를 건너뛰고 60분 핵심 트랙만 진행합니다. <code>P</code>는 발표자 창, <code>O</code>는 전체 보기입니다.</p>
     </div>
   </div>
   <div class="ref">examples/opencode-v2/README.md</div>
-  <aside class="notes"><p>짧은 버전(S)으로 진행하면 핵심 장표와 데모 위주로 60분에 맞출 수 있습니다.</p></aside>
+  <aside class="notes">
+    <p>60분 발표에서는 S 키로 짧은 버전을 켜서 핵심 장표와 데모 위주로 진행하고, 팀 스터디나 자습 시에는 전체 심화 슬라이드를 참고서처럼 볼 수 있게 구성했습니다.</p>
+  </aside>
 </section>
 
-<section class="slide statement" data-chapter="migration" data-title="v1에서 v2로">
+<section class="slide statement" data-chapter="migration" data-title="v1에서 v2로: 왜 재설계됐는가">
   <div class="big">v1은 단발 터미널 도구였습니다.<br>v2는 <em>공유 서비스 플랫폼</em>입니다.</div>
-  <p>세션·MCP 연결·파일 감시·정책 평가가 하나의 백그라운드 서버로 통합되었습니다.</p>
-  <aside class="notes"><p>이 아키텍처 전환을 이해하면 v2의 모든 새 기능(pair, machine, 핫리로드, MCP 풀링, --standalone)이 한 번에 연결됩니다.</p></aside>
+  <p>단일 프로세스 한계를 넘기 위해 세 축을 처음부터 다시 설계했습니다.</p>
+  <div class="gap"></div>
+  <div class="cols three">
+    <div class="callout">
+      <p class="small"><strong>① 공유 백그라운드 서비스</strong></p>
+      <p class="tiny muted">세션 DB·MCP 풀·inotify 파일 감시를 데몬 1개로 통합해 멀티 클라이언트와 핫리로드를 지원</p>
+    </div>
+    <div class="callout" style="--chapter:var(--c-codemode)">
+      <p class="small"><strong>② Code Mode MCP 기본화</strong></p>
+      <p class="tiny muted">MCP 도구 수십 개를 매 턴 나열하지 않고 <code>execute</code> 1도구로 조합해 컨텍스트 폭발 해소</p>
+    </div>
+    <div class="callout" style="--chapter:var(--c-plugin)">
+      <p class="small"><strong>③ 내장 <code>@opencode/plugin</code></strong></p>
+      <p class="tiny muted">바이너리 내장 런타임과 <code>Plugin.define</code>으로 폐쇄망 70초 npm 설치 멈춤을 제거</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>v1에서는 터미널을 켤 때마다 새 프로세스가 뜨고 MCP 연결을 매번 새로 맺었으며, 설정이나 스킬을 고치면 프로세스를 재시작해야 했습니다. v2의 세 축을 이해하면 뒤이어 나오는 모든 기능과 CLI 변화가 하나의 그림으로 연결됩니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-chapter="migration" data-title="v1 vs v2 핵심 변화">
-  <h2>v1 → v2: 그대로 되는 것 vs 바뀌는 것</h2>
+<section class="slide" data-chapter="migration" data-title="v1 vs v2 핵심 브레이킹 체인지">
+  <h2>v1 → v2: 설정은 호환되고, 서버·플러그인은 교체됩니다</h2>
   <table class="compact">
     <tr><th>영역</th><th class="config">v1 (1.19.5)</th><th class="service">v2 (2.6.7)</th><th>호환</th></tr>
     <tr><td><strong>스킬</strong></td><td><code>.opencode/skills/*/SKILL.md</code></td><td>그대로 + <code>.agents/skills/</code> + 핫리로드</td><td class="yes">유지</td></tr>
-    <tr><td><strong>설정·권한</strong></td><td><code>permission.bash</code> 객체</td><td><code>permissions: [{action:"shell",...}]</code></td><td class="yes">자동 변환</td></tr>
-    <tr><td><strong>MCP 설정</strong></td><td><code>mcp.&lt;이름&gt;</code></td><td><code>mcp.servers.&lt;이름&gt;</code> + <strong>Code Mode 기본</strong></td><td class="yes">자동 변환</td></tr>
-    <tr><td><strong>도구/인자명</strong></td><td><code>bash</code>, <code>task</code>, <code>filePath</code>, <code>skill.name</code></td><td><code>shell</code>, <code>subagent</code>, <code>path</code>, <code>skill.id</code></td><td class="no">변경</td></tr>
-    <tr><td><strong>플러그인</strong></td><td><code>@opencode-ai/plugin</code> 함수 반환</td><td><code>@opencode/plugin</code> 내장 + <code>Plugin.define</code></td><td class="no">비호환</td></tr>
-    <tr><td><strong>설정 키·TUI</strong></td><td><code>"plugin"</code>, <code>tui.json</code></td><td><code>"plugins"</code>, 전역 <code>cli.json</code></td><td class="no">변경</td></tr>
+    <tr><td><strong>권한 설정</strong></td><td><code>permission.bash</code> 객체</td><td><code>permissions: [{action:"shell",...}]</code></td><td class="yes">자동 변환</td></tr>
+    <tr><td><strong>MCP 설정</strong></td><td><code>mcp.&lt;이름&gt;</code> 직접 노출</td><td><code>mcp.servers.&lt;이름&gt;</code> + <strong>Code Mode 기본</strong></td><td class="yes">자동 변환</td></tr>
+    <tr><td><strong>도구·인자명</strong></td><td><code>bash</code>, <code>task</code>, <code>filePath</code>, <code>skill.name</code></td><td><code>shell</code>, <code>subagent</code>, <code>path</code>, <code>skill.id</code></td><td class="no">변경</td></tr>
+    <tr><td><strong>서버·HTTP API</strong></td><td>단발 로컬 실행 중심</td><td><code>service</code>/<code>serve</code> + Basic Auth + <code>/api/*</code> OpenAPI 3.1</td><td class="no">교체</td></tr>
+    <tr><td><strong>플러그인 API</strong></td><td><code>@opencode-ai/plugin</code> 함수 반환</td><td>내장 <code>@opencode/plugin</code> + <code>Plugin.define</code></td><td class="no">비호환</td></tr>
   </table>
-  <div class="ref">docs/opencode-v2/guide/00-v1-to-v2-migration.md</div>
-  <aside class="notes"><p>실제로 2.6.7에서 가장 많이 놓치는 부분이 bash→shell, filePath→path, skill.name→skill.id 변경과 플러그인 API 전면 교체입니다.</p></aside>
+  <div class="ref">examples/opencode-v2/01-migration-v1-to-v2</div>
+  <aside class="notes">
+    <p>설정 파일은 대부분 자동 정규화로 넘어가지만, 도구명(bash→shell, task→subagent), 인자명(filePath→path, skill.name→skill.id), 서버 API, 그리고 플러그인 API는 브레이킹 체인지입니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-chapter="migration" data-title="V2-01 설정 자동 정규화">
+<section class="slide" data-chapter="migration" data-title="V2-01 설정 자동 정규화 &amp; JSONC">
   <h2><span class="tag migration">V2-01</span>v1 설정을 넣으면 v2가 이렇게 정규화합니다</h2>
   <div class="cols">
     <script type="text/x-code" data-lang="json" class="sm" data-title="v1-style/opencode.json">
@@ -76,7 +102,7 @@
       }
     }
     </script>
-    <script type="text/x-code" data-lang="json" class="sm" data-title="opencode --standalone debug config 출력" data-mark="2-5,7-9">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="opencode --standalone debug config 출력" data-mark="2-5,8-9">
     {
       "permissions": [
         { "action": "shell", "resource": "*", "effect": "ask" },
@@ -91,18 +117,120 @@
     }
     </script>
   </div>
-  <p class="small muted">새 프로젝트는 주석을 쓸 수 있는 <code>opencode.jsonc</code>에 v2 정규 형식으로 바로 작성하세요.</p>
+  <p class="small muted">새 프로젝트는 주석을 쓸 수 있는 <code>opencode.jsonc</code>에 v2 정규 형식으로 작성하세요. 플러그인 등록 키도 <code>"plugin"</code> → <code>"plugins"</code>로 바뀌었습니다.</p>
   <div class="ref">examples/opencode-v2/01-migration-v1-to-v2</div>
-  <aside class="notes"><p>v1 JSON을 그대로 올려도 권한과 MCP는 자동 정규화되지만, 디버깅 혼란을 줄이려면 opencode.jsonc의 새 스키마로 정리하는 편이 좋습니다.</p></aside>
+  <aside class="notes">
+    <p>V2-01 check.py는 v1-style/opencode.json과 v2-style/opencode.jsonc를 각각 debug config로 읽어 두 정규화 결과가 permissions 배열(action: shell)과 mcp.servers.glossary로 동일해짐을 증명합니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-optional data-chapter="migration" data-title="3단계 마이그레이션">
-  <h2>팀 저장소 v1 → v2 마이그레이션 3단계</h2>
-  <ol class="steps">
-    <li><strong>설정 검증</strong>: <code>opencode --standalone debug config</code>로 <code>permissions</code>·<code>mcp.servers</code> 정규화 확인</li>
-    <li><strong>도구명·인자 점검</strong>: 규칙·프롬프트·스크립트에서 <code>bash</code>→<code>shell</code>, <code>task</code>→<code>subagent</code>, <code>filePath</code>→<code>path</code>, <code>skill.name</code>→<code>skill.id</code> 수정</li>
-    <li><strong>플러그인 포팅</strong>: <code>.opencode/plugins/</code>를 <code>Plugin.define({ id, async setup(ctx) })</code>로 옮기고 <code>check.py</code>로 자동 검증</li>
-  </ol>
-  <div class="callout small"><p><strong>보너스:</strong> v2는 <code>@opencode/plugin</code>을 바이너리에 내장했기 때문에 v1에서 겪던 "폐쇄망 첫 실행 70초 npm 설치 멈춤"이 완전히 사라졌습니다.</p></div>
-  <aside class="notes"><p>폐쇄망 팀에서 v2로 넘어갈 가장 큰 실무 동기 중 하나가 내장 @opencode/plugin입니다.</p></aside>
+<section class="slide" data-optional data-chapter="migration" data-title="v1 vs v2 도구·인자·키 완전 리네임 표">
+  <h2>v1 → v2 도구 · 인자 · 설정 키 완전 리네임 표</h2>
+  <table class="compact">
+    <tr><th>구분</th><th class="config">v1 (1.19.5)</th><th class="service">v2 (2.6.7)</th><th>실전 주의점</th></tr>
+    <tr><td><strong>셸 도구</strong></td><td><code>bash</code></td><td><code>shell</code></td><td><code>permissions</code>·플러그인 <code>ev.tool</code> 모두 변경</td></tr>
+    <tr><td><strong>서브에이전트</strong></td><td><code>task</code> (<code>subagent_type</code>)</td><td><code>subagent</code> (<code>agent</code>)</td><td>비동기 <code>sessionID</code> 반환 + <code>&lt;background-result&gt;</code></td></tr>
+    <tr><td><strong>파일 도구 인자</strong></td><td><code>filePath</code></td><td><code>path</code></td><td>포팅 기간엔 <code>inp.path ?? inp.filePath</code> 병행</td></tr>
+    <tr><td><strong>스킬 도구 인자</strong></td><td><code>skill({ name })</code></td><td><code>skill({ id })</code></td><td><code>&lt;available_skills&gt;</code>에서 <code>&lt;location&gt;</code> 제거</td></tr>
+    <tr><td><strong>MCP 비활성화</strong></td><td><code>enabled: false</code></td><td><code>"disabled": true</code></td><td>v2 스키마에서 <code>enabled: false</code>는 무시되어 기동됨!</td></tr>
+    <tr><td><strong>셸 환경 훅</strong></td><td><code>"shell.env"</code></td><td><code>shell.hook("create.before")</code></td><td><code>shell.hook("env")</code>는 예외 없이 무발화(V2-31 실증)</td></tr>
+    <tr><td><strong>설정·클라이언트</strong></td><td><code>"plugin"</code> · <code>tui.json</code></td><td><code>"plugins"</code> · 전역 <code>cli.json</code></td><td><code>run --command</code>·<code>debug skill</code> CLI 플래그 제거</td></tr>
+  </table>
+  <div class="ref">examples/opencode-v2/31-plugin-v1-to-v2-porting</div>
+  <aside class="notes">
+    <p>이 표의 7개 항목은 모두 opencode v2.6.7 바이너리에서 실제로 테스트해 깨지거나 무시되는 동작까지 확인한 목록입니다. 특히 enabled: false 무시(V2-24)와 shell.hook("env") 무발화(V2-31)는 에러를 내지 않으므로 반드시 짚고 넘어가세요.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="migration" data-title="3단계 무중단 마이그레이션 전략">
+  <h2>팀 저장소 3단계 무중단 마이그레이션 전략</h2>
+  <div class="cols c64">
+    <ol class="steps small">
+      <li><strong>1단계: 설정 &amp; 정책 정규화</strong><br><span class="muted"><code>opencode --standalone debug config</code>로 <code>permissions[]</code>·<code>mcp.servers</code>·<code>plugins</code> 확인, 규칙 문서의 <code>bash</code>/<code>task</code>/<code>filePath</code>/<code>skill.name</code> 정리</span></li>
+      <li><strong>2단계: MCP 서버 전환 검증</strong><br><span class="muted">비활성 서버를 <code>"disabled": true</code>로 교체, Code Mode <code>execute</code>(필요 시 <code>codemode: false</code>)와 원격 <code>{env:}</code> 헤더 확인</span></li>
+      <li><strong>3단계: 플러그인 포팅 &amp; 기동 확인</strong><br><span class="muted"><code>.opencode/plugins/</code>를 <code>Plugin.define</code>으로 옮기고 <code>check.py</code> + 기동 로그 마커로 가드 활성 확인</span></li>
+    </ol>
+    <div>
+      <div class="callout warn">
+        <p class="small"><strong>주의: v1 플러그인은 조용히 fail-open 됩니다</strong></p>
+        <p class="tiny">v1 함수 export 파일을 그대로 두면 <code>PluginModule.LoadError</code> 경고만 찍고 세션은 <code>exit 0</code>으로 계속 진행합니다. <code>.env</code> 차단 가드가 꺼진 채 운영될 수 있으니 <code>--print-logs --log-level warn</code>과 자동 검증으로 반드시 확인하세요.</p>
+      </div>
+      <div class="gap"></div>
+      <div class="callout">
+        <p class="tiny"><strong>보너스:</strong> 내장 <code>@opencode/plugin</code> 덕분에 v1의 폐쇄망 첫 실행 70초 npm 설치 멈춤이 완전히 사라졌습니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/31-plugin-v1-to-v2-porting</div>
+  <aside class="notes">
+    <p>설정→MCP→플러그인 순서로 옮기면 위험을 단계별로 분리할 수 있습니다. 가장 위험한 사고가 v1 보안 플러그인을 방치해 fail-open으로 돌아가는 것이며, V2-31 check.py Part 2가 이 현상을 그대로 재현합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="migration" data-title="v2 생태계 전체 지도">
+  <h2>OpenCode v2 생태계 전체 지도</h2>
+  <table class="compact">
+    <tr><th class="service">계층</th><th class="service">구성 요소</th><th class="service">역할 및 실무 활용</th></tr>
+    <tr><td><strong>CLI &amp; 인터랙티브</strong></td><td><code>opencode</code> · <code>run</code> · <code>mini</code> · <code>service</code></td><td>대화형 TUI, 비대화형 CI/JSONL, 경량 터미널, 백그라운드 데몬 관리</td></tr>
+    <tr><td><strong>HTTP 서버 &amp; OpenAPI</strong></td><td><code>opencode serve</code> · <code>opencode api</code></td><td>Basic Auth 보호 REST 서버 + OpenAPI 3.1.0(214개 오퍼레이션) + CLI 래퍼</td></tr>
+    <tr><td><strong>타입 클라이언트 SDK</strong></td><td><code>@opencode/client</code></td><td>v1 <code>@opencode-ai/sdk</code> 대체. OpenAPI 스펙 기반 외부 앱·대시보드 연동</td></tr>
+    <tr><td><strong>Effect · 클라우드 연동</strong></td><td>Effect 코어 · Cloudflare/OpenTunnel</td><td>Effect 기반 서비스·구조화 에러 + <code>pair --remote</code>·원격 워커/엣지 통합</td></tr>
+    <tr><td><strong>플러그인 생태계</strong></td><td><code>@opencode/plugin</code> · <code>opencode plugin</code></td><td>런타임 내장 <code>Plugin.define</code>(26개 <code>ctx</code>) + CLI 패키지 설치·Semver 업데이트·롤백</td></tr>
+    <tr><td><strong>프로토콜 · RPC</strong></td><td><code>opencode acp</code> · <code>serve --stdio</code> · <code>machine</code></td><td>IDE Agent Client Protocol, stdio JSON-RPC 임베딩, 원격 머신 워커 연결</td></tr>
+  </table>
+  <div class="ref">examples/opencode-v2/16-serve-and-http-api</div>
+  <aside class="notes">
+    <p>v2는 터미널 바이너리 하나에 서버(serve), 클라이언트(api/run/mini), IDE 브리지(acp), 원격 워커(machine), 패키지 플러그인 관리(plugin)까지 하나의 플랫폼 스택으로 묶여 있습니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="이 덱의 검증 원칙">
+  <h2>이 덱의 검증 원칙: 추측 없이 34개 전부 실증</h2>
+  <div class="cols c64">
+    <div>
+      <ul class="small">
+        <li><strong>실제 바이너리 실증</strong>: 34개 예제(V2-01~V2-34) 전부 실제 <code>opencode v2.6.7</code>에서 실행·검증</li>
+        <li><strong>완전 격리 샌드박스</strong>: <code>OpenCodeV2Sandbox</code>가 임시 <code>XDG_*</code>와 <code>--standalone</code>으로 개인 데몬·DB를 전혀 건드리지 않음</li>
+        <li><strong><code>FakeLLM</code> 결정적 검증</strong>: 로컬 모의 OpenAI 호환 서버가 실제 도구 스키마, <code>&lt;available_skills&gt;</code>, HTTP 헤더, <code>&lt;background-result&gt;</code>를 그대로 검사</li>
+        <li><strong>문서보다 실측 우선</strong>: <code>debug paths --standalone</code> 불가, <code>shell.hook("env")</code> 무발화 같은 함정도 실측 결과 그대로 수록</li>
+      </ul>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="전체 회귀 검증 (모델·네트워크 불필요)">
+      $ opencode --version
+      2.6.7
+
+      # 전체 34개 예제 일괄 실행
+      $ python3 tools/run_checks.py opencode-v2
+
+      # 특정 예제 단독 실행
+      $ python3 examples/opencode-v2/15-.../check.py
+      == 9 checks, 0 failed, 0 warnings
+      </script>
+      <p class="tiny muted">각 슬라이드 왼쪽 하단의 <code>examples/opencode-v2/…</code> 폴더에 실행 가능한 <code>check.py</code>와 <code>README.md</code>가 있습니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/README.md</div>
+  <aside class="notes">
+    <p>LLM 세미나 자료는 버전이 조금만 바뀌어도 플래그나 스키마가 달라져 깨지기 쉽습니다. 그래서 모든 코드 발췌와 함정 설명을 FakeLLM + 실제 opencode v2.6.7 check.py로 자동 검증한 결과만 실었습니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="언제 v2 vs pi vs omp를 선택하는가">
+  <h2>언제 <code>opencode v2</code> vs <code>pi</code> vs <code>omp</code>를 선택하나</h2>
+  <table class="compact">
+    <tr><th>기준</th><th class="service">opencode v2 (2.6.7)</th><th class="codemode">pi (1.11.0)</th><th class="policy">omp (19.8.11)</th></tr>
+    <tr><td><strong>설계 철학</strong></td><td><strong>공유 서비스 팀 플랫폼</strong></td><td><strong>미니멀 코어 (도구 4개)</strong></td><td><strong>배터리 포함 IDE 메타 하네스</strong></td></tr>
+    <tr><td><strong>핵심 강점</strong></td><td>멀티 클라이언트·Managed Policy·내장 <code>Plugin.define</code></td><td>트리형 JSONL 세션·QuickJS Codemode·Pi Package</td><td>LSP/AST/DAP 내장·멀티모델 라우팅·<strong>TTSR 스트림 룰</strong></td></tr>
+    <tr><td><strong>MCP 전략</strong></td><td>Code Mode <code>execute</code> 기본 + <code>&lt;tool-repair&gt;</code></td><td>4종 Exposure + QuickJS <code>store</code>/<code>classify</code></td><td><code>.omp/mcp.json</code> + <code>--only-mcp</code> 선택 로딩</td></tr>
+    <tr><td><strong>자동화·CI</strong></td><td><code>--standalone --worktree</code> · <code>serve</code>/OpenAPI</td><td><code>-p --mode json</code> · <code>--mode rpc</code> · HTML 내보내기</td><td><code>--output-schema</code>(strict) · <code>--max-cost</code> · <code>ttsr scan</code></td></tr>
+    <tr><td><strong>추천 팀</strong></td><td>사내 보안 정책·공용 서버·v1 업그레이드 팀</td><td>가벼운 코어 위에 직접 에이전트를 조립하는 빌더</td><td>대규모 코드베이스·엄격한 출력 스키마·비용 제어 팀</td></tr>
+  </table>
+  <div class="callout" style="margin-top:20px">
+    <p class="small"><strong>공용 접점:</strong> 세 하네스 모두 <code>.agents/skills/</code> 표준을 읽습니다. 팀 업무 매뉴얼은 한 번만 작성해 공유하세요.</p>
+  </div>
+  <div class="ref">examples/opencode-v2/04-skills-hotreload</div>
+  <aside class="notes">
+    <p>어느 하네스가 절대적으로 우월한 것이 아니라 팀의 운영 형태가 기준입니다. opencode v2는 공유 서비스, Managed Policy, 내장 플러그인 플랫폼이 필요한 조직에 가장 잘 맞습니다.</p>
+  </aside>
 </section>

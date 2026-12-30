@@ -1,0 +1,30 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // 프로젝트 루트 직접 설정: {env:...} 및 {file:...} 변수 치환 시연
+  "username": "{file:./snippets/operator-note.txt}",
+  "instructions": [
+    "ROOT-DIRECT-INSTRUCTION"
+  ],
+  "provider": {
+    "demo": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "demo",
+      "options": {
+        "baseURL": "{env:DEMO_API_BASE_URL}",
+        "apiKey": "{file:./snippets/demo-api-key.txt}"
+      },
+      "models": {
+        "mock": {
+          "name": "mock",
+          "tool_call": true,
+          "limit": { "context": 64000, "output": 4096 }
+        }
+      }
+    }
+  },
+  // 기본 프로젝트 규칙은 echo PRECEDENCE-CHECK를 deny하지만,
+  // .opencode/opencode.jsonc가 더 나중에 로드되어 allow로 덮어쓴다.
+  "permissions": [
+    { "action": "shell", "resource": "echo PRECEDENCE-CHECK", "effect": "deny" }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "static_info": {
+        "type": "local",
+        "command": ["python3", "mcp_server.py"],
+        "environment": {
+          "SERVER_ROLE": "static-from-config"
+        },
+        "timeout": 4000
+      },
+      "legacy_stub": {
+        "type": "local",
+        "command": ["python3", "mcp_server.py"],
+        "environment": {
+          "SERVER_ROLE": "deprecated-legacy"
+        },
+        "timeout": 4000
+      }
+    }
+  }
+}

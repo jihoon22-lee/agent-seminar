@@ -1,0 +1,4 @@
+2026-12-30T09:00:01Z INFO  payment-worker started (region=ap-northeast-2)
+2026-12-30T09:00:04Z WARN  upstream retry using key=sk-live-PORTING987654321
+2026-12-30T09:00:05Z ERROR auth header Authorization: Bearer eyJ-porting-secret-token-999 rejected (503)
+2026-12-30T09:00:06Z INFO  fallback queue accepted job_id=job-7741

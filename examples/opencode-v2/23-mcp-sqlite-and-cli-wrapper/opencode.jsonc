@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // 두 로컬 stdio MCP 서버를 모두 기본 Code Mode(execute)로 연결한다.
+  "mcp": {
+    "servers": {
+      "tickets": {
+        "type": "local",
+        "command": ["python3", "tickets_mcp.py"]
+      },
+      "lintcli": {
+        "type": "local",
+        "command": ["python3", "lint_cli_mcp.py"]
+      }
+    }
+  }
+}

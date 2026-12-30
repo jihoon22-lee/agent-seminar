@@ -1,41 +1,166 @@
-<section class="slide divider" data-optional data-chapter="appendix" data-title="부록">
+<section class="slide divider" data-optional data-chapter="appendix" data-title="부록 (질문·현장 참고용)">
   <div class="cols c46 center">
     <div>
       <div class="num">+</div>
       <h2>부록</h2>
-      <p class="lead">v1 → v2 치트시트, 진단 명령, 문제 해결표</p>
+      <p class="lead">v1→v2 치트시트 · 26개 ctx 참조 · 도구/인자 매핑 · CLI 명령 · 실증 함정 10선 · 34개 예제 색인</p>
     </div>
     <x-diagram></x-diagram>
   </div>
-  <aside class="notes"><p>발표 시에는 건너뛰고 질문 대응용으로 사용합니다.</p></aside>
+  <aside class="notes"><p>발표 본편에서는 S(짧은 버전)로 건너뛰고, 질의응답이나 현장 트러블슈팅 시 바로 열어 참고하는 레퍼런스 장입니다.</p></aside>
 </section>
 
-<section class="slide" data-optional data-chapter="appendix" data-title="v1→v2 치트시트">
-  <h2>v1 → v2 마이그레이션 치트시트</h2>
+<section class="slide" data-optional data-chapter="appendix" data-title="v1 → v2 완전 마이그레이션 치트시트">
+  <h2>v1 (1.19.5) → v2 (2.6.7) 완전 마이그레이션 치트시트</h2>
   <table class="compact">
-    <tr><th>항목</th><th>v1 (1.19.5)</th><th>v2 (2.6.7)</th></tr>
-    <tr><td>셸 / 서브에이전트 도구</td><td><code>bash</code> / <code>task</code></td><td><code>shell</code> / <code>subagent</code></td></tr>
-    <tr><td>파일/스킬 도구 인자</td><td><code>filePath</code> / <code>skill.name</code></td><td><code>path</code> / <code>skill.id</code></td></tr>
-    <tr><td>권한 설정</td><td><code>"permission": { "bash": { ... } }</code></td><td><code>"permissions": [{ "action": "shell", "resource": ..., "effect": ... }]</code></td></tr>
-    <tr><td>MCP 설정 &amp; 호출</td><td><code>"mcp": { "이름": ... }</code> (직접 노출)</td><td><code>"mcp": { "servers": { "이름": ... } }</code> (Code Mode <code>execute</code> 기본)</td></tr>
-    <tr><td>플러그인 API</td><td><code>@opencode-ai/plugin</code> 함수 반환</td><td><code>@opencode/plugin</code> 내장 + <code>Plugin.define({ id, setup(ctx) })</code></td></tr>
-    <tr><td>격리 실행</td><td>임시 <code>XDG_*</code>만으로 충분</td><td>임시 <code>XDG_*</code> + <strong><code>--standalone</code> 필수</strong></td></tr>
+    <tr><th>영역</th><th>v1 (1.19.5)</th><th>v2 (2.6.7)</th></tr>
+    <tr><td><strong>실행·격리</strong></td><td>단발 프로세스 · 임시 <code>XDG_*</code></td><td>공유 서비스(<code>service</code>) · 자동화엔 <strong><code>--standalone</code> 필수</strong></td></tr>
+    <tr><td><strong>설정·TUI</strong></td><td><code>opencode.json</code>, <code>"plugin"</code>, <code>tui.json</code></td><td><code>opencode.jsonc</code>, <code>"plugins"</code>, 전역 <code>~/.config/opencode/cli.json</code></td></tr>
+    <tr><td><strong>권한 규칙</strong></td><td><code>"permission": { "bash": { "*": "ask" } }</code></td><td><code>"permissions": [{ "action", "resource", "effect" }]</code> (배열)</td></tr>
+    <tr><td><strong>도구·인자</strong></td><td><code>bash</code> / <code>task</code> · <code>filePath</code> · <code>skill.name</code></td><td><strong><code>shell</code></strong> / <strong><code>subagent</code></strong> · <strong><code>path</code></strong> · <strong><code>skill.id</code></strong></td></tr>
+    <tr><td><strong>MCP 설정·호출</strong></td><td><code>mcp.&lt;srv&gt;</code> · <code>enabled: false</code> · 직접 노출</td><td><code>mcp.servers.&lt;srv&gt;</code> · <strong><code>disabled: true</code></strong> · 기본 Code Mode <code>execute</code></td></tr>
+    <tr><td><strong>MCP 확장</strong></td><td><code>list/read_mcp_resource</code> · <code>prompts</code> <code>"$1"</code> 버그</td><td><code>tools.opencode.*_mcp_resource</code> · <code>prompts/get</code> <strong>실제 인자 전달</strong></td></tr>
+    <tr><td><strong>플러그인 API</strong></td><td><code>@opencode-ai/plugin</code>(npm) · <code>output.output</code> · <code>shell.env</code></td><td>내장 <code>@opencode/plugin</code> <code>Plugin.define</code> · <code>ev.result.content[].text</code> · <code>shell.hook("create.before")</code></td></tr>
+    <tr><td><strong>SDK·클라이언트</strong></td><td><code>@opencode-ai/sdk</code></td><td><code>@opencode/client</code> · <code>opencode api</code> · <code>opencode acp</code></td></tr>
   </table>
-  <div class="ref">docs/opencode-v2/guide/00-v1-to-v2-migration.md</div>
-  <aside class="notes"><p>v1 사용자에게 가장 실용적인 요약표입니다.</p></aside>
+  <div class="ref">examples/opencode-v2/01-migration-v1-to-v2 · examples/opencode-v2/31-plugin-v1-to-v2-porting</div>
+  <aside class="notes"><p>v1에서 v2로 넘어올 때 가장 중요한 점은 설정(permission, mcp)은 자동 정규화되지만 플러그인 API와 disabled: true, 도구명(shell/path)은 직접 수정해야 한다는 것입니다.</p></aside>
 </section>
 
-<section class="slide" data-optional data-chapter="appendix" data-title="확인 명령 & 문제 해결">
-  <h2>v2 확인 명령과 자주 만나는 증상</h2>
+<section class="slide" data-optional data-chapter="appendix" data-title="26개 ctx 네임스페이스 빠른 참조표">
+  <h2>26개 <code>ctx</code> 네임스페이스 빠른 참조표 (<code>v2.6.7</code> 실측)</h2>
+  <div class="cols three">
+    <table class="compact" style="font-size:19px">
+      <tr><th class="plugin">1~9</th><th class="plugin">주요 메서드 / 속성</th></tr>
+      <tr><td><code>agent</code></td><td><code>get, list, reload, transform</code></td></tr>
+      <tr><td><code>aisdk</code></td><td><code>hook("sdk"|"language")</code></td></tr>
+      <tr><td><code>app</code></td><td><code>channel, name, version</code></td></tr>
+      <tr><td><code>command</code></td><td><code>list, reload, transform</code></td></tr>
+      <tr><td><code>credential</code></td><td><code>activate</code></td></tr>
+      <tr><td><code>event</code></td><td><code>subscribe</code></td></tr>
+      <tr><td><code>experimental</code></td><td><code>artifact, automation, terminal</code></td></tr>
+      <tr><td><code>generate</code></td><td><code>text</code></td></tr>
+      <tr><td><code>integration</code></td><td><code>connect, list, oauth, transform</code></td></tr>
+    </table>
+    <table class="compact" style="font-size:19px">
+      <tr><th class="plugin">10~18</th><th class="plugin">주요 메서드 / 속성</th></tr>
+      <tr><td><code>location</code></td><td><code>directory, project, workspaceID</code></td></tr>
+      <tr><td><code>mcp</code></td><td><code>list, reload, transform</code></td></tr>
+      <tr><td><code>model</code></td><td><code>default, list, reload, transform</code></td></tr>
+      <tr><td><code>options</code></td><td><code>plugins[].options</code> 객체</td></tr>
+      <tr><td><code>permission</code></td><td><code>hook("evaluate"), assert, reply</code></td></tr>
+      <tr><td><code>plugin</code></td><td><code>list</code></td></tr>
+      <tr><td><code>provider</code></td><td><code>get, list, reload, transform</code></td></tr>
+      <tr><td><code>reference</code></td><td><code>list, reload, transform</code></td></tr>
+      <tr><td><code>rpc</code></td><td>서버↔CLI/UI 교차 RPC 함수</td></tr>
+    </table>
+    <table class="compact" style="font-size:19px">
+      <tr><th class="plugin">19~26</th><th class="plugin">주요 메서드 / 속성</th></tr>
+      <tr><td><code>session</code></td><td><code>hook(prompt|context|compaction), instructions, compact</code></td></tr>
+      <tr><td><code>shell</code></td><td><code>hook("create.before")</code></td></tr>
+      <tr><td><code>skill</code></td><td><code>list, reload, transform</code></td></tr>
+      <tr><td><code>storage</code></td><td><code>get, set, remove, scan({prefix})</code></td></tr>
+      <tr><td><code>tool</code></td><td><code>hook(execute.before|after), transform</code></td></tr>
+      <tr><td><code>vcs</code></td><td><code>get, branch, status, diff({mode})</code></td></tr>
+      <tr><td><code>websearch</code></td><td><code>providers, query, transform</code></td></tr>
+      <tr><td><code>worktree</code></td><td><code>create, list({projectID}), remove</code></td></tr>
+    </table>
+  </div>
+  <div class="ref">examples/opencode-v2/08-plugin-audit-shell · examples/opencode-v2/14-plugin-dynamic-transform</div>
+  <aside class="notes"><p>opencode v2.6.7 런타임에서 직접 Object.keys(ctx)로 추출한 26개 네임스페이스와 실제 메서드 목록입니다. transform을 지원하는 리소스는 모두 reload()와 쌍으로 동작합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="v2 도구 이름 · 인자 · 권한 액션 매핑표">
+  <h2>v2 내장 도구(12종) 이름 · 인자 · 권한 액션 매핑표</h2>
+  <div class="cols">
+    <table class="compact" style="font-size:22px">
+      <tr><th class="config">도구 / 권한 액션</th><th class="config"><code>ev.input</code> 인자 키 (v2.6.7 실측)</th></tr>
+      <tr><td><code>read</code></td><td><code>path</code>, <code>offset</code>, <code>limit</code></td></tr>
+      <tr><td><code>write</code></td><td><code>path</code>, <code>content</code></td></tr>
+      <tr><td><code>edit</code></td><td><code>path</code>, <code>oldString</code>, <code>newString</code>, <code>replaceAll</code></td></tr>
+      <tr><td><code>glob</code></td><td><code>pattern</code>, <code>path</code>, <code>hidden</code>, <code>limit</code></td></tr>
+      <tr><td><code>grep</code></td><td><code>pattern</code>, <code>path</code>, <code>include</code>, <code>literal</code>, <code>caseSensitive</code>, <code>limit</code></td></tr>
+      <tr><td><code>shell</code></td><td><code>command</code>, <code>workdir</code>, <code>timeout</code>, <code>background</code></td></tr>
+    </table>
+    <table class="compact" style="font-size:22px">
+      <tr><th class="config">도구 / 권한 액션</th><th class="config"><code>ev.input</code> 인자 키 (v2.6.7 실측)</th></tr>
+      <tr><td><code>skill</code></td><td><code>id</code> (예: <code>"incident-runbook"</code>)</td></tr>
+      <tr><td><code>subagent</code></td><td><code>agent</code>, <code>description</code>, <code>prompt</code>, <code>model</code>, <code>sessionID</code></td></tr>
+      <tr><td><code>execute</code></td><td><code>code</code> (Code Mode JS — 내부 MCP 권한은 <code>&lt;서버&gt;_&lt;도구&gt;</code>)</td></tr>
+      <tr><td><code>webfetch</code></td><td><code>url</code>, <code>format</code>, <code>timeout</code></td></tr>
+      <tr><td><code>websearch</code></td><td><code>query</code></td></tr>
+      <tr><td><code>question</code></td><td><code>questions</code></td></tr>
+    </table>
+  </div>
+  <div class="callout small" style="margin-top:20px"><p><strong>기본 <code>build</code> 에이전트 내장 권한 (<code>debug agents</code> 실측):</strong> <code>*/* = allow</code>, <code>read *.env / *.env.* = ask</code>, <code>read *.env.example = allow</code>, <code>browser = deny</code>, <code>skill browser = deny</code>. 특수 액션 <code>experimental.server.pair</code>도 <code>permissions</code>로 차단 가능.</p></div>
+  <div class="ref">examples/opencode-v2/02-config-layers-policy · examples/opencode-v2/07-plugin-define-guard</div>
+  <aside class="notes"><p>기본 내장 도구 12종의 실제 JSON 스키마 키를 전부 프로빙해 정리한 표입니다. 파일 도구 5종(read/write/edit/glob/grep) 모두 경로 키가 path로 통일되었습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="확인 · 진단 CLI 명령 모음">
+  <h2>모델 없이 확인·진단하는 v2 CLI 명령 모음</h2>
   <table class="compact">
-    <tr><th class="service">증상 / 확인 대상</th><th class="service">명령 / 해결 방법</th></tr>
-    <tr><td>설정 계층과 정규화 결과 확인</td><td><code>opencode --standalone debug config</code> (소스 배열 JSON)</td></tr>
-    <tr><td>에이전트별 최종 적용 권한</td><td><code>opencode --standalone debug agents</code></td></tr>
-    <tr><td>경로 확인 (<code>--standalone</code> 미지원)</td><td><code>opencode debug paths</code></td></tr>
-    <tr><td>플러그인 로드 오류 확인</td><td><code>opencode plugin list --standalone --print-logs --log-level debug</code> (소문자 주의)</td></tr>
-    <tr><td>v1 플러그인이 조용히 안 뜸</td><td><code>PluginModule.LoadError</code> — <code>Plugin.define</code>으로 포팅 필요</td></tr>
-    <tr><td>테스트가 개인 데몬에 간섭</td><td>모든 자동화 명령에 <code>--standalone</code> 추가</td></tr>
+    <tr><th class="service">분류</th><th class="service">명령 (<code>v2.6.7</code> 실측)</th><th class="service">확인 내용 / 용도</th></tr>
+    <tr><td><strong><code>debug</code></strong></td><td><code>opencode --standalone debug config</code> · <code>debug agents</code><br><code>opencode debug paths</code> <span class="tiny muted">(<code>--standalone</code> 미지원!)</span></td><td>4계층 설정 소스 배열 · 에이전트 최종 권한 · data/config/cache/state 경로</td></tr>
+    <tr><td><strong><code>service</code></strong></td><td><code>opencode service status | start | restart | stop | get | set</code></td><td>공유 백그라운드 서버 상태·제어 및 서비스 설정 조회</td></tr>
+    <tr><td><strong><code>mcp</code></strong></td><td><code>opencode mcp list | add | auth | logout</code></td><td>MCP 서버 연결 상태(warm <code>serve</code>/서비스 기준)·추가·OAuth 관리</td></tr>
+    <tr><td><strong><code>plugin</code></strong></td><td><code>opencode plugin list --builtin | add | check | update | remove</code></td><td>전역/내장 플러그인 조회·패키지 설치·업데이트 점검</td></tr>
+    <tr><td><strong><code>session</code></strong></td><td><code>opencode session list | export | import | delete</code></td><td>프로젝트 세션 조회·JSON 백업/복원·하위 세션 일괄 삭제</td></tr>
+    <tr><td><strong><code>stats</code></strong></td><td><code>opencode stats --json --project . --all --full</code></td><td>세션·토큰·비용·모델·도구 성공/실패율 JSON 텔레메트리</td></tr>
+    <tr><td><strong><code>api</code> · 로그</strong></td><td><code>opencode api GET /api/info</code><br><code>opencode --standalone --print-logs --log-level debug run ...</code></td><td>실행 중 서버 OpenAPI 직접 호출 · 디버그 로그 출력(소문자 레벨 필수)</td></tr>
   </table>
-  <div class="ref">docs/opencode-v2/guide/05-troubleshooting.md</div>
-  <aside class="notes"><p>모든 항목은 opencode v2.6.7에서 실제 검증된 내용입니다.</p></aside>
+  <div class="ref">examples/opencode-v2/16-serve-and-http-api · examples/opencode-v2/17-session-lifecycle-and-fork · examples/opencode-v2/34-combined-pr-gate-worktree</div>
+  <aside class="notes"><p>문제가 생기면 모델을 탓하기 전에 debug config, debug agents, --print-logs --log-level debug 세 가지로 설정과 플러그인 로드 상태부터 확인하세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="실전 문제 해결 매트릭스 (함정 10선)">
+  <h2>실전 문제 해결 매트릭스: <code>v2.6.7</code> 실증 함정 10선</h2>
+  <div class="cols">
+    <table class="compact" style="font-size:21px">
+      <tr><th class="rule"># · 증상</th><th class="rule">원인 &amp; 해결</th></tr>
+      <tr><td><strong>1. v1 플러그인 무음 실패</strong></td><td><code>PluginModule.LoadError</code> fail-open → <code>Plugin.define</code> 포팅 + 기동 로그</td></tr>
+      <tr><td><strong>2. <code>shell.hook("env")</code> 무반응</strong></td><td>v2.6.7 무발화 → <strong><code>ctx.shell.hook("create.before")</code></strong> 사용</td></tr>
+      <tr><td><strong>3. <code>enabled: false</code> 서버 기동</strong></td><td>v2에서 무시됨 → <strong><code>"disabled": true</code></strong> 사용</td></tr>
+      <tr><td><strong>4. 가드·레닥션 누락</strong></td><td><code>filePath</code>/<code>output.output</code>만 처리 → <strong><code>ev.input.path</code></strong> + <strong><code>ev.result.content[].text</code></strong></td></tr>
+      <tr><td><strong>5. 로컬 <code>options</code> 플러그인 무시</strong></td><td>단일 <code>.ts</code> 지정 → <code>package.json</code> 포함 <strong>디렉터리</strong> 지정</td></tr>
+    </table>
+    <table class="compact" style="font-size:21px">
+      <tr><th class="rule"># · 증상</th><th class="rule">원인 &amp; 해결</th></tr>
+      <tr><td><strong>6. <code>mcp.transform</code> <code>SchemaError</code></strong></td><td>숫자 <code>timeout</code> 거부 / 캐시 잔존 → <strong>객체 <code>timeout</code></strong> + <code>await ctx.mcp.reload()</code></td></tr>
+      <tr><td><strong>7. <code>storage.scan()</code> 빈 결과</strong></td><td>인자·<code>prefix</code> 생략 → <strong><code>scan({ prefix: "file:" })</code></strong> 필수</td></tr>
+      <tr><td><strong>8. worktree에서 <code>vcs.base()</code> 오류</strong></td><td>detached HEAD → <code>vcs.status()</code> + <code>vcs.diff({ mode: "working" })</code></td></tr>
+      <tr><td><strong>9. <code>mcp list --standalone</code> 비어 보임</strong></td><td>지연 연결 구조 → <code>debug config</code> 또는 warm <code>serve</code>/<code>ctx.mcp.list()</code> 확인</td></tr>
+      <tr><td><strong>10. CLI 옵션 오류·데몬 간섭</strong></td><td><code>--log-level debug</code>(소문자) · <code>debug paths</code>는 <code>--standalone</code> 제외 · CI엔 <code>--standalone</code></td></tr>
+    </table>
+  </div>
+  <div class="ref">examples/opencode-v2/25-mcp-pitfalls-and-recovery · examples/opencode-v2/31-plugin-v1-to-v2-porting</div>
+  <aside class="notes"><p>34개 예제를 opencode v2.6.7에 직접 실행하면서 발견한 실증 함정 10가지를 한 장에 압축했습니다. 모든 항목에 재현 check.py가 있습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="appendix" data-title="전체 34개 검증 예제 색인 &amp; 공식 참고 자료">
+  <h2>전체 34개 검증 예제 색인 &amp; 공식 참고 자료</h2>
+  <div class="cols c64">
+    <table class="compact" style="font-size:21px">
+      <tr><th class="service">트랙</th><th class="service">검증 예제 (<code>examples/opencode-v2/</code>)</th></tr>
+      <tr><td><strong>설정·서비스<br>세션·에이전트 (8)</strong></td><td><code>01</code> v1→v2 마이그레이션 · <code>02</code> 4계층·정책 · <code>03</code> standalone/worktree · <code>13</code> 커스텀 에이전트/명령 · <code>15</code> <code>{env:}/{file:}</code> · <code>16</code> <code>serve</code>/HTTP API · <code>17</code> 세션 fork/export · <code>18</code> <code>subagent</code> 격리</td></tr>
+      <tr><td><strong>스킬 (5)</strong></td><td><code>04</code> 다중 경로·핫리로드 · <code>19</code> 코드 리뷰·ADR 팩 · <code>20</code> 로그·시크릿 스크립트 스킬 · <code>21</code> description·권한 · <code>22</code> <code>ctx.skill.transform</code></td></tr>
+      <tr><td><strong>MCP v2 (6)</strong></td><td><code>05</code> Code Mode/<code>tool-repair</code> · <code>06</code> 원격 HTTP 재연결 · <code>23</code> SQLite+CLI 1턴 조인 · <code>24</code> resources/prompts/Direct/<code>disabled</code> · <code>25</code> 장애 갤러리 · <code>26</code> <code>ctx.mcp.transform</code></td></tr>
+      <tr><td><strong>플러그인 v2 (11)</strong></td><td><code>07</code> <code>.env</code> 가드 · <code>08</code> 감사/셸/스토리지 · <code>09</code> <code>permission.evaluate</code> · <code>11</code> <code>reg.add</code> 도구 · <code>12</code> 출력 레닥션 · <code>14</code> <code>reg.update</code> · <code>27</code> <code>ctx.vcs</code> 브랜치 · <code>28</code> Lint-on-Save+<code>scan</code> · <code>29</code> <code>session.instructions</code> · <code>30</code> 규칙표+<code>ctx.options</code> · <code>31</code> v1→v2 포팅</td></tr>
+      <tr><td><strong>종합 캡스톤 (4)</strong></td><td><code>10</code> 4계층 기본 통합 · <code>32</code> 3가지 구현 실측 비교 · <code>33</code> 장애 대응 4중 방어 · <code>34</code> PR 게이트+<code>--worktree</code>+<code>stats</code></td></tr>
+    </table>
+    <div>
+      <h3>공식 문서 &amp; 일괄 검증</h3>
+      <ul class="small">
+        <li><strong>OpenCode 공식 문서</strong>: <code>opencode.ai/docs</code></li>
+        <li><strong>MCP 명세</strong>: <code>modelcontextprotocol.io</code></li>
+        <li><strong>레포 한글 가이드</strong>: <code>docs/opencode-v2/guide/00~05</code></li>
+      </ul>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="34개 전체 자동 검증">
+      $ python3 tools/run_checks.py opencode-v2
+      </script>
+      <p class="tiny muted">기준 바이너리: <code>opencode v2.6.7</code> · 전 예제 <code>check.py</code> 0 failed 통과.</p>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/README.md</div>
+  <aside class="notes"><p>34개 예제 모두 모델 한도 없이 python3 tools/run_checks.py opencode-v2로 재현할 수 있습니다. 각 폴더의 README.md에 실행 방법과 실전 함정이 상세히 정리되어 있습니다.</p></aside>
 </section>

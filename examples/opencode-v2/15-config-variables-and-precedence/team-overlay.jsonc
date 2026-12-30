@@ -1,0 +1,8 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // OPENCODE_CONFIG 외부 오버레이: 전역 설정 다음, 프로젝트 설정 이전에 평가된다.
+  "username": "overlay-file-user",
+  "instructions": [
+    "TEAM-OVERLAY-INSTRUCTION"
+  ]
+}

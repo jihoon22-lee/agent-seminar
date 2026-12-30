@@ -2,19 +2,34 @@
   <div class="cols c46 center">
     <div>
       <div class="num">5</div>
-      <h2>MCP v2</h2>
-      <p class="lead">mcp.servers, Code Mode(execute), &lt;tool-repair&gt;, 풀링과 원격 재연결</p>
+      <h2>MCP v2와 Code Mode</h2>
+      <p class="lead">mcp.servers, Code Mode(execute) 단일 도구, 다중 서버 JS 체이닝, 원격 재연결</p>
     </div>
     <x-diagram focus="mcp"></x-diagram>
   </div>
-  <aside class="notes"><p>10분. OpenCode v2.6.7에서 가장 인상적인 실전 개선 중 하나인 MCP Code Mode와 탄력적 재연결을 봅니다.</p></aside>
+  <aside class="notes"><p>10분. OpenCode v2.6.7에서 가장 실전적인 변화인 MCP Code Mode(execute)와 다중 서버 조합, 원격 Streamable HTTP 재연결, 그리고 운영 함정과 동적 등록까지 순서대로 다룹니다.</p></aside>
 </section>
 
-<section class="slide" data-chapter="mcp" data-title="V2-05 Code Mode MCP">
-  <h2><span class="tag mcp">V2-05</span>MCP 도구는 기본으로 <em>Code Mode(<code>execute</code>)</em>로 묶입니다</h2>
+<section class="slide" data-chapter="mcp" data-title="MCP v2 구조 전환">
+  <h2>MCP v2 구조 전환: <code>mcp.servers</code>와 기본 Code Mode</h2>
+  <table class="compact">
+    <tr><th class="mcp">항목</th><th class="mcp">OpenCode v1 (1.19.5)</th><th class="mcp">OpenCode v2 (2.6.7)</th></tr>
+    <tr><td><strong>설정 경로</strong></td><td><code>"mcp": { "&lt;서버&gt;": { ... } }</code></td><td><code>"mcp": { "servers": { "&lt;서버&gt;": { ... } } }</code> <span class="tiny muted">(v1 자동 정규화)</span></td></tr>
+    <tr><td><strong>도구 노출</strong></td><td>서버별 모든 도구를 <code>&lt;서버&gt;_&lt;도구&gt;</code>로 매 턴 전송</td><td>기본 <strong>Code Mode(<code>execute</code> 1개)</strong>로 집약 · 서버별 <code>"codemode": false</code> 선택</td></tr>
+    <tr><td><strong>연결 관리</strong></td><td>실행마다 새 stdio 프로세스 기동</td><td>공유 서비스 커넥션 풀링 + 첫 세션 턴 <strong>지연 연결(lazy-connect)</strong></td></tr>
+    <tr><td><strong>프로토콜 협상</strong></td><td><code>initialize</code>(<code>2025-11-25</code>) 바로 전송</td><td><code>server/discover</code> 프로브(<code>-32601</code> 시 자동 폴백 · <code>"protocol": "legacy"</code> 가능)</td></tr>
+    <tr><td><strong>비활성화 키</strong></td><td><code>"enabled": false</code></td><td><strong><code>"disabled": true</code></strong> (<span class="no"><code>enabled: false</code>는 무시됨!</span>)</td></tr>
+  </table>
+  <div class="callout small" style="margin-top:22px"><p><strong>핵심 전환:</strong> v2는 MCP 서버가 늘어나도 모델 도구 목록이 부풀지 않도록 <code>execute</code> JS 샌드박스 뒤로 도구를 모으고, 권한·훅·입력 스키마 검증은 그대로 유지합니다.</p></div>
+  <div class="ref">examples/opencode-v2/05-mcp-local-codemode · examples/opencode-v2/24-mcp-resources-prompts-and-direct</div>
+  <aside class="notes"><p>v1에서 MCP 서버 4~5개만 붙여도 수십 개 도구 스키마가 컨텍스트를 잠식하던 문제를 v2는 Code Mode 기본화로 정면 해결했습니다. 직접 작성한 stdio 서버는 initialize 전 server/discover에 -32601로 응답하면 정상 폴백합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="mcp" data-title="V2-05 Code Mode와 tool-repair">
+  <h2><span class="tag mcp">V2-05</span>Code Mode(<code>execute</code>), 사전 스키마 검증 &amp; <code>&lt;tool-repair&gt;</code></h2>
   <div class="cols">
     <div>
-      <script type="text/x-code" data-lang="jsonc" class="sm" data-title="opencode.jsonc">
+      <script type="text/x-code" data-lang="jsonc" class="sm" data-title="opencode.jsonc" data-mark="4-8">
       {
         "$schema": "https://opencode.ai/config.json",
         "mcp": {
@@ -27,30 +42,147 @@
         }
       }
       </script>
-      <p class="small">모델에 전달되는 도구 목록에 개별 <code>glossary_lookup_term</code> 대신 <strong><code>execute</code> 하나</strong>만 추가되어 컨텍스트 토큰을 대폭 아낍니다.</p>
+      <p class="small">모델 도구 목록에는 개별 <code>glossary_lookup_term</code> 대신 <strong><code>execute</code> 1개</strong>만 노출됩니다.</p>
     </div>
     <div>
       <script type="text/x-code" data-lang="js" class="sm" data-title="모델이 execute 도구로 보내는 JS 코드">
-      // 여러 MCP 도구를 코드로 조합·필터링
+      // tools.<서버명>.<도구명>(인자) 형태로 호출
       const def = await tools.glossary.lookup_term({
         term: "롤백"
       });
       return def;
       </script>
       <div class="callout small">
-        <p><strong>자동 <code>&lt;tool-repair&gt;</code></strong></p>
-        <p>모델이 예전 습관대로 <code>glossary_lookup_term</code>을 직접 불러도 실패시키지 않고, v2가 <code>execute</code> 안에서 실행해 결과를 돌려주며 다음 호출법을 교정해 줍니다.</p>
+        <p><strong>사전 JSON Schema 검증 + 자동 <code>&lt;tool-repair&gt;</code></strong></p>
+        <p>① <code>enum</code> 등 스키마 위반은 서버 호출 전에 <code>Expected "payment" | "auth" ...</code> 안내로 차단.<br>② 모델이 습관대로 <code>glossary_lookup_term</code>을 직접 불러도 <code>&lt;tool-repair&gt;</code>로 실행·교정합니다.</p>
       </div>
     </div>
   </div>
-  <div class="ref">examples/opencode-v2/05-mcp-local-codemode</div>
-  <aside class="notes"><p>실제 v2.6.7에서 FakeLLM이 glossary_lookup_term을 직접 불렀더니 &lt;tool-repair&gt; 메시지와 함께 실제 결과(ADR 정의)가 그대로 돌아오는 것을 V2-05에서 확인했습니다.</p></aside>
+  <div class="ref">examples/opencode-v2/05-mcp-local-codemode · examples/opencode-v2/23-mcp-sqlite-and-cli-wrapper</div>
+  <aside class="notes"><p>V2-05에서 FakeLLM이 glossary_lookup_term을 직접 호출했을 때 &lt;tool-repair&gt;와 함께 실제 ADR 정의가 그대로 반환됨을 확인했습니다. 또한 V2-23에서 잘못된 enum 값을 넘기면 MCP 서버로 넘어가기 전에 Code Mode 런타임이 허용 목록을 안내합니다.</p></aside>
 </section>
 
-<section class="slide" data-chapter="mcp" data-title="V2-06 원격 HTTP MCP와 재연결">
-  <h2><span class="tag mcp">V2-06</span>원격 Streamable HTTP, 커넥션 풀링 &amp; 자동 재연결</h2>
+<section class="slide" data-chapter="mcp" data-title="Code Mode vs Direct Mode 스키마 비용">
+  <h2>Code Mode vs Direct Mode(<code>"codemode": false</code>) — 실측 스키마 비용</h2>
+  <div class="cols c55">
+    <div>
+      <table class="compact">
+        <tr><th class="mcp">구성 (v2.6.7 실측)</th><th class="mcp">도구 수</th><th class="mcp">스키마 크기</th><th class="mcp">폭증</th></tr>
+        <tr><td>기본 내장 도구 (스킬만)</td><td><strong>12개</strong></td><td><strong>14,073 B</strong></td><td class="yes">0</td></tr>
+        <tr><td>+ Code Mode 1개 (<code>V2-32</code>)</td><td><strong>12개</strong></td><td><strong>14,073 B</strong></td><td class="yes">0 (불변)</td></tr>
+        <tr><td>+ Code Mode 2개·6도구 (<code>V2-23</code>)</td><td><strong>12개</strong></td><td><strong>~14 KB</strong></td><td class="yes">0 (불변)</td></tr>
+        <tr><td>+ Direct (<code>codemode: false</code>)</td><td>12 + N</td><td>14 KB + N</td><td class="no">N 비례</td></tr>
+      </table>
+      <ul class="small" style="margin-top:16px">
+        <li><strong>기본은 Code Mode 유지</strong>: 서버·도구가 늘어도 매 턴 12개 / 14KB 고정</li>
+        <li><strong>Direct Mode는 1~3개 핵심 도구에만</strong>: JS 없이 바로 부를 때 선택</li>
+        <li><strong>권한 강제 동일</strong>: <code>permissions</code> <code>deny</code>는 Direct · Code Mode 모두 차단</li>
+      </ul>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="jsonc" class="sm" data-title="서버별 모드 혼용 (V2-24)" data-mark="4,7-8">
+      "mcp": { "servers": {
+        "runbooks":   { "type": "local", "command": ["python3", "server.py"] },
+        "ops_direct": { "type": "local", "command": ["python3", "server.py"],
+                        "codemode": false }
+      }},
+      "permissions": [
+        { "action": "runbooks_danger_*",   "resource": "*", "effect": "deny" },
+        { "action": "ops_direct_danger_*", "resource": "*", "effect": "deny" }
+      ]
+      </script>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/24-mcp-resources-prompts-and-direct · examples/opencode-v2/32-combined-three-ways</div>
+  <aside class="notes"><p>V2-32에서 FakeLLM으로 실제 전송된 tools 배열을 측정하니 스킬 단독(12개, 14,073B)과 MCP Code Mode(12개, 14,073B)가 바이트 단위로 완전히 같았습니다. v1 M8에서 도구 12개짜리 서버 하나에 1,600 토큰이 늘던 문제가 사라진 것입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="mcp" data-title="V2-23 Code Mode 킬러 패턴">
+  <h2><span class="tag mcp">V2-23</span>킬러 패턴: SQLite 티켓 DB + CLI 래퍼를 <em>1턴</em>에서 JS 체이닝</h2>
+  <div class="flow sm" style="margin:8px 0 24px">
+    <div class="node mcp fill"><b>① <code>tools.tickets</code></b>SQLite <code>?mode=ro</code><br>+ <code>PRAGMA query_only</code></div>
+    <div class="arrow">›</div>
+    <div class="node codemode fill"><b>② <code>execute</code> JS 조인</b><code>Promise.all()</code> 병렬 스캔<br>필요 필드만 압축</div>
+    <div class="arrow">›</div>
+    <div class="node mcp fill"><b>③ <code>tools.lintcli</code></b><code>checker.py</code> CLI 래퍼<br>옵션·경로 인젝션 차단</div>
+    <div class="arrow">›</div>
+    <div class="node"><b>④ 모델 응답</b>요약 JSON 1건<br>컨텍스트 폭증 0</div>
+  </div>
+  <table class="compact">
+    <tr><th class="mcp">비교 항목</th><th class="mcp">v1 방식 (개별 도구 노출)</th><th class="mcp">v2 Code Mode (V2-23)</th></tr>
+    <tr><td><strong>도구 스키마</strong></td><td><code>tickets_*</code> 3개 + <code>lintcli_*</code> 3개 매 턴 전송</td><td><strong><code>execute</code> 1개만 노출</strong> (서버 2개·도구 6개 집약)</td></tr>
+    <tr><td><strong>교차 상관 분석</strong></td><td>검색 → 통계 → 파일1 → 파일2 (4~5턴 왕복 + 원시 JSON 누적)</td><td><strong>단일 <code>execute</code> 1턴</strong>에서 <code>Promise.all</code> 병렬 호출 후 조인</td></tr>
+    <tr><td><strong>보안 경계</strong></td><td>SQLite 읽기 전용 + CLI 래퍼 인자 검증</td><td>동일 — Code Mode 안에서도 DB <code>mode=ro</code>·래퍼 검증 그대로 작동</td></tr>
+  </table>
+  <div class="ref">examples/opencode-v2/23-mcp-sqlite-and-cli-wrapper</div>
+  <aside class="notes"><p>Code Mode가 진가를 발휘하는 순간은 서로 다른 두 시스템의 데이터를 합칠 때입니다. 열린 티켓의 file_hint를 뽑아 곧바로 정적 분석 CLI 래퍼에 병렬로 넘겨 #1001→NO-TIMEOUT/BARE-EXCEPT, #1002→SELECT-STAR/TODO-FIXME를 한 턴에 연결합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="mcp" data-title="V2-23 execute JS &amp; CLI 래퍼 보안 방어">
+  <h2><span class="tag mcp">V2-23</span>실제 <code>execute</code> JS 코드 &amp; CLI 래퍼 보안 6원칙</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="jsonc" class="sm" data-title="opencode.jsonc (원격 팀 서버)" data-mark="6-10">
+    <script type="text/x-code" data-lang="js" class="sm" data-title="단일 execute 호출로 두 MCP 서버 조인 (V2-23)" data-mark="1-2,5,7">
+    const rawOpen  = await tools.tickets.search_tickets({ status: "open", limit: 10 });
+    const rawStats = await tools.tickets.ticket_stats({ group_by: "severity" });
+    const openData = typeof rawOpen === "string" ? JSON.parse(rawOpen) : rawOpen;
+
+    const correlated = await Promise.all(
+      openData.tickets.map(async (t) => {
+        const raw  = await tools.lintcli.scan_file({ file: t.file_hint });
+        const lint = typeof raw === "string" ? JSON.parse(raw) : raw;
+        return {
+          ticket_id: t.id, service: t.service, file: t.file_hint,
+          rules: lint.findings.map((f) => f.rule),
+        };
+      })
+    );
+    return { total_open: openData.total, correlated };
+    </script>
+    <div>
+      <h3>CLI 래퍼 보안 방어 (<code>lint_cli_mcp.py</code>)</h3>
+      <ul class="small">
+        <li><strong>셸 미사용</strong>: <code>subprocess.run(argv_list)</code>만 사용 (<code>shell=True</code> 금지)</li>
+        <li><strong>옵션 주입 차단</strong>: <code>-</code> 시작 값(<code>--list-rules</code>) 거부 + 인자 앞 <code>--</code> 구분자</li>
+        <li><strong>경로 탈출 차단</strong>: 절대경로·<code>..</code>·심볼릭 링크를 <code>resolve().relative_to(ROOT)</code>로 봉쇄</li>
+        <li><strong>메타문자·자원 제한</strong>: <code>;|&amp;`$</code> 거부, <code>timeout=10</code>, 출력 40줄 상한</li>
+      </ul>
+      <p class="tiny muted">SQLite는 <code>f"{path.resolve().as_uri()}?mode=ro"</code> + <code>PRAGMA query_only = ON</code> 이중 잠금.</p>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/23-mcp-sqlite-and-cli-wrapper/lint_cli_mcp.py</div>
+  <aside class="notes"><p>shell=False라도 사용자 입력이 '-'로 시작하면 하위 CLI가 플래그로 해석하는 옵션 주입이 발생합니다. '-' 거부와 '--' 구분자, relative_to 경로 검증을 모두 적용하고 check.py에서 공격 벡터 4종을 자동 검증합니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="mcp" data-title="데모: V2-05 &amp; V2-23">
+  <div class="demo-mark">데모</div>
+  <h2>Code Mode 다중 서버 조합 &amp; <code>&lt;tool-repair&gt;</code> 실행</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" class="sm" data-title="Terminal">
+    $ python3 tools/run_checks.py 05-mcp-local-codemode 23-mcp-sqlite-and-cli-wrapper
+    ### examples/opencode-v2/05-mcp-local-codemode
+    [PASS] 메인 요청 도구 목록에 execute 포함, glossary_* 미노출
+    [PASS] execute 내부 tools.glossary.lookup_term('롤백') 성공
+    [PASS] 직접 호출 시 <tool-repair>로 자동 복구 후 결과 반환
+    ### examples/opencode-v2/23-mcp-sqlite-and-cli-wrapper
+    [PASS] CLI 래퍼 방어: --list-rules / ../../etc/passwd / ; echo PWNED 거부
+    [PASS] tickets_mcp.open_readonly()는 DELETE 시도를 OperationalError로 차단
+    [PASS] 단일 execute 호출로 tickets + lintcli 교차 상관 분석 완료
+           (#1001->NO-TIMEOUT/BARE-EXCEPT, #1002->SELECT-STAR/TODO-FIXME)
+    </script>
+    <ol class="steps small">
+      <li><code>execute</code> 단일 노출 &amp; <code>&lt;tool-repair&gt;</code> 확인</li>
+      <li>SQLite 읽기 전용 잠금과 CLI 옵션·경로 방어 확인</li>
+      <li>1턴 <code>Promise.all</code> 교차 조인 결과 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/opencode-v2/05-mcp-local-codemode · examples/opencode-v2/23-mcp-sqlite-and-cli-wrapper</div>
+  <aside class="notes"><p>두 예제는 모델 한도 없이 15초 안에 실제 opencode v2.6.7 stdio MCP 통신과 Code Mode JS 실행, 보안 방어까지 끝까지 검증합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="mcp" data-title="V2-06 원격 Streamable HTTP MCP">
+  <h2><span class="tag mcp">V2-06</span>원격 Streamable HTTP · 헤더 인증 · 서버 재시작 자동 재연결</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="jsonc" class="sm" data-title="opencode.jsonc (원격 팀 서버)" data-mark="5-10">
     {
       "mcp": {
         "servers": {
@@ -68,56 +200,163 @@
     </script>
     <div>
       <ul class="small">
-        <li><strong>커넥션 풀링</strong>: 공유 백그라운드 서비스가 프로젝트 간 영속 MCP 연결을 재사용해 기동 비용 절감</li>
-        <li><strong>탄력적 재연결</strong>: 원격 서버가 재배포되어 끊겨도 다음 호출 시 자동 재연결 (<code>boot-1</code> → <code>boot-2</code>)</li>
-        <li><strong>CLI 관리</strong>: <code>opencode mcp add</code>, <code>list</code>, <code>auth</code>(OAuth), <code>logout</code></li>
+        <li><strong>공유 풀링</strong>: 백그라운드 서비스가 원격 MCP 연결을 프로젝트 간 재사용</li>
+        <li><strong>자동 재연결</strong>: 서버가 배포·재기동되어 끊겨도 세션 유지, 다음 호출에서 새 인스턴스(<code>boot-1</code> → <code>boot-2</code>)로 자동 재연결</li>
+        <li><strong>인증 격리</strong>: 토큰 불일치 시 HTTP <code>401</code>로 데이터 접근 즉시 차단</li>
+        <li><strong>CLI 추가</strong>: <code>opencode mcp add team --url https://... --header "Authorization=Bearer ..."</code></li>
       </ul>
     </div>
   </div>
   <div class="ref">examples/opencode-v2/06-mcp-remote-reconnect</div>
-  <aside class="notes"><p>직접 Streamable HTTP 서버를 구현할 때는 POST 외에 GET→405, DELETE→204를 깔끔히 응답하도록 처리해야 로그가 깨끗합니다.</p></aside>
+  <aside class="notes"><p>V2-06은 원격 Streamable HTTP 서버를 실제로 boot-1에서 종료하고 boot-2로 다시 띄운 뒤 같은 설정으로 재연결되는지, 그리고 틀린 토큰이 401로 차단되는지를 자동 검증합니다.</p></aside>
 </section>
 
-<section class="slide demo" data-chapter="mcp" data-title="데모: V2-05 & V2-06">
-  <div class="demo-mark">데모</div>
-  <h2>Code Mode <code>execute</code>, <code>&lt;tool-repair&gt;</code>, 원격 재연결</h2>
-  <div class="cols c64">
-    <script type="text/x-code" data-lang="bash" data-title="Terminal">
-    $ python3 tools/run_checks.py 05-mcp-local-codemode 06-mcp-remote-reconnect
-    ### examples/opencode-v2/05-mcp-local-codemode
-    [PASS] 메인 요청의 도구 목록에 execute가 포함되고 glossary_*는 직접 선언되지 않음
-    [PASS] execute 내부에서 tools.glossary.lookup_term('롤백') 호출 성공
-    [PASS] 직접 호출(glossary_lookup_term) 시 v2가 &lt;tool-repair&gt;로 자동 복구 후 결과 반환
-    ### examples/opencode-v2/06-mcp-remote-reconnect
-    [PASS] boot-1 인스턴스 응답 수신
-    [PASS] boot-2 인스턴스 응답 수신
-    [PASS] 잘못된 토큰으로는 boot-2 데이터를 읽지 못함
-    </script>
-    <ol class="steps small">
-      <li>로컬 stdio 서버가 <code>execute</code>로만 노출됨 확인</li>
-      <li>직접 호출 시 <code>&lt;tool-repair&gt;</code> 확인</li>
-      <li>원격 서버 재기동(<code>boot-1</code>→<code>boot-2</code>) 및 401 차단 확인</li>
-    </ol>
-  </div>
-  <div class="ref">examples/opencode-v2/05-mcp-local-codemode · 06-mcp-remote-reconnect</div>
-  <aside class="notes"><p>두 예제 모두 15초 안에 실제 stdio/HTTP MCP 통신을 끝까지 검증합니다.</p></aside>
-</section>
-
-<section class="slide" data-optional data-chapter="mcp" data-title="심화: Streamable HTTP 서버 체크리스트">
-  <h2>심화: 팀 원격 MCP 서버 직접 운영할 때의 체크리스트</h2>
+<section class="slide" data-optional data-chapter="mcp" data-title="원격 MCP OAuth vs 헤더 인증">
+  <h2>원격 MCP 인증: OAuth 기본 흐름(<code>/mcps</code>) vs <code>{env:KEY}</code> 헤더</h2>
   <div class="cols">
-    <table class="compact">
-      <tr><th class="mcp">항목</th><th class="mcp">실무 권장 구현</th></tr>
-      <tr><td><strong>메서드 응답</strong></td><td><code>POST /mcp</code> JSON-RPC · 알림은 <code>202</code> · <code>GET</code>은 <code>405</code> · <code>DELETE</code>는 <code>204</code></td></tr>
-      <tr><td><strong>인증</strong></td><td>팀 공용은 <code>Authorization: Bearer {env:...}</code> + <code>oauth: false</code> 또는 OAuth</td></tr>
-      <tr><td><strong>작은 결과</strong></td><td>페이지네이션·필드 축약으로 응답 크기 제한 (컨텍스트 보호)</td></tr>
-      <tr><td><strong>오류 규약</strong></td><td>비즈니스 실패는 JSON-RPC 에러 대신 <code>isError: true</code> + 대안 안내</td></tr>
-    </table>
-    <div class="callout small">
-      <p><strong>v2 Code Mode와 찰떡궁합인 이유</strong></p>
-      <p>서버가 <code>structuredContent</code>나 깔끔한 JSON 텍스트를 반환하면, 모델이 <code>execute</code> 스크립트 안에서 여러 API 응답을 <code>Promise.all()</code>로 합치고 필터링해 토큰을 80% 이상 절감합니다.</p>
+    <div>
+      <h3>1. OAuth 지원 SaaS 서버 (기본값)</h3>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="OAuth 인증 관리 CLI">
+      $ opencode mcp add sentry --url https://mcp.sentry.dev/mcp
+      $ opencode mcp auth sentry     # 브라우저 OAuth PKCE 로그인
+      $ opencode mcp list            # 연결·인증 상태 확인
+      $ opencode mcp logout sentry   # 저장된 OAuth 토큰 삭제
+      </script>
+      <ul class="small">
+        <li>TUI에서는 <strong><code>/mcps</code></strong> 명령으로 서버 연결 상태 확인과 OAuth 재인증을 바로 수행</li>
+        <li>클라이언트별 개인 권한으로 감사 로그가 남음</li>
+      </ul>
+    </div>
+    <div>
+      <h3>2. 사내 고정 토큰 서버 (<code>"oauth": false</code>)</h3>
+      <script type="text/x-code" data-lang="jsonc" class="sm" data-title="opencode.jsonc" data-mark="4-6">
+      "team": {
+        "type": "remote",
+        "url": "{env:TEAM_MCP_URL}",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:TEAM_MCP_TOKEN}"
+        }
+      }
+      </script>
+      <div class="callout warn small"><p><code>"oauth": false</code>를 빼면 401 응답 뒤 opencode가 <code>/.well-known/</code> OAuth 탐색을 시도해 오류 원인이 흐려집니다. 고정 토큰·CI 환경은 반드시 <code>"oauth": false</code>를 명시하세요.</p></div>
     </div>
   </div>
-  <div class="ref">docs/opencode-v2/guide/03-mcp.md</div>
-  <aside class="notes"><p>실제로 V2-06의 remote_server.py가 GET→405, DELETE→204, 알림→202를 깔끔히 처리하는 최소 표준 레퍼런스입니다.</p></aside>
+  <div class="ref">examples/opencode-v2/06-mcp-remote-reconnect</div>
+  <aside class="notes"><p>팀 사내 서버를 처음 붙일 때 가장 자주 헷갈리는 부분이 oauth: false입니다. 브라우저가 없는 CI나 헤드리스 서버에서는 {env:TEAM_MCP_TOKEN} + oauth: false 조합이 표준입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="mcp" data-title="V2-24 resources · prompts · disabled 함정">
+  <h2><span class="tag mcp">V2-24</span>MCP <code>resources</code> · <code>prompts</code> &amp; <code>"disabled": true</code> 함정</h2>
+  <div class="cols c64">
+    <div>
+      <table class="compact">
+        <tr><th class="mcp">기능</th><th class="mcp">v1 (1.19.5)</th><th class="mcp">v2 (2.6.7 실증)</th></tr>
+        <tr><td><strong>Resources</strong></td><td>최상위 도구 <code>list/read_mcp_resource</code></td><td>Code Mode <strong><code>tools.opencode.list_mcp_resources</code></strong> · <strong><code>read_mcp_resource</code></strong></td></tr>
+        <tr><td><strong>Prompts</strong></td><td><code>/서버:프롬프트</code> · <span class="no"><code>prompts/get</code>에 <code>"$1"</code> 전달 버그</span></td><td><code>&lt;서버&gt;:&lt;프롬프트&gt;</code> · <span class="yes">실제 인자(<code>{"ticket_id":"INC-4242"}</code>) 전달!</span></td></tr>
+        <tr><td><strong>프롬프트 실행</strong></td><td><code>opencode run --command ...</code></td><td>TUI <code>/runbooks:incident-report</code> · <code>POST /api/session/{id}/command</code> · <code>ctx.session.command()</code></td></tr>
+        <tr><td><strong>서버 끄기</strong></td><td><code>"enabled": false</code></td><td><strong><code>"disabled": true</code></strong> (<span class="no"><code>enabled: false</code>는 무시되어 연결됨!</span>)</td></tr>
+      </table>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="js" class="sm" data-title="execute 안에서 MCP 리소스 읽기">
+      const list = await tools.opencode
+        .list_mcp_resources({ server: "runbooks" });
+      const doc = await tools.opencode
+        .read_mcp_resource({
+          server: "runbooks",
+          uri: "runbook://payment/restart",
+        });
+      return doc;
+      </script>
+      <div class="callout warn small"><p><strong>가장 흔한 마이그레이션 버그:</strong> <code>mcp.servers.&lt;이름&gt;</code>에 v1 습관으로 <code>"enabled": false</code>를 쓰면 경고 없이 무시되고 서버가 기동합니다. 반드시 <code>"disabled": true</code>를 쓰세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/24-mcp-resources-prompts-and-direct</div>
+  <aside class="notes"><p>V2-24의 check.py 10번 테스트가 enabled: false만 적었을 때 실제로 connected가 되는 현상과 disabled: true일 때 자식 프로세스 자체가 뜨지 않는 현상을 직접 증명합니다. 또한 v1에서 서버로 리터럴 "$1"이 가던 prompts 버그가 v2에서 완전히 고쳐졌습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="mcp" data-title="V2-25 MCP 실전 함정 4선">
+  <h2><span class="tag mcp">V2-25</span>MCP 실전 함정 4선: 장애 재현과 복구</h2>
+  <table class="compact">
+    <tr><th class="mcp">함정</th><th class="mcp">v2.6.7 관찰 증상</th><th class="mcp">근본 원인과 해결책</th></tr>
+    <tr><td><strong>1. <code>stdout</code> 오염</strong></td><td><code>✗ failed: Request timed out</code></td><td>줄바꿈 없는 배너가 JSON-RPC 프레이밍을 파괴.<br><strong>모든 로그는 <code>sys.stderr</code></strong> + <code>reconfigure(encoding="utf-8")</code></td></tr>
+    <tr><td><strong>2. <code>{env:KEY}</code> 누락</strong></td><td><code>exit code 2: missing KEY</code></td><td>미설정 변수는 오류 없이 <strong>빈 문자열</strong>로 치환됨.<br>서버 시작 시 빈 값이면 명확한 <code>stderr</code> 메시지와 함께 즉시 종료</td></tr>
+    <tr><td><strong>3. <code>isError</code> vs 예외</strong></td><td>크래시 시 연결 끊김 · <code>isError</code>는 생존</td><td>비즈니스 오류는 예외를 잡아 <strong><code>isError: true</code> + 대안 힌트</strong> 반환.<br><code>execute</code> 내부 JS <code>TypeError</code>도 세션을 깨지 않고 모델에 전달</td></tr>
+    <tr><td><strong>4. 지연 연결과 <code>mcp list</code></strong></td><td>새 <code>--standalone</code>에서 <code>No MCP servers</code></td><td>v2는 첫 세션 턴에 지연 연결(lazy-connect).<br>설정은 <code>debug config</code>, 실시간 상태는 <strong>warm <code>serve</code>/공유 서비스</strong>나 <code>ctx.mcp.list()</code>로 확인</td></tr>
+  </table>
+  <p class="small" style="margin-top:16px"><strong>가장 빠른 1차 진단:</strong> <code>printf '{"jsonrpc":"2.0","id":1,"method":"initialize",...}\n' | python3 server.py</code>로 첫 줄이 순수 JSON인지 확인.</p>
+  <div class="ref">examples/opencode-v2/25-mcp-pitfalls-and-recovery</div>
+  <aside class="notes"><p>V2-25는 실제로 고장 낸 broken_stdout.py, needs_env.py, 정상 clean_stderr.py를 한 설정에 넣고 opencode mcp list와 Code Mode 예외 복구까지 11개 항목을 모두 검증합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="mcp" data-title="V2-26 ctx.mcp.transform 동적 등록">
+  <h2><span class="tag mcp">V2-26</span><code>ctx.mcp.transform</code>: 워크스페이스 기반 동적 MCP 제어</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".opencode/plugins/dynamic-mcp.ts (핵심)" data-mark="2,5,7,14">
+    await ctx.mcp.transform((reg: any) => {
+      reg.update("static_info", (srv: any) => {
+        srv.environment = { ...srv.environment, INJECTED: "via-reg-update" };
+      });
+      reg.remove("legacy_stub");
+      if (fs.existsSync(manifestPath)) {
+        reg.set("dyn_workspace", {   // 주의: reg.add가 아니라 reg.set!
+          type: "local",
+          command: ["python3", path.join(dir, "mcp_server.py")],
+          environment: { WORKSPACE_SERVICE: manifest.service },
+        });
+      }
+    });
+    await ctx.mcp.reload();          // 누락 시 캐시 때문에 동적 서버 미반영!
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong>레지스트리 API</strong>: <code>list</code>, <code>get</code>, <code>set</code>, <code>update</code>, <code>remove</code></li>
+        <li>동적 등록 서버도 자동으로 Code Mode <code>tools.&lt;서버&gt;.*</code>에 편입</li>
+        <li><code>ctx.mcp.list()</code>는 지연 연결 때문에 <code>setup()</code> 직후가 아니라 <strong>도구 훅 시점</strong>에 조회</li>
+      </ul>
+      <div class="callout warn small"><p><strong><code>timeout</code> 스키마 함정:</strong> <code>reg.set()</code>은 정규화 후 스키마를 검증하므로 <code>timeout: 4000</code>(숫자)을 넘기면 <code>SchemaError</code>가 발생합니다. 생략하거나 <code>{ startup, catalog, execution }</code> 객체로 전달하세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/26-mcp-dynamic-plugin-transform</div>
+  <aside class="notes"><p>정적 opencode.jsonc만으로 모노레포의 서비스별 MCP를 분기하기 어려울 때 ctx.mcp.transform + reload()가 깔끔한 해법입니다. command 경로는 공유 서비스 모드에 대비해 ctx.location.directory 기준 절대경로로 넘기세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="mcp" data-title="MCP 서버 패키징·배포 스펙트럼">
+  <h2>MCP 서버 패키징·배포 스펙트럼: 상황에 맞는 선택</h2>
+  <table class="compact">
+    <tr><th class="mcp">방식</th><th class="mcp"><code>mcp.servers</code> 설정 예</th><th class="mcp">장점</th><th class="mcp">주의점</th></tr>
+    <tr><td><strong>표준 라이브러리 stdio</strong></td><td><code>["python3", "server.py"]</code></td><td>의존성 0 · ~30ms 기동 · 폐쇄망 최적</td><td>프로토콜 처리 직접 작성 (~120줄)</td></tr>
+    <tr><td><strong>Python / Node SDK</strong></td><td><code>mcp</code> (<code>MCPServer</code>) · <code>@modelcontextprotocol/sdk</code></td><td>타입·스키마 자동화, 코드 ~30줄</td><td>가상환경·패키지 설치 필요</td></tr>
+    <tr><td><strong><code>uvx</code> / <code>npx</code> 배포</strong></td><td><code>["uvx", "pkg==1.0.0"]</code><br><code>["npx", "-y", "pkg@1.0.0"]</code></td><td>레포 클론 없이 한 줄 설치</td><td><strong>버전 고정 필수!</strong> 첫 실행 다운로드 지연(<code>timeout</code> 상향)</td></tr>
+    <tr><td><strong>단일 바이너리 (Rust/Go)</strong></td><td><code>["./bin/glossary-mcp"]</code></td><td>런타임 불필요 · ~1ms 기동</td><td>OS/아키텍처별 교차 빌드 필요</td></tr>
+    <tr><td><strong>원격 Streamable HTTP</strong></td><td><code>"type": "remote", "url": "https://..."</code></td><td>팀 공용 · 중앙 배포·감사 · 비밀값 서버 격리</td><td>인증(OAuth/Bearer), TLS, 재시작 복구 설계</td></tr>
+    <tr><td><strong>기존 CLI 안전 래핑</strong></td><td><code>["python3", "lint_cli_mcp.py"]</code></td><td>검증된 사내 CLI를 좁고 안전하게 재사용</td><td><code>shell=False</code> · <code>-</code> 옵션 주입 · <code>relative_to</code> 방어 필수</td></tr>
+  </table>
+  <div class="ref">examples/opencode-v2/05-mcp-local-codemode · examples/opencode-v2/06-mcp-remote-reconnect · examples/opencode-v2/23-mcp-sqlite-and-cli-wrapper</div>
+  <aside class="notes"><p>남이 만든 npx/uvx 서버를 붙일 때는 버전을 반드시 고정하고, 실제로 노출하는 도구 목록과 쓰기 권한 범위를 확인한 뒤 permissions로 불필요한 쓰기 도구를 deny하세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="mcp" data-title="Streamable HTTP 프로덕션 체크리스트">
+  <h2>Streamable HTTP 원격 MCP 프로덕션 체크리스트</h2>
+  <div class="cols">
+    <table class="compact">
+      <tr><th class="mcp">항목</th><th class="mcp">프로덕션 권장 구현</th></tr>
+      <tr><td><strong>HTTP 메서드</strong></td><td><code>POST /mcp</code> JSON-RPC · 알림 <code>202</code> · <code>GET → 405</code> · <code>DELETE → 204</code></td></tr>
+      <tr><td><strong>프로브 대응</strong></td><td>미지원 메서드(<code>server/discover</code> 등)에 <code>-32601</code> 정상 응답 (또는 <code>protocol: "legacy"</code>)</td></tr>
+      <tr><td><strong>인증·전송 보안</strong></td><td>HTTPS 리버스 프록시 앞단 + OAuth 또는 <code>Bearer {env:...}</code> + <code>oauth: false</code></td></tr>
+      <tr><td><strong>응답 설계</strong></td><td>페이지네이션·필드 축약 + 깔끔한 JSON 텍스트 (<code>execute</code> 내 <code>JSON.parse</code> 최적화)</td></tr>
+      <tr><td><strong>오류 규약</strong></td><td>비즈니스 실패는 <code>isError: true</code> + 다음 행동 안내 (프로세스 생존 유지)</td></tr>
+      <tr><td><strong>관측성</strong></td><td>요청 토큰 → 사용자 매핑 감사 로그 + 무중단 재기동(클라이언트 자동 재연결)</td></tr>
+    </table>
+    <div>
+      <div class="callout small">
+        <p><strong>v2 Code Mode와 원격 MCP의 시너지</strong></p>
+        <p>원격 서버가 기계 판독 가능한 JSON을 돌려주면, 모델이 <code>execute</code> 안에서 <code>Promise.all()</code>로 여러 엔드포인트를 병렬 조회하고 필요한 필드만 요약해 토큰과 턴 수를 동시에 80% 가까이 줄입니다.</p>
+      </div>
+      <p class="tiny muted" style="margin-top:16px">V2-06의 <code>remote_server.py</code>가 POST/GET(405)/DELETE(204)/알림(202)/401을 모두 구현한 최소 표준 레퍼런스입니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/06-mcp-remote-reconnect/remote_server.py · examples/opencode-v2/24-mcp-resources-prompts-and-direct</div>
+  <aside class="notes"><p>직접 팀 원격 MCP 서버를 구축할 때 이 6가지만 지키면 opencode v2의 커넥션 풀링, 자동 재연결, Code Mode와 매끄럽게 맞물립니다.</p></aside>
 </section>

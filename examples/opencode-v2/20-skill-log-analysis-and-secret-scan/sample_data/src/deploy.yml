@@ -1,0 +1,6 @@
+# 배포 파이프라인 샘플 (교육용 가짜 자격 증명)
+steps:
+  - name: migrate
+    env:
+      DATABASE_URL: "postgres://svc_app:dummyDbSecret77@db.internal.invalid:5432/orders"
+      DEPLOY_TOKEN: "DEMO_KEY_ci_pipeline_dummy_88421"

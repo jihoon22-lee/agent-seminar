@@ -1,0 +1,8 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // 로컬 플러그인 ctx.skill.transform은 파일시스템(.opencode/skills) 로더보다 먼저 실행된다.
+  // 따라서 파일시스템의 폐기 스킬은 policies의 skill.use: deny로 레지스트리에서 완전히 제외한다.
+  "policies": [
+    { "action": "skill.use", "resource": "deprecated-fs-flow", "effect": "deny" }
+  ]
+}

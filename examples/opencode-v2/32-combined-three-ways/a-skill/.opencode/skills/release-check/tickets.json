@@ -1,0 +1,59 @@
+{
+  "releases": {
+    "v2.8.0": {
+      "target_date": "2026-12-31",
+      "tickets": [
+        {
+          "id": "REL-301",
+          "kind": "feature",
+          "priority": "P1",
+          "status": "done",
+          "qa_signed": true,
+          "owner": "@kim",
+          "title": "결제 웹훅 멱등성 키 도입"
+        },
+        {
+          "id": "REL-302",
+          "kind": "fix",
+          "priority": "P2",
+          "status": "done",
+          "qa_signed": true,
+          "owner": "@lee",
+          "title": "장바구니 동시 수정 경쟁 조건 해결"
+        },
+        {
+          "id": "REL-303",
+          "kind": "chore",
+          "priority": "P3",
+          "status": "done",
+          "qa_signed": true,
+          "owner": "@park",
+          "title": "Redis 커넥션 풀 타임아웃 3s -> 5s 상향"
+        }
+      ]
+    },
+    "v2.9.0-rc1": {
+      "target_date": "2027-01-08",
+      "tickets": [
+        {
+          "id": "REL-304",
+          "kind": "fix",
+          "priority": "P0",
+          "status": "in_progress",
+          "qa_signed": false,
+          "owner": "@choi",
+          "title": "정산 배치 중복 차감 핫픽스"
+        },
+        {
+          "id": "REL-305",
+          "kind": "feature",
+          "priority": "P1",
+          "status": "done",
+          "qa_signed": false,
+          "owner": "@han",
+          "title": "신규 포인트 적립 API"
+        }
+      ]
+    }
+  }
+}

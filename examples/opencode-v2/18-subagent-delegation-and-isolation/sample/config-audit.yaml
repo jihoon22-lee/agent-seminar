@@ -1,0 +1,13 @@
+# AUDIT-TARGET-V2-18: 운영 배포 설정 샘플 (보안 감사 연습용)
+service: payment-gateway
+environment: production
+network:
+  bind_host: 0.0.0.0
+  port: 8443
+  tls_verify: false          # [치명] 업스트림 TLS 인증서 검증 비활성화
+auth:
+  allow_anonymous: true      # [치명] 프로덕션 익명 요청 허용
+  session_ttl_minutes: 1440
+observability:
+  debug_mode: true           # [주의] 프로덕션 디버그 스택트레이스 노출
+  log_level: debug

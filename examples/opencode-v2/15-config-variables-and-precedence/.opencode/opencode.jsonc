@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // .opencode/opencode.jsonc는 같은 디렉터리의 직접 opencode.jsonc보다 우선한다.
+  "instructions": [
+    "ROOT-DOT-OPENCODE-INSTRUCTION"
+  ],
+  "permissions": [
+    { "action": "shell", "resource": "echo PRECEDENCE-CHECK", "effect": "allow" }
+  ]
+}

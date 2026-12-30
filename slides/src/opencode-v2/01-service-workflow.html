@@ -1,13 +1,15 @@
-<section class="slide divider" data-chapter="service" data-title="2. 공유 서비스와 워크트리">
+<section class="slide divider" data-chapter="service" data-title="2. 공유 서비스 · 세션 · 워크트리">
   <div class="cols c46 center">
     <div>
       <div class="num">2</div>
-      <h2>서비스·워크트리</h2>
-      <p class="lead">백그라운드 데몬, 멀티 클라이언트, 실시간 핫리로드, 병렬 워크트리</p>
+      <h2>서비스·세션·워크트리</h2>
+      <p class="lead">공유 백그라운드 서버, 워크트리 격리, HTTP API, 세션 분기, 비동기 서브에이전트</p>
     </div>
     <x-diagram focus="model core"></x-diagram>
   </div>
-  <aside class="notes"><p>8분. v2를 플랫폼답게 만드는 실행 모델 전체를 봅니다.</p></aside>
+  <aside class="notes">
+    <p>8분. v2를 단순 CLI가 아닌 플랫폼으로 만드는 실행 모델 전체—공유 데몬, 핫리로드, 워크트리 격리, HTTP API, 세션 생명주기, 비동기 서브에이전트—를 살펴봅니다.</p>
+  </aside>
 </section>
 
 <section class="slide" data-chapter="service" data-title="세 가지 실행 모드">
@@ -16,40 +18,60 @@
     <tr><th class="service">모드</th><th class="service">동작 방식</th><th class="service">언제 쓰나</th></tr>
     <tr><td><strong>공유 서비스 (기본)</strong></td><td>계정당 백그라운드 데몬 1개가 세션·MCP·파일 감시 유지</td><td>일상 개발, 여러 터미널·웹·앱 동시 사용</td></tr>
     <tr><td><code>--standalone</code></td><td>명령 종료 시 사라지는 전용 프라이빗 서버 실행</td><td>CI, 자동화 테스트(<code>check.py</code>), 격리 실험</td></tr>
-    <tr><td><code>--server URL</code></td><td>원격이나 별도 <code>opencode serve</code> 서버에 붙음</td><td>원격 개발 서버, 팀 공용 워커</td></tr>
+    <tr><td><code>--server URL</code></td><td>별도 <code>opencode serve</code>나 원격 서버에 연결 (<code>--standalone</code>과 배타)</td><td>원격 개발 서버, 팀 공용 워커, HTTP 자동화</td></tr>
   </table>
   <div class="gap"></div>
-  <script type="text/x-code" data-lang="bash" class="term sm" data-title="서비스 & 멀티 클라이언트 명령">
-  $ opencode service status          # 백그라운드 서비스 상태 · start/restart/stop
+  <script type="text/x-code" data-lang="bash" class="term sm" data-title="서비스 & 멀티 클라이언트 핵심 명령">
+  $ opencode service status          # 백그라운드 서버 상태 · start/restart/stop/get/set
   $ opencode reload                  # 세션 유지한 채 설정·스킬·에이전트 리로드
-  $ opencode pair                    # 브라우저/앱 연결용 일회용 페어링 링크 발급
+  $ opencode pair                    # 브라우저/앱 연결용 일회용 링크 (--url, --remote)
   $ opencode machine add             # 원격 머신 워커 등록 (list/remove/update)
   $ opencode acp                     # 에디터/IDE용 Agent Client Protocol 서버
   </script>
-  <div class="ref">docs/opencode-v2/guide/01-service-and-config.md</div>
-  <aside class="notes"><p>자동화나 테스트 스크립트를 짤 때 --standalone을 빼먹으면 내 일상 세션 데몬과 설정이 섞입니다. 반드시 기억하세요.</p></aside>
+  <div class="ref">examples/opencode-v2/03-standalone-worktree</div>
+  <aside class="notes">
+    <p>자동화나 테스트 스크립트를 짤 때 --standalone을 빼먹으면 내 일상 공유 데몬과 설정·세션이 섞입니다. 반대로 원격 serve에 붙을 때는 --server만 써야 하며 --standalone과 함께 줄 수 없습니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-chapter="service" data-title="실시간 핫리로드">
-  <h2>세션을 끊지 않는 실시간 핫리로드</h2>
+<section class="slide" data-chapter="service" data-title="실시간 핫리로드 &amp; /reload">
+  <h2>세션을 끊지 않는 실시간 핫리로드 &amp; <code>/reload</code></h2>
   <div class="cols c64">
     <div>
-      <ul>
-        <li>서버가 <code>/etc/opencode</code>, <code>~/.config/opencode</code>, 프로젝트 <code>.opencode/</code>를 <strong>inotify로 감시</strong>한다</li>
-        <li><code>opencode.jsonc</code>, 스킬, 에이전트, 커맨드, 플러그인 파일을 저장하면 다음 턴에 즉시 반영된다</li>
-        <li>수동 반영이 필요하면 <code>opencode reload</code> 또는 플러그인의 <code>ctx.skill.reload()</code> / <code>ctx.mcp.reload()</code> 호출</li>
+      <ul class="small">
+        <li>서버가 <code>/etc/opencode</code>, <code>~/.config/opencode</code>, 프로젝트 <code>.opencode/</code>를 <strong>inotify로 상시 감시</strong>한다</li>
+        <li><code>opencode.jsonc</code>, 스킬, 커스텀 에이전트, 커맨드, 플러그인 파일을 저장하면 <strong>다음 턴에 즉시 반영</strong>된다</li>
+        <li>수동 반영이 필요하면 세 경로로 즉시 리로드할 수 있다:
+          <ul>
+            <li>CLI: <code>opencode reload</code> (또는 TUI 안에서 <code>/reload</code>)</li>
+            <li>HTTP API: <code>POST /api/location/reload</code> (<code>opencode api location.reload</code>)</li>
+            <li>플러그인: <code>ctx.skill.reload()</code> / <code>ctx.mcp.reload()</code></li>
+          </ul>
+        </li>
       </ul>
     </div>
-    <div class="callout small">
-      <p><strong>v1과의 체감 차이</strong></p>
-      <p>v1에서는 스킬 문구나 플러그인 가드를 한 줄 고칠 때마다 프로세스를 껐다 켜야 했습니다. v2는 긴 작업 세션을 유지한 채 규칙과 스킬을 즉석에서 다듬을 수 있습니다.</p>
+    <div>
+      <div class="callout">
+        <p class="small"><strong>v1과의 체감 차이</strong></p>
+        <p class="tiny">v1에서는 스킬 문구나 플러그인 가드를 한 줄 고칠 때마다 프로세스를 껐다 켜야 했습니다. v2는 긴 작업 세션을 유지한 채 규칙·스킬·플러그인을 즉석에서 다듬을 수 있습니다.</p>
+      </div>
+      <div class="gap"></div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="서버 로그로 감시·리로드 확인">
+      $ opencode reload
+      $ opencode --standalone --print-logs \
+          --log-level debug run "상태 확인"
+      # 주의: --log-level 은 소문자(debug)만 허용
+      </script>
     </div>
   </div>
-  <aside class="notes"><p>실제로 --log-level debug로 띄워 보면 watcher started가 /etc, ~/.config/opencode, 프로젝트 .opencode/ 각각에 붙는 것을 확인할 수 있습니다.</p></aside>
+  <div class="ref">examples/opencode-v2/04-skills-hotreload</div>
+  <aside class="notes">
+    <p>--print-logs로 서버 내부 로그를 보려면 --standalone이 필요하며, v2.6.7 CLI의 --log-level은 소문자(debug, info, warn 등)만 받습니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-chapter="service" data-title="V2-03 워크트리 격리">
-  <h2><span class="tag service">V2-03</span><code>--worktree</code>로 메인 브랜치를 건드리지 않고 병렬 실행</h2>
+<section class="slide" data-chapter="service" data-title="V2-03 --worktree 격리와 JSONL 스트림">
+  <h2><span class="tag service">V2-03</span><code>--worktree</code> 격리와 구조화된 JSONL 스트림</h2>
   <div class="cols c64">
     <script type="text/x-code" data-lang="bash" class="term sm" data-title="격리된 Git worktree + 아카이브 + JSONL">
     $ opencode run --standalone \
@@ -58,23 +80,32 @@
         --format json \
         --auto \
         "리팩터링 초안을 작성해줘"
-    # stderr: worktree ~/.local/share/opencode/worktree/.../sunny-harbor
-    # stdout: {"type":"step_start",...} {"type":"tool_use",...}
+    # stderr: worktree ~/.local/share/opencode/worktree/.../feature-exp
+    # stdout (JSONL):
+    # {"type":"step_start","sessionID":"ses_..."}
+    # {"type":"tool_use","part":{"tool":"shell",...}}
+    # {"type":"text","part":{"text":"WORKTREE-OK"}}
+    # {"type":"step_finish",...}
     </script>
     <div>
       <ul class="small">
-        <li><code>--worktree</code>: detached HEAD Git worktree를 자동 생성해 작업 격리</li>
+        <li><code>--worktree [이름]</code>: <strong>detached HEAD</strong> Git worktree를 자동 생성해 작업 격리</li>
         <li>메인 작업 트리 파일은 <strong>전혀 수정되지 않는다</strong></li>
-        <li><code>--archived</code>: CI·스크립트 실행이 TUI 세션 목록을 어지럽히지 않게 보관</li>
-        <li><code>--format json</code>: <code>step_start</code> / <code>tool_use</code> / <code>text</code> / <code>step_finish</code> JSONL 출력</li>
+        <li><code>--archived</code>: CI·스크립트 실행이 <code>--continue</code>와 TUI 목록을 어지럽히지 않게 보관</li>
+        <li><code>--format json</code>: <code>step_start</code> / <code>tool_use</code> / <code>text</code> / <code>step_finish</code> JSONL 스트림 출력</li>
       </ul>
+      <div class="callout">
+        <p class="tiny"><strong>detached HEAD 참고:</strong> worktree 결과를 브랜치로 살리려면 작업 완료 후 해당 worktree에서 <code>git switch -c &lt;브랜치&gt;</code>로 커밋·병합하세요.</p>
+      </div>
     </div>
   </div>
   <div class="ref">examples/opencode-v2/03-standalone-worktree</div>
-  <aside class="notes"><p>V2-03 check.py에서 실제로 worktree 안에서 파일을 덮어쓰고 메인 repo의 원본 파일이 그대로인지 자동 검증합니다.</p></aside>
+  <aside class="notes">
+    <p>V2-03 check.py에서 실제로 worktree 안에서 app.txt를 덮어쓰고, git worktree list에 새 워크트리가 등록되었는지, 그리고 메인 repo의 app.txt가 original 그대로 보존되었는지 자동 검증합니다.</p>
+  </aside>
 </section>
 
-<section class="slide demo" data-chapter="service" data-title="데모: V2-03 워크트리">
+<section class="slide demo" data-chapter="service" data-title="데모: V2-03 워크트리 격리">
   <div class="demo-mark">데모</div>
   <h2><code>--standalone</code> + <code>--worktree</code> 격리 실행</h2>
   <div class="cols c64">
@@ -89,37 +120,248 @@
     == 5 checks, 0 failed, 0 warnings
     </script>
     <ol class="steps small">
-      <li>임시 git 저장소에 <code>app.txt</code> 생성</li>
-      <li><code>--worktree</code> 세션에서 파일 수정</li>
-      <li><code>git worktree list</code>와 메인 <code>app.txt</code> 무결성 확인</li>
+      <li>임시 git 저장소에 원본 <code>app.txt</code> 생성</li>
+      <li><code>--worktree feature-exp</code> 세션 안에서 파일 수정</li>
+      <li><code>git worktree list</code> 등록과 메인 <code>app.txt</code> 무손상 검증</li>
     </ol>
   </div>
   <div class="ref">examples/opencode-v2/03-standalone-worktree</div>
-  <aside class="notes"><p>3.5초 만에 실제 opencode v2.6.7이 detached HEAD worktree를 만들고 격리된 수정을 수행합니다.</p></aside>
+  <aside class="notes">
+    <p>약 3~4초 만에 실제 opencode v2.6.7이 detached HEAD worktree를 만들고 격리된 수정을 끝냅니다. 병렬 리팩터링이나 PR 게이트 자동화의 핵심 토대입니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-optional data-chapter="service" data-title="심화: serve · api · machine 원격 토폴로지">
-  <h2>심화: <code>serve</code> · <code>api</code> · <code>machine</code> 원격 아키텍처</h2>
-  <div class="cols">
-    <script type="text/x-code" data-lang="bash" class="term sm" data-title="원격 서비스와 REST API 제어">
-    # 1. 전용 v2 API + 웹 서버 직접 띄우기
-    $ opencode serve --hostname 127.0.0.1 --port 4096
+<section class="slide" data-chapter="service" data-title="V2-16 opencode serve &amp; HTTP API">
+  <h2><span class="tag service">V2-16</span><code>opencode serve</code>와 Basic Auth HTTP API</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="서버 기동 · 인증 · OpenAPI 3.1.0" data-mark="2-3,6,9-10">
+    $ opencode serve --hostname 127.0.0.1 --port 0
+    server listening on http://127.0.0.1:41234
+    server password <자동-생성-토큰>
 
-    # 2. 실행 중인 서버에 REST 요청 (자동화·모니터링)
-    $ opencode api GET /session
+    # 비인증 요청 → HTTP 401 UnauthorizedError
+    $ curl -i http://127.0.0.1:41234/api/info
 
-    # 3. 원격 개발 머신 워커 붙이기
-    $ opencode machine add      # 일회용 join 문자열 출력
-    $ opencode machine list
+    # Basic Auth (사용자명 고정: opencode) → HTTP 200
+    $ curl -s -u opencode:<토큰> http://127.0.0.1:41234/api/info
+    $ curl -s -u opencode:<토큰> http://127.0.0.1:41234/openapi.json
+    # {"openapi":"3.1.0","paths":{"/api/info":...}} (214 ops)
     </script>
     <div>
       <ul class="small">
-        <li><strong>클라이언트/서버 완전 분리</strong>: 로컬 TUI·웹 브라우저(`pair`)·원격 워커(`machine`)가 하나의 세션 DB(SQLite, 80+ 마이그레이션)를 공유</li>
-        <li><strong>보안 통제</strong>: Managed 정책에 <code>experimental.server.pair: deny</code>를 걸면 로컬 CLI/데스크톱만 허용하고 외부 페어링과 원격 머신 접속은 일괄 차단</li>
-        <li><strong><code>opencode mini</code></strong>: 경량 인터랙티브 인터페이스도 동일 서버에 연결</li>
+        <li><code>OPENCODE_SERVER_PASSWORD</code> 미설정 시 매 기동마다 랜덤 토큰 발급 후 2번째 줄에 출력</li>
+        <li>환경 변수로 고정 비밀번호를 주면 로그 노출 방지를 위해 출력 생략</li>
+        <li>CLI 클라이언트는 <code>OPENCODE_PASSWORD</code>로 인증 (<code>api</code> / <code>run --server</code>)</li>
+      </ul>
+      <div class="callout warn">
+        <p class="tiny"><strong>SPA fallback 주의:</strong> <code>/session</code>·<code>/config</code>는 웹 UI <code>&lt;!doctype html&gt;</code>(200)을 반환합니다. JSON API는 반드시 <strong><code>/api/*</code></strong>와 <code>/openapi.json</code>을 호출하세요.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/16-serve-and-http-api</div>
+  <aside class="notes">
+    <p>v2.6.7은 보안 기본값이 강해 비밀번호 없는 serve 기동 시 랜덤 토큰을 강제 생성하며, 모든 /api/* 및 /openapi.json 호출에 Basic opencode:&lt;password&gt; 인증이 필요합니다. SPA fallback 경로 혼동도 실무에서 매우 자주 겪는 함정입니다.</p>
+  </aside>
+</section>
+
+<section class="slide demo" data-optional data-chapter="service" data-title="데모: V2-16 serve + api + run --server">
+  <div class="demo-mark">데모</div>
+  <h2><code>serve</code> 기동 · <code>opencode api</code> · <code>run --server</code> 세션 공유</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" class="sm" data-title="Terminal">
+    $ cd examples/opencode-v2/16-serve-and-http-api
+    $ python3 check.py
+    [PASS] opencode serve 기동 시 listening URL과 자동 생성 password 2줄 출력
+    [PASS] 비인증 GET /api/info 및 /openapi.json 요청은 HTTP 401로 거부됨
+    [PASS] 잘못된 비밀번호의 Basic 인증 요청도 HTTP 401로 거부됨
+    [PASS] Basic 인증 GET /api/info가 200 OK와 version/pid/urls JSON 반환
+    [PASS] Basic 인증 GET /openapi.json이 OpenAPI 3.1 스펙과 핵심 API 경로를 노출
+    [PASS] 비밀번호 없이 opencode api --server 호출 시 인증 오류로 실패(rc!=0)
+    [PASS] OPENCODE_PASSWORD와 함께 opencode api --server GET /api/info 성공
+    [PASS] opencode run --server 실행 성공 및 FakeLLM 응답 수신
+    [PASS] GET /api/session에 opencode run --server로 생성한 세션이 기록됨
+    [PASS] finally 블록에서 opencode serve 프로세스가 정상 종료됨
+    == 10 checks, 0 failed, 0 warnings
+    </script>
+    <ol class="steps small">
+      <li>임시 포트(<code>--port 0</code>)로 <code>serve</code> 기동 및 URL·비밀번호 파싱</li>
+      <li>401 차단과 Basic Auth 200 OK 대조</li>
+      <li><code>run --server</code> 실행 세션이 <code>/api/session</code>에 공유됨을 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/opencode-v2/16-serve-and-http-api</div>
+  <aside class="notes">
+    <p>CLI에서 --server로 붙어 실행한 세션이 같은 서버의 /api/session 목록에 실시간으로 나타나는 것을 검증합니다. 테스트 스크립트에서는 반드시 try/finally로 serve 프로세스를 정리해야 합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="service" data-title="V2-17 세션 생명주기: continue · fork · export · stats">
+  <h2><span class="tag service">V2-17</span>세션 생명주기: 생성 · 이어가기 · <code>--fork</code> · <code>export</code> · <code>stats</code></h2>
+  <div class="cols c64">
+    <table class="compact">
+      <tr><th class="service">단계</th><th class="service">CLI 명령 (<code>v2.6.7</code>)</th></tr>
+      <tr><td><strong>생성·첨부</strong></td><td><code>run --title "Audit" --file ctx.txt "..."</code></td></tr>
+      <tr><td><strong>이어가기</strong></td><td><code>run --continue</code> (<code>-c</code>) · <code>--session &lt;id&gt;</code></td></tr>
+      <tr><td><strong>독립 분기</strong></td><td><code>run --session &lt;id&gt; --fork "..."</code> → <code>(fork #1)</code></td></tr>
+      <tr><td><strong>백업·공유</strong></td><td><code>session export [--sanitize] &lt;id&gt;</code> / <code>import</code></td></tr>
+      <tr><td><strong>사용량 통계</strong></td><td><code>stats --json</code> (<code>sessions</code>·<code>subagents</code>·<code>tokens</code>·<code>tools</code>)</td></tr>
+      <tr><td><strong>정리</strong></td><td><code>session delete &lt;id&gt;</code> (자식 삭제, <strong>fork는 보존</strong>)</td></tr>
+    </table>
+    <div>
+      <div class="callout warn">
+        <p class="small"><strong><code>--archived</code> 실증 동작 구분</strong></p>
+        <p class="tiny"><code>--archived</code>는 <code>info.time.archived</code>를 기록해 TUI와 <strong><code>--continue</code> 대상에서는 확실히 건너뜁니다</strong>. 단, <code>v2.6.7</code>의 <code>session list --format json</code>에는 함께 출력되므로 스크립트 필터링 시 <code>archived</code> 필드를 확인하세요.</p>
+      </div>
+      <p class="tiny muted" style="margin-top:16px">외부 공유 시 <code>session export --sanitize</code>로 대화·파일의 민감 정보를 마스킹하고, <code>--file</code>은 전체 프롬프트에 실리므로 핵심 발췌만 첨부하세요.</p>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/17-session-lifecycle-and-fork</div>
+  <aside class="notes">
+    <p>--fork는 원본 세션을 건드리지 않고 대화 이력을 통째로 복제한 독립 최상위 세션을 만듭니다. 따라서 원본을 session delete로 지워도 분기 세션은 살아남습니다. V2-17 check.py가 9단계 수명주기를 모두 검증합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="service" data-title="V2-18 subagent 비동기 위임과 권한 격리">
+  <h2><span class="tag service">V2-18</span><code>subagent</code> 비동기 위임과 읽기 전용 권한 격리</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="md" class="sm" data-title=".opencode/agents/auditor.md" data-mark="4,7-9">
+    ---
+    name: auditor
+    description: 읽기 전용 보안·설정 감사 서브에이전트
+    mode: subagent
+    permissions:
+      - { action: "*",     resource: "*", effect: allow }
+      - { action: "write", resource: "*", effect: deny }
+      - { action: "edit",  resource: "*", effect: deny }
+      - { action: "shell", resource: "*", effect: deny }
+    ---
+    대상 파일을 read, glob, grep으로만 조사하고
+    발견한 취약점을 심각도와 함께 요약해 반환합니다.
+    </script>
+    <div>
+      <table class="compact">
+        <tr><th>구분</th><th class="config">v1 <code>task</code></th><th class="service">v2 <code>subagent</code></th></tr>
+        <tr><td><strong>필수 인자</strong></td><td><code>subagent_type</code></td><td><code>agent</code>, <code>description</code>, <code>prompt</code></td></tr>
+        <tr><td><strong>실행 방식</strong></td><td>동기 블로킹 대기</td><td><strong>비동기 백그라운드</strong>(즉시 <code>sessionID</code>)</td></tr>
+        <tr><td><strong>후속 지시</strong></td><td>제한적</td><td><code>sessionID</code> 재전달로 자식 이어가기</td></tr>
+        <tr><td><strong><code>deny</code> 격리</strong></td><td>실행 시점 거부</td><td><strong>이중 격리</strong>: 스키마 제거 + 실행 차단</td></tr>
+      </table>
+      <p class="tiny muted" style="margin-top:14px">V2-18 실증: <code>write</code>/<code>edit</code>/<code>shell</code> <code>deny</code> 시 자식 LLM의 <code>tools</code> 목록에서 아예 제거되고, 강제 호출해도 <code>No tool named</code> 오류로 차단됩니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/18-subagent-delegation-and-isolation</div>
+  <aside class="notes">
+    <p>v1의 task 도구가 v2에서는 subagent로 바뀌며 동기에서 비동기 백그라운드 모델로 진화했습니다. 특히 resource: "*" 전면 deny가 걸린 도구는 자식 모델의 도구 스키마에서 아예 빠져 환각 호출 자체를 줄여 줍니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="service" data-title="V2-18 부모-자식 비동기 프로토콜">
+  <h2><span class="tag service">V2-18</span>부모-자식 비동기 프로토콜과 <code>&lt;background-result&gt;</code></h2>
+  <div class="flow sm" style="margin:4px 0 26px">
+    <div class="node service"><b>1. 위임 호출</b><code>subagent({agent:<br>"auditor",...})</code></div>
+    <div class="arrow">›</div>
+    <div class="node"><b>2. 즉시 반환</b><code>sessionID</code> 수신<br>(자식 독립 기동)</div>
+    <div class="arrow">›</div>
+    <div class="node"><b>3. 부모 대기</b>턴 종료 → JSONL<br><code>background_wait</code></div>
+    <div class="arrow">›</div>
+    <div class="node service fill"><b>4. 자동 재기동</b><code>&lt;background-result<br>kind="subagent"&gt;</code></div>
+  </div>
+  <div class="cols">
+    <script type="text/x-code" data-lang="text" class="term sm" data-title="실제 프로토콜 흐름 (V2-18 check.py 캡처)">
+    [부모] tool_call: subagent(agent="auditor", prompt="...")
+    [런타임] 즉시 반환: sessionID="ses_child_..."
+    [부모] "감사를 위임했습니다. 완료를 기다립니다." (턴 종료)
+    [JSONL] {"type":"background_wait", ...}
+    [자식 auditor] shell/write 차단 → read(config-audit.yaml) 성공
+    [런타임→부모] <background-result kind="subagent"
+                   sessionID="ses_child_..." state="completed">
+    [부모] "PARENT-SUMMARY-OK: 취약점 3건 요약" (최종 종료)
+    </script>
+    <div>
+      <h3>설계·운영 시 주의할 3가지</h3>
+      <ul class="small">
+        <li><strong>폴링·<code>sleep</code> 금지</strong>: 부모는 다른 독립 작업을 하거나 턴을 끝내면 런타임이 자식 완료 시 자동으로 깨워 줍니다</li>
+        <li><strong>대화 이력 비공유</strong>: 새 자식은 백지 상태이므로 <code>prompt</code>에 대상 파일 경로와 출력 형식을 구체적으로 넘기세요</li>
+        <li><strong><code>mode: subagent</code> vs <code>primary</code></strong>: 위임 전용은 <code>subagent</code>, 사용자가 직접 <code>--agent</code>로 여는 용도는 <code>primary</code></li>
       </ul>
     </div>
   </div>
-  <div class="ref">docs/opencode-v2/guide/01-service-and-config.md</div>
-  <aside class="notes"><p>사내 보안 정책상 원격 페어링을 막아야 한다면 /etc/opencode/opencode.json에 experimental.server.pair deny 한 줄을 넣으면 됩니다.</p></aside>
+  <div class="ref">examples/opencode-v2/18-subagent-delegation-and-isolation</div>
+  <aside class="notes">
+    <p>opencode run은 실행 중인 백그라운드 자식이 남아 있으면 background_wait 상태로 자동 대기한 뒤, 자식이 끝나면 background-result XML 블록으로 부모를 재기동해 최종 요약까지 완료하고 종료합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="service" data-title="opencode api와 OpenAPI 자동화">
+  <h2><code>opencode api</code>와 OpenAPI 3.1.0 (214개 오퍼레이션)</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="두 가지 호출 패턴 (Operation ID vs HTTP 메서드)">
+    # 1) OpenAPI Operation ID로 바로 호출
+    $ opencode api server.info
+    $ opencode api session.list
+    $ opencode api location.reload
+
+    # 2) HTTP 메서드 + 경로 (+ 원격 --server, 헤더, 바디, 파라미터)
+    $ OPENCODE_PASSWORD=demo-pass \
+        opencode api --server http://127.0.0.1:4096 GET /api/info
+
+    $ opencode api POST /api/session/ses_123/fork \
+        -H "x-opencode-directory:$PWD" -d '{}'
+
+    # 3) 전체 OpenAPI 3.1.0 스펙에서 오퍼레이션 목록 탐색
+    $ opencode --standalone api GET /openapi.json | jq '.paths | keys'
+    </script>
+    <div>
+      <h3>자동화 활용 패턴</h3>
+      <ul class="small">
+        <li><strong>인증 자동 래핑</strong>: <code>curl</code>에 Basic Auth 헤더를 매번 조립할 필요 없이 <code>OPENCODE_PASSWORD</code>만 지정</li>
+        <li><strong>스크립트·CI 통합</strong>: 세션 생성(<code>session.create</code>) → 명령 실행(<code>session.command</code>) → 내보내기(<code>experimental.session.export</code>)를 셸에서 조합</li>
+        <li><strong>SDK 생성 원천</strong>: <code>/openapi.json</code> 스펙으로 사내 대시보드·봇 클라이언트 자동 생성</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/opencode-v2/16-serve-and-http-api</div>
+  <aside class="notes">
+    <p>opencode v2.6.7의 /openapi.json에는 214개의 REST 오퍼레이션이 정의되어 있습니다. opencode api는 operationId와 HTTP 메서드+경로 양쪽을 모두 받아 jq·CI 스크립트와 결합하기 좋습니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="service" data-title="serve · acp · machine · pair 원격 토폴로지">
+  <h2><code>serve</code> · <code>acp</code> · <code>machine</code> · <code>pair</code> 원격 토폴로지</h2>
+  <table class="compact">
+    <tr><th class="service">구성 요소</th><th class="service">명령 / 프로토콜</th><th class="service">연결 대상과 역할</th></tr>
+    <tr><td><strong>공유 데몬 / 서버</strong></td><td><code>opencode service</code> · <code>serve</code></td><td>로컬·원격 HTTP/WebSocket 서버, 단일 SQLite DB(<code>opencode.db</code>) 공유</td></tr>
+    <tr><td><strong>브라우저·앱 페어링</strong></td><td><code>opencode pair [--url | --remote]</code></td><td>일회용 링크 발급 (<code>--remote</code>는 OpenTunnel로 외부 노출, 주의!)</td></tr>
+    <tr><td><strong>원격 머신 워커</strong></td><td><code>opencode machine add/list/update</code></td><td>일회용 join 문자열로 원격 빌드·GPU 머신 워커 등록</td></tr>
+    <tr><td><strong>IDE / 에디터 연동</strong></td><td><code>opencode acp [--login]</code></td><td>Agent Client Protocol 서버로 에디터에서 동일 세션·도구 사용</td></tr>
+    <tr><td><strong>경량 클라이언트</strong></td><td><code>opencode mini</code> · <code>serve --stdio</code></td><td>경량 인터랙티브 화면 또는 stdio RPC 임베딩</td></tr>
+  </table>
+  <div class="callout warn" style="margin-top:22px">
+    <p class="small"><strong>사내 보안 통제:</strong> <code>/etc/opencode/opencode.json</code>(Managed)에 <code>{ "action": "experimental.server.pair", "resource": "*", "effect": "deny" }</code>를 넣으면 로컬 CLI만 허용하고 외부 페어링·원격 접속을 일괄 차단할 수 있습니다.</p>
+  </div>
+  <div class="ref">examples/opencode-v2/16-serve-and-http-api</div>
+  <aside class="notes">
+    <p>여러 클라이언트가 하나의 opencode.db와 MCP 연결 풀을 공유하므로 터미널에서 시작한 세션을 웹이나 IDE에서 이어서 볼 수 있습니다. 반면 사내 망 정책상 외부 터널링(pair --remote)을 금지해야 한다면 Managed Policy 한 줄로 원천 차단하세요.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="service" data-title="서비스 장애 3단계 진단">
+  <h2>서비스 장애 3단계 진단: 클라이언트 → 서버 → 프로젝트</h2>
+  <div class="flow sm" style="margin:4px 0 24px">
+    <div class="node service"><b>1단계: 클라이언트·환경</b>버전·경로·인증 변수</div>
+    <div class="arrow">›</div>
+    <div class="node service"><b>2단계: 공유 서버·데몬</b>상태·응답·재기동</div>
+    <div class="arrow">›</div>
+    <div class="node service fill"><b>3단계: 프로젝트 격리</b><code>--standalone</code> 재현</div>
+  </div>
+  <table class="compact">
+    <tr><th class="service">단계</th><th class="service">먼저 실행할 명령</th><th class="service">잡아내는 대표 원인</th></tr>
+    <tr><td><strong>1. 클라이언트</strong></td><td><code>opencode --version</code><br><code>opencode debug paths</code> <span class="tiny muted">(<code>--standalone</code> 금지!)</span></td><td>구버전 혼재, XDG 경로 불일치, <code>OPENCODE_PASSWORD</code> 누락, <code>--server</code>+<code>--standalone</code> 충돌</td></tr>
+    <tr><td><strong>2. 공유 서버</strong></td><td><code>opencode service status</code><br><code>opencode api server.info</code> · <code>service restart</code></td><td>데몬 멈춤·포트 충돌·오래된 캐시, 메모리 점검 시 <code>opencode debug heap-dump</code></td></tr>
+    <tr><td><strong>3. 프로젝트</strong></td><td><code>opencode --standalone debug config</code><br><code>--standalone --print-logs --log-level debug</code></td><td>공유 데몬 변수 제거 후 프로젝트 <code>opencode.jsonc</code>·플러그인 로드 오류(<code>LoadError</code>) 직접 추적</td></tr>
+  </table>
+  <div class="ref">examples/opencode-v2/03-standalone-worktree</div>
+  <aside class="notes">
+    <p>문제가 생기면 가장 먼저 --standalone으로 재현해 보세요. --standalone에서 정상이면 2단계 공유 데몬 상태 문제이고, --standalone에서도 실패하면 3단계 프로젝트 설정·플러그인·MCP 문제로 범위가 즉시 좁혀집니다.</p>
+  </aside>
 </section>

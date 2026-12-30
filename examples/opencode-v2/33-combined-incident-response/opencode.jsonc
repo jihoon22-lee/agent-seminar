@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "alerts": {
+        "type": "local",
+        "command": ["python3", "alerts_mcp.py"]
+      },
+      "status": {
+        "type": "local",
+        "command": ["python3", "status_mcp.py"]
+      }
+    }
+  }
+}

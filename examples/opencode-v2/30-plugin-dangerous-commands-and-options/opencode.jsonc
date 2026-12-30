@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      "package": "./plugins/danger-guard",
+      "options": {
+        "mode": "enforce",
+        "allowForceWithLease": true,
+        "disabledRules": [],
+        "extraRules": [
+          {
+            "id": "docker-prune-all",
+            "pattern": "\\bdocker\\s+system\\s+prune\\b[^;&|\\n]*\\s(?:-a\\b|--all\\b)",
+            "message": "docker system prune -a/--all 은 미사용 이미지 전체를 지웁니다. docker image ls 로 확인한 뒤 개별 이미지를 삭제하세요."
+          }
+        ],
+        "logFile": "logs/danger-guard.jsonl"
+      }
+    }
+  ]
+}

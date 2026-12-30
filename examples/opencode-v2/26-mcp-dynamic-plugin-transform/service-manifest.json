@@ -1,0 +1,5 @@
+{
+  "service": "orders-api",
+  "region": "ap-northeast-2",
+  "tier": "critical"
+}
