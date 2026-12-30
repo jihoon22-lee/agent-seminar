@@ -1,0 +1,5 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "defaultTools": ["+find", "+ls"],
+  "shellCommandPrefix": "export PI_SCOPE=project\nexport PI_PROJECT_ONLY=from-project\nshopt -s expand_aliases\nalias pi_tag='echo ALIAS-OK-PI15'"
+}

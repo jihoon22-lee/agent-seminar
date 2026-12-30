@@ -1,0 +1,23 @@
+HEADER: diagnostic-heap-snapshot-v1
+timestamp: 2026-12-30T11:00:00Z
+node: worker-07
+record-001: allocation block 0x0001 size=4096 status=retained detail=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+record-002: allocation block 0x0002 size=4096 status=retained detail=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+record-003: allocation block 0x0003 size=4096 status=retained detail=cccccccccccccccccccccccccccccccccccccccc
+record-004: allocation block 0x0004 size=4096 status=retained detail=dddddddddddddddddddddddddddddddddddddddd
+record-005: allocation block 0x0005 size=4096 status=retained detail=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+record-006: allocation block 0x0006 size=4096 status=retained detail=OVERSIZED-PAYLOAD-SENTINEL-9911-billing-risk
+record-007: allocation block 0x0007 size=4096 status=retained detail=ffffffffffffffffffffffffffffffffffffffff
+record-008: allocation block 0x0008 size=4096 status=retained detail=gggggggggggggggggggggggggggggggggggggggg
+record-009: allocation block 0x0009 size=4096 status=retained detail=hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+record-010: allocation block 0x0010 size=4096 status=retained detail=iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+record-011: allocation block 0x0011 size=4096 status=retained detail=jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+record-012: allocation block 0x0012 size=4096 status=retained detail=kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+record-013: allocation block 0x0013 size=4096 status=retained detail=llllllllllllllllllllllllllllllllllllllll
+record-014: allocation block 0x0014 size=4096 status=retained detail=mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+record-015: allocation block 0x0015 size=4096 status=retained detail=nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
+record-016: allocation block 0x0016 size=4096 status=retained detail=oooooooooooooooooooooooooooooooooooooooo
+record-017: allocation block 0x0017 size=4096 status=retained detail=pppppppppppppppppppppppppppppppppppppppp
+record-018: allocation block 0x0018 size=4096 status=retained detail=qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
+record-019: allocation block 0x0019 size=4096 status=retained detail=rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+record-020: allocation block 0x0020 size=4096 status=retained detail=ssssssssssssssssssssssssssssssssssssssss

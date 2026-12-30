@@ -2,86 +2,360 @@
   <div class="cols c46 center">
     <div>
       <div class="num">3</div>
-      <h2>템플릿·스킬</h2>
-      <p class="lead">코드 한 줄 없이 반복 프롬프트와 업무 매뉴얼을 구조화하는 두 가지 방법</p>
+      <h2>템플릿 · 스킬</h2>
+      <p class="lead">코드 없는 반복 /명령, 점진적 공개 스킬, 도메인 팩과 스크립트 번들</p>
     </div>
     <x-diagram focus="skill"></x-diagram>
   </div>
-  <aside class="notes"><p>9분. 가벼운 Prompt Template과 점진적 공개 Skill의 차이를 명확히 가릅니다.</p></aside>
+  <aside class="notes">
+    <p>8분. 가벼운 Prompt Template과 점진적 공개 Agent Skill의 경계를 가르고, 참고 문서·템플릿·결정적 Python 스크립트까지 묶은 실전 도메인 스킬 팩과 고급 CLI 함정을 살펴봅니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-chapter="skill" data-title="PI-03 프롬프트 템플릿">
-  <h2><span class="tag skill">PI-03</span>Prompt Templates: 파일 하나가 곧 <code>/명령</code></h2>
+<section class="slide" data-chapter="skill" data-title="프롬프트 템플릿 vs 스킬 비교">
+  <h2>프롬프트 템플릿 vs 스킬: 언제 무엇을 쓰나?</h2>
+  <table class="compact">
+    <tr><th class="skill">구분</th><th class="skill">Prompt Templates</th><th class="skill">Agent Skills</th><th class="extension">Extensions (참고)</th></tr>
+    <tr><td><strong>파일 위치</strong></td><td><code>.pi/prompts/*.md</code> (직계)</td><td><code>.pi/skills/*/SKILL.md</code> · <code>.agents/skills/</code></td><td><code>.pi/extensions/*.ts</code></td></tr>
+    <tr><td><strong>호출 주체</strong></td><td>항상 사용자가 <code>/명령</code> 입력</td><td>모델 자동 선택 또는 <code>/skill:이름</code></td><td>이벤트 훅 자동 · 커스텀 도구</td></tr>
+    <tr><td><strong>1턴 컨텍스트</strong></td><td>노출 안 됨 (호출 시 확장)</td><td><code>name</code>·<code>description</code>·경로만 광고</td><td>도구 등록·훅 결과만 반영</td></tr>
+    <tr><td><strong>동봉 리소스</strong></td><td>단일 Markdown 파일</td><td><code>references/</code> · <code>templates/</code> · <code>scripts/</code></td><td>임의 TypeScript·npm 모듈</td></tr>
+    <tr><td><strong>적합한 용도</strong></td><td>인자만 바꿔 자주 치는 지시문</td><td>단계별 업무 매뉴얼·결정적 분석 스크립트</td><td>보안 차단·마스킹·동적 라우팅</td></tr>
+  </table>
+  <div class="callout small" style="margin-top:20px">
+    <p><strong>Pi의 스킬 로딩 방식:</strong> 전용 <code>skill</code> 도구 대신 시스템 프롬프트에 메타데이터와 경로를 광고하고, 필요할 때 모델이 기본 <code>read</code>로 읽거나 사용자가 <code>/skill:&lt;이름&gt;</code>으로 강제 주입합니다.</p>
+  </div>
+  <div class="ref">docs/pi/guide/02-prompts-and-skills.md · examples/pi/03-prompt-templates · 04-skills-and-manual</div>
+  <aside class="notes">
+    <p>팀에서 처음 확장 작업을 시작할 때 프롬프트 템플릿과 스킬 중 무엇을 써야 할지 자주 혼동합니다. 기준은 단순합니다. 항상 사람이 /명령으로 부르는 짧은 지시문이면 템플릿, 모델이 스스로 찾아 쓰거나 참고 파일·스크립트가 붙으면 스킬입니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="skill" data-title="PI-03 프롬프트 템플릿과 인자 치환">
+  <h2><span class="tag skill">PI-03</span><code>.pi/prompts/*.md</code>: 파일 하나가 곧 인자 치환 <code>/명령</code></h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="md" class="sm" data-title=".pi/prompts/review.md" data-mark="2-3,6-7">
+    <script type="text/x-code" data-lang="md" class="sm" data-title=".pi/prompts/release-check.md (PI-03 · PI-19)" data-mark="2-3,5-8">
     ---
-    description: 변경된 코드의 리뷰 포인트를 점검
-    argument-hint: "[focus] [extra...]"
+    description: 릴리스 사전 점검 템플릿
+    argument-hint: "[service] [env] [focus...]"
     ---
-    스테이징된 변경 사항을 리뷰해 주세요.
-    - 핵심 관점: ${1:-정확성, 보안, 오류 처리}
-    - 추가 지시: ${@:2}
+    - 대상 서비스: ${1:-core-api}
+    - 배포 환경: ${2:-staging}
+    - 앞 2개 보조 인자: ${@:2:2}
+    - 나머지 점검 항목: ${@:3}
+    - 전체 인자: ${@:-none}
     </script>
     <div>
       <table class="compact">
-        <tr><th class="skill">문법</th><th class="skill">치환 결과</th></tr>
-        <tr><td><code>$1</code>, <code>$2</code></td><td>위치 인자 (따옴표 묶음 지원)</td></tr>
+        <tr><th class="skill">문법</th><th class="skill">치환 동작</th></tr>
+        <tr><td><code>$1</code>, <code>$2</code></td><td>위치 인자 (따옴표·<code>\"</code> 해제)</td></tr>
         <tr><td><code>${1:-기본값}</code></td><td>비었을 때 기본값 적용</td></tr>
-        <tr><td><code>$@</code>, <code>${@:2}</code></td><td>전체 / 2번째 이후 인자</td></tr>
+        <tr><td><code>${@:2:2}</code></td><td>2번부터 정확히 2개 슬라이스</td></tr>
+        <tr><td><code>${@:3}</code></td><td>3번부터 끝까지 나머지 인자</td></tr>
+        <tr><td><code>$@</code> / <code>${@:-none}</code></td><td>전체 인자 (없으면 기본값)</td></tr>
       </table>
-      <p class="small muted" style="margin-top:14px"><code>/review "race condition" SQL</code> → <code>$1 = race condition</code>, <code>${@:2} = SQL</code></p>
+      <p class="tiny muted" style="margin-top:12px"><code>/release-check "payment \"v2\" api" prod latency security</code> → <code>$1 = payment "v2" api</code> · 편집 후 <code>/reload</code>로 즉시 반영</p>
     </div>
   </div>
-  <div class="ref">examples/pi/03-prompt-templates</div>
-  <aside class="notes"><p>실행 코드나 참고 파일이 필요 없는 반복 프롬프트는 스킬보다 프롬프트 템플릿이 훨씬 가볍습니다.</p></aside>
+  <div class="ref">examples/pi/03-prompt-templates · examples/pi/19-prompt-templates-and-at-files</div>
+  <aside class="notes">
+    <p>셸 파라미터 확장과 거의 동일한 문법을 제공해 공백이 포함된 따옴표 인자와 이스케이프 따옴표까지 깔끔하게 분리합니다. 파일만 저장하고 /reload를 치면 세션을 끊지 않고 바로 쓸 수 있습니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-chapter="skill" data-title="PI-04 스킬과 수동 전용 플래그">
-  <h2><span class="tag skill">PI-04</span>Skills: <code>disable-model-invocation</code> 정식 지원</h2>
+<section class="slide" data-chapter="skill" data-title="PI-04 스킬 점진적 공개와 수동 전용">
+  <h2><span class="tag skill">PI-04</span>스킬 점진적 공개 &amp; <code>disable-model-invocation: true</code></h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="md" class="sm" data-title=".pi/skills/deploy-check/SKILL.md" data-mark="4">
-    ---
-    name: deploy-check
-    description: 운영 배포 전 체크리스트 (수동 전용)
-    disable-model-invocation: true
-    ---
-    # 운영 배포 수동 체크리스트
-    1. 카나리 롤아웃 비율을 5%로 시작한다.
-    2. 완료 시 `[DEPLOY-MANUAL-ONLY]`를 출력한다.
-    </script>
+    <div>
+      <script type="text/x-code" data-lang="md" class="sm" data-title=".pi/skills/deploy-check/SKILL.md (PI-04)" data-mark="4">
+      ---
+      name: deploy-check
+      description: 운영 배포 전 체크리스트 (수동 전용)
+      disable-model-invocation: true
+      ---
+      # 운영 배포 수동 체크리스트
+      1. 카나리 롤아웃 비율을 5%로 시작한다.
+      2. 완료 시 `[DEPLOY-MANUAL-ONLY]`를 출력한다.
+      </script>
+      <div class="tree" style="margin-bottom:0;font-size:22px;padding:16px 22px"><b>자동 탐색 경로 4곳</b>
+├─ .pi/skills/ · ~/.pi/agent/skills/ <i>Pi 전용</i>
+└─ <b>.agents/skills/ · ~/.agents/skills/</b> <i>크로스 하네스 공용!</i></div>
+    </div>
     <div>
       <ul class="small">
-        <li><code>.pi/skills/</code>와 크로스 하네스 표준 <strong><code>.agents/skills/</code></strong> 모두 자동 탐지</li>
-        <li><code>disable-model-invocation: true</code> 설정 시 평소 시스템 프롬프트 목록에서 <strong>완전히 숨겨짐</strong></li>
-        <li>사용자가 <code>/skill:deploy-check payment</code>로 직접 부를 때만 본문 + 인자가 로드됨</li>
-        <li>수정 후 세션에서 <code>/reload</code>로 즉시 반영</li>
+        <li><strong>점진적 공개</strong>: 평소에는 <code>name</code>·<code>description</code>·경로만 시스템 프롬프트에 실리고 본문은 호출 시 로드</li>
+        <li><strong>수동 전용 정식 지원</strong>: <code>disable-model-invocation: true</code>이면 모델 자동 선택 목록에서 <strong>완전히 숨겨짐</strong></li>
+        <li><strong>명시 호출</strong>: 사용자가 <code>/skill:deploy-check payment</code>로 부를 때만 본문과 인자가 함께 주입</li>
+        <li><strong>크로스 하네스</strong>: <code>.agents/skills/</code>에 두면 pi·opencode v2·omp가 같은 매뉴얼을 공유</li>
       </ul>
     </div>
   </div>
   <div class="ref">examples/pi/04-skills-and-manual</div>
-  <aside class="notes"><p>opencode v1에서는 disable-model-invocation 프론트매터가 무시되었지만, Pi 1.11.0은 Agent Skills 표준 그대로 정확히 동작합니다.</p></aside>
+  <aside class="notes">
+    <p>운영 배포나 DB 마이그레이션처럼 모델이 임의로 꺼내 실행하면 안 되는 절차는 반드시 disable-model-invocation: true로 잠가 두세요. Pi 1.11.0은 Agent Skills 명세 그대로 모델 목록에서 완벽히 제외합니다.</p>
+  </aside>
 </section>
 
-<section class="slide demo" data-chapter="skill" data-title="데모: PI-03 & PI-04">
+<section class="slide" data-chapter="skill" data-title="PI-18 실전 도메인 스킬 팩 설계">
+  <h2><span class="tag skill">PI-18</span>실전 도메인 스킬 팩: 절차 + 기준표 + 양식 + 스크립트</h2>
+  <div class="cols">
+    <div class="tree" style="font-size:22px"><b>.pi/skills/ (PI-18 4종 도메인 팩)</b>
+├─ <b>code-review/</b>
+│  ├─ SKILL.md           <i>5대 리뷰 절차 + 읽기 전용 규칙</i>
+│  └─ references/rubric.md <i>치명/주의/제안 심각도 기준표</i>
+├─ <b>adr-writer/</b>
+│  ├─ SKILL.md           <i>번호 자동 증가 + 기존 ADR 불변</i>
+│  └─ templates/adr.md   <i>표준 ADR 4섹션 양식</i>
+├─ <b>log-analysis/</b>
+│  ├─ SKILL.md           <i>2단계 드릴다운 분석 절차</i>
+│  └─ scripts/analyze_log.py <i>시간 창 급증·전조 집계</i>
+└─ <b>secret-scan/</b>
+   ├─ SKILL.md           <i>마스킹 절차 + exit 0/1/2 계약</i>
+   └─ scripts/scan_secrets.py <i>정규식 마스킹 스캐너</i></div>
+    <div>
+      <table class="compact">
+        <tr><th class="skill">스킬</th><th class="skill">동봉 자산</th><th class="skill">핵심 효과</th></tr>
+        <tr><td><code>code-review</code></td><td><code>references/</code></td><td>심각도 기준을 필요할 때만 <code>read</code></td></tr>
+        <tr><td><code>adr-writer</code></td><td><code>templates/</code></td><td>일관된 ADR 번호·양식 자동 유지</td></tr>
+        <tr><td><code>log-analysis</code></td><td><code>scripts/</code></td><td>대용량 로그 원문 대신 요약 JSON만 수신</td></tr>
+        <tr><td><code>secret-scan</code></td><td><code>scripts/</code></td><td>원문 비노출 마스킹 + CI 종료 코드</td></tr>
+      </table>
+      <div class="callout small" style="margin-top:16px">
+        <p><strong>역할 분담 원칙:</strong> 세고 매칭하는 작업은 결정적 Python 스크립트가, 원인 해석·우선순위·문서 서술은 모델이 담당합니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ref">examples/pi/18-skill-domain-pack-and-scripts</div>
+  <aside class="notes">
+    <p>좋은 스킬은 긴 SKILL.md 한 장이 아니라 얇은 진입 절차 + 분리된 참고표/양식 + 결정적 스크립트 묶음입니다. 이렇게 쪼개야 점진적 공개의 토큰 절감 효과가 끝까지 유지됩니다.</p>
+  </aside>
+</section>
+
+<section class="slide demo" data-chapter="skill" data-title="데모: PI-03, PI-04 &amp; PI-18">
   <div class="demo-mark">데모</div>
-  <h2>프롬프트 인자 치환과 수동 전용 스킬 검증</h2>
+  <h2>프롬프트 치환, 수동 전용 스킬, 번들 스크립트 스킬 팩 실행</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="bash" data-title="Terminal">
-    $ python3 tools/run_checks.py 03-prompt-templates 04-skills-and-manual
-    ### examples/pi/03-prompt-templates
-    [PASS] 기본값(${1:-정확성, 보안, 오류 처리}) 확장 확인
-    [PASS] 따옴표 인자($1)와 나머지 인자(${@:2}) 분리 확장 확인
-    ### examples/pi/04-skills-and-manual
-    [PASS] .agents/skills/shared-checklist가 시스템 프롬프트 목록에 포함
-    [PASS] disable-model-invocation: true 스킬(deploy-check)은 모델 자동 목록에서 숨겨짐
-    [PASS] /skill:deploy-check 호출 시 본문과 인자(payment)가 함께 전달됨
+    <script type="text/x-code" data-lang="bash" class="sm" data-title="Terminal">
+    $ python3 tools/run_checks.py 03-prompt-templates \
+        04-skills-and-manual 18-skill-domain-pack-and-scripts
+    ### 03-prompt-templates
+    [PASS] 기본값(${1:-정확성, 보안, 오류 처리}) 및 따옴표·${@:2} 분리 확장 확인
+    ### 04-skills-and-manual
+    [PASS] .agents/skills/shared-checklist 자동 탐지 · deploy-check 목록 숨김
+    [PASS] /skill:deploy-check payment 호출 시 본문 + 인자 전달 확인
+    ### 18-skill-domain-pack-and-scripts
+    [PASS] analyze_log.py: 10:40~10:55 ERROR 26건 급증 + 10:35~10:40 db WARN 6건 탐지
+    [PASS] scan_secrets.py: 마스킹(FAK***) + exit 1 (clean_app.py는 exit 0)
+    [PASS] --no-skills --skill .pi/skills/secret-scan 격리 주입 확인
     </script>
     <ol class="steps small">
-      <li><code>/review</code> 기본값과 따옴표 인자 확인</li>
-      <li><code>.agents/skills</code> 공용 탐지 확인</li>
-      <li>수동 전용 스킬 숨김 및 <code>/skill:</code> 명시 로드 확인</li>
+      <li>PI-03: 프롬프트 기본값과 따옴표 인자 치환 확인</li>
+      <li>PI-04: <code>.agents/skills</code> 공용 탐지와 수동 전용 스킬 확인</li>
+      <li>PI-18: 번들 스크립트 결정성과 스킬 팩 격리 로드 확인</li>
     </ol>
   </div>
-  <div class="ref">examples/pi/03-prompt-templates · 04-skills-and-manual</div>
-  <aside class="notes"><p>두 예제로 "템플릿 vs 스킬 vs 수동 스킬"의 경계가 명확해집니다.</p></aside>
+  <div class="ref">examples/pi/03-prompt-templates · 04-skills-and-manual · 18-skill-domain-pack-and-scripts</div>
+  <aside class="notes">
+    <p>이 세 예제를 함께 돌려 보면 프롬프트 템플릿, 크로스 하네스 공용 스킬, 수동 전용 스킬, 그리고 결정적 스크립트 번들까지 코드 한 줄의 확장 없이 어디까지 할 수 있는지 실감할 수 있습니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="PI-19 중첩 프롬프트 폴더와 선택 로드">
+  <h2><span class="tag skill">PI-19</span>중첩 프롬프트 디렉터리(<code>settings.prompts</code>) &amp; 선택 로드</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="json" class="sm" data-title=".pi/settings.json (하위 폴더 템플릿 활성화)" data-mark="3">
+      {
+        "$schema": "https://pi.dev/schemas/settings.schema.json",
+        "prompts": ["prompts/security"]
+      }
+      </script>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="기본 템플릿 끄고 외부 1개만 격리 로드 (PI-19)" data-mark="2-3">
+      $ pi --approve \
+        --no-prompt-templates \
+        --prompt-template ./extra-prompts/hotfix.md \
+        -p "/hotfix INC-404 결제 타임아웃 패치"
+      </script>
+    </div>
+    <div>
+      <ul class="small">
+        <li><strong>직계 파일 전용</strong>: 기본 <code>.pi/prompts/</code>는 직계 <code>*.md</code>만 스캔하고 <code>.pi/prompts/security/incident.md</code> 같은 하위 디렉터리는 무시한다</li>
+        <li><strong>하위 폴더 활성화</strong>: <code>settings.json</code>의 <code>"prompts": ["prompts/security"]</code> 또는 <code>--prompt-template &lt;dir&gt;</code>로 지정</li>
+        <li><strong>명령 이름 규칙</strong>: 폴더 접두어 없이 파일명 그대로 <strong><code>/incident</code></strong>로 등록된다</li>
+        <li><strong><code>--no-prompt-templates</code> (<code>-np</code>)</strong>: 자동·설정 탐색을 모두 끄되, 명시적 <code>--prompt-template</code>만 예외 로드</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/19-prompt-templates-and-at-files</div>
+  <aside class="notes">
+    <p>팀 프롬프트가 늘어나면 security/, release/처럼 하위 폴더로 정리하고 싶어지는데, 그냥 폴더만 만들면 Pi가 읽지 않습니다. settings.prompts 배열에 하위 디렉터리를 추가해야 로드된다는 점을 꼭 기억하세요.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="PI-19 CLI @file 첨부와 /template 비확장 함정">
+  <h2><span class="tag skill">PI-19</span>CLI <code>@file</code> 첨부 주입 &amp; <code>@file</code> + <code>/template</code> 비확장 함정</h2>
+  <div class="cols c64">
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="복수 @file 첨부 실행 (PI-19)" data-mark="2">
+      $ pi --approve \
+        @attachments/spec.md @attachments/metrics.json \
+        "명세 변경이 p99 지연에 미칠 영향을 검토해줘"
+      </script>
+      <script type="text/x-code" data-lang="text" class="term sm" data-title="실제 첫 사용자 메시지에 조립되는 형태" data-mark="1-2">
+      <file name="attachments/spec.md">... [SPEC-ATTACHMENT-PI19] ...</file>
+      <file name="attachments/metrics.json">... METRICS-ATTACHMENT-PI19 ...</file>
+      명세 변경이 p99 지연에 미칠 영향을 검토해줘
+      </script>
+    </div>
+    <div>
+      <div class="callout warn small">
+        <p><strong>함정: <code>@file</code> + <code>/template</code> 동시 사용 시 비확장!</strong></p>
+        <p><code>@file</code>이 <code>&lt;file name="..."&gt;</code> 블록을 첫 사용자 메시지의 <strong>맨 앞</strong>에 붙이므로, 메시지가 <code>/</code>로 시작하지 않게 되어 <code>/release-check</code> 확장이 트리거되지 않습니다.</p>
+      </div>
+      <ul class="small" style="margin-top:14px">
+        <li><strong>해결</strong>: 템플릿 인자로 파일 경로를 넘겨 <code>read</code>로 읽게 하거나, <code>@file</code>에는 자연어 지시를 결합</li>
+        <li><strong>RPC 주의</strong>: <code>--mode rpc</code>에서는 <code>@file</code> 인자가 거부됨</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/19-prompt-templates-and-at-files</div>
+  <aside class="notes">
+    <p>CLI에서 @spec.md와 /release-check를 한 줄에 같이 쓰면 템플릿이 확장되지 않고 그대로 모델에 넘어가는 현상을 PI-19에서 직접 재현했습니다. 두 기능의 조합 규칙을 알아 두면 자동화 스크립트 디버깅 시간을 크게 아낍니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="PI-19 pi.registerFlag()와 불리언 파싱 함정">
+  <h2><span class="tag skill">PI-19</span><code>pi.registerFlag()</code> 커스텀 플래그 &amp; 불리언 함정</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/custom-flags.ts (PI-19)" data-mark="2-7,10-11">
+    export default function customFlags(pi: ExtensionAPI) {
+      pi.registerFlag("profile", {
+        description: "실행 프로파일 (standard|release|incident)",
+        type: "string", default: "standard",
+      });
+      pi.registerFlag("strict-audit", {
+        description: "엄격 감사 모드", type: "boolean", default: false,
+      });
+      // 주의: 팩토리 시점 getFlag()는 항상 default만 반환!
+      pi.on("before_agent_start", async (ev) => {
+        const p = pi.getFlag("profile"), s = Boolean(pi.getFlag("strict-audit"));
+        return { systemPrompt: `${ev.systemPrompt}\n[FLAGS] ${p} ${s}` };
+      });
+    }
+    </script>
+    <div>
+      <div class="callout warn small" style="margin-bottom:14px">
+        <p><strong>함정 ① boolean 플래그 뒤 프롬프트 소실</strong></p>
+        <p>Pi는 확장 로드 전에 1차 CLI 파싱을 하므로 <code>--strict-audit</code>이 boolean인지 모릅니다. <code>--strict-audit "프롬프트"</code>는 프롬프트를 값으로 소비해 <strong>LLM 요청 0건</strong>으로 종료됩니다!</p>
+      </div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="안전한 호출 2가지 (PI-19 실증)">
+      $ pi --approve --strict-audit -- "프롬프트"
+      $ pi --approve --strict-audit=true "프롬프트"
+      </script>
+      <p class="tiny muted"><strong>함정 ②:</strong> <code>pi.getFlag()</code>는 팩토리가 아닌 <code>session_start</code>·<code>before_agent_start</code>에서 조회하세요. 등록한 플래그는 <code>pi --help</code>에 자동 노출됩니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/pi/19-prompt-templates-and-at-files/.pi/extensions/custom-flags.ts</div>
+  <aside class="notes">
+    <p>커스텀 boolean 플래그 바로 뒤에 프롬프트를 적었다가 아무 응답 없이 exit 0으로 끝나 버리는 현상은 Pi 1.11.0에서 실측한 아주 교묘한 함정입니다. boolean 플래그 뒤에는 -- 또는 =true를 습관화하세요.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="PI-18 결정적 스크립트 번들 스킬">
+  <h2><span class="tag skill">PI-18</span>결정적 스크립트 번들: 마스킹 · 드릴다운 · 종료 코드 계약</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="log-analysis & secret-scan 번들 실행 (PI-18)" data-mark="2,5-6,9-10">
+    # 1) 5분 창 전체 집계 → 10:40~10:55 ERROR 26건 급증 탐지
+    $ python3 .pi/skills/log-analysis/scripts/analyze_log.py app.log --window 5m
+
+    # 2) 급증 직전 5분 db 컴포넌트 1분 창 드릴다운 → WARN 6건 전조 확인
+    $ python3 .pi/skills/log-analysis/scripts/analyze_log.py app.log \
+      --from 2026-11-03T10:35:00 --to 2026-11-03T10:40:00 --component db --window 1m
+
+    # 3) 시크릿 마스킹 스캔 (앞 3글자 + 길이만 출력, CI 호환 exit 0/1/2)
+    $ python3 .pi/skills/secret-scan/scripts/scan_secrets.py --json sample_data/src
+    {"findings":[{"file":"leaky_config.py","masked":"FAK***(29 chars)"}]}  # exit 1
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong>원문 비노출</strong>: 대용량 로그나 시크릿 의심 파일을 모델이 <code>read</code>로 통째로 열지 않게 차단하고 JSON 요약만 공급</li>
+        <li><strong>종료 코드 계약</strong>: <code>SKILL.md</code>에 <code>0</code>(깨끗) / <code>1</code>(시크릿 탐지) / <code>2</code>(오류)를 명시해 모델이 <code>exit 1</code>을 크래시로 오해하지 않게 함</li>
+        <li><strong>다중 방어</strong>: 모델이 의심 파일을 직접 <code>read</code>할 위험은 전역 확장(<code>PI-07</code>·<code>PI-12</code>·<code>PI-17</code>)의 차단·마스킹으로 보완</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/18-skill-domain-pack-and-scripts</div>
+  <aside class="notes">
+    <p>scan_secrets.py는 시크릿이 발견되면 CI와 pre-commit 호환을 위해 exit 1을 반환합니다. SKILL.md에 이 종료 코드 계약을 명시해 두면 에이전트가 실패로 당황하지 않고 마스킹된 findings JSON을 정확히 해석합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="PI-18 좋은 description vs 나쁜 description">
+  <h2><span class="tag skill">PI-18</span>좋은 <code>description</code> vs 나쁜 <code>description</code> &amp; 무음 건너뛰기</h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="md" class="sm" data-title="나쁜 예: compare-descriptions/bad-glossary/SKILL.md" data-mark="3">
+      ---
+      name: team-glossary
+      description: 팀 업무에 도움을 줍니다.
+      ---
+      </script>
+      <script type="text/x-code" data-lang="md" class="sm" data-title="좋은 예: compare-descriptions/good-glossary/SKILL.md" data-mark="3-5">
+      ---
+      name: team-glossary
+      description: 사내 고유 용어(블루문, 카나리 게이트, 배포 동결)의
+        정의와 운영 규칙을 조회한다. 사용자가 "팀 용어", "블루문이 뭐야",
+        "카나리 게이트 기준"을 물을 때 사용한다.
+      ---
+      </script>
+    </div>
+    <div>
+      <h3>좋은 <code>description</code>의 3요소</h3>
+      <ul class="small">
+        <li><strong>① 무엇을 하는지</strong>: 구체적 산출물과 범위</li>
+        <li><strong>② 언제 적용하는지</strong>: 트리거 상황과 제외 조건</li>
+        <li><strong>③ 고유 트리거 키워드</strong>: 사용자가 실제로 치는 용어(<code>블루문</code>, <code>카나리 게이트</code>)</li>
+      </ul>
+      <div class="callout warn small" style="margin-top:14px">
+        <p><strong>무음 건너뛰기 주의:</strong> <code>description</code>이 비어 있거나 frontmatter YAML이 깨진 스킬은 Pi가 오류 없이 조용히 제외합니다. CI에서 1턴 시스템 프롬프트 노출 여부를 꼭 검증하세요.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ref">examples/pi/18-skill-domain-pack-and-scripts/compare-descriptions</div>
+  <aside class="notes">
+    <p>점진적 공개에서는 1턴에 모델이 보는 정보가 name과 description뿐입니다. "팀 업무에 도움을 줍니다"라고 적으면 사용자가 "블루문이 뭐야?"라고 물었을 때 모델이 이 스킬을 고를 근거가 전혀 없습니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="skill" data-title="스킬 거버넌스와 화이트리스트 실행">
+  <h2>스킬 거버넌스: <code>--no-skills --skill</code> 화이트리스트 &amp; 팀 배포 기준</h2>
+  <div class="cols c64">
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="CI·단일 목적 배치용 화이트리스트 실행 (PI-18)" data-mark="2-3">
+      # 전역·프로젝트 자동 탐색을 끄고 검증된 스킬 1개만 정밀 주입
+      $ pi --approve --no-skills \
+        --skill .pi/skills/secret-scan \
+        -p "/skill:secret-scan sample_data/src"
+      </script>
+      <script type="text/x-code" data-lang="json" class="sm" data-title=".pi/settings.json (Pi Package 스킬 선별 필터)">
+      {
+        "packages": [{
+          "source": "npm:@acme/team-pi-kit",
+          "skills": ["skills/code-review", "!skills/experimental"]
+        }]
+      }
+      </script>
+    </div>
+    <div>
+      <ul class="small">
+        <li><strong>CI 격리 원칙</strong>: 배치 파이프라인에서는 <code>--no-skills --skill &lt;path&gt;</code>로 불필요한 스킬 광고와 오호출을 원천 차단</li>
+        <li><strong>공용 표준화</strong>: 여러 하네스를 섞어 쓰는 팀은 <code>.agents/skills/</code>를 단일 소스로 관리</li>
+        <li><strong>PR 체크리스트</strong>: ① <code>description</code> 3요소 ② 위험 절차 <code>disable-model-invocation: true</code> ③ 번들 스크립트 결정성 &amp; 가짜 픽스처(<code>FAKE_TOK_</code>) 확인</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/18-skill-domain-pack-and-scripts · examples/pi/09-pi-package-bundle</div>
+  <aside class="notes">
+    <p>개발자 로컬 환경에는 개인 스킬이 수십 개 깔려 있을 수 있습니다. CI나 자동 코드 리뷰 봇에서 --no-skills --skill 조합을 쓰면 예측 가능한 단일 스킬만 깔끔하게 주입해 재현성을 확보할 수 있습니다.</p>
+  </aside>
 </section>

@@ -1,48 +1,231 @@
-<section class="slide divider" data-chapter="config" data-title="2. 설정, 모델, Project Trust">
+<section class="slide divider" data-chapter="config" data-title="2. 설정, 모델 라우팅, Project Trust">
   <div class="cols c46 center">
     <div>
       <div class="num">2</div>
-      <h2>설정·신뢰</h2>
-      <p class="lead">settings.json, models.json, 그리고 Project Trust 보안 경계</p>
+      <h2>설정 · 신뢰</h2>
+      <p class="lead">settings.json 계층, 모델·가상 라우터, 그리고 Project Trust 보안 경계</p>
     </div>
-    <x-diagram focus="core package"></x-diagram>
+    <x-diagram focus="package"></x-diagram>
   </div>
-  <aside class="notes"><p>8분. Pi에서 프로젝트 설정을 열 때 반드시 이해해야 하는 defaultTools와 Project Trust를 봅니다.</p></aside>
+  <aside class="notes">
+    <p>9분. Pi에서 프로젝트 설정을 열 때 반드시 알아야 할 전역·프로젝트 병합 규칙, defaultTools 증분 문법, 시스템 프롬프트 조립 함정, Project Trust 보안 경계, 그리고 가상 모델 라우터까지 다룹니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-chapter="config" data-title="PI-01 도구 조합과 Project Trust">
-  <h2><span class="tag config">PI-01</span><code>defaultTools</code> 증분 조합과 Project Trust 게이트</h2>
+<section class="slide" data-chapter="config" data-title="전역 vs 프로젝트 settings.json 병합 규칙">
+  <h2><span class="tag config">PI-15</span>Global vs Project <code>settings.json</code> 계층과 병합 규칙</h2>
+  <table class="compact">
+    <tr><th class="config">설정 항목</th><th class="config">전역 + 프로젝트 병합 동작</th><th class="config"><code>--no-approve</code> 시</th><th class="config">CLI 최상위 오버라이드</th></tr>
+    <tr><td><strong><code>defaultTools</code> (<code>+/-</code>만)</strong></td><td class="yes">델타 누적 병합 (기본4 → 전역 → 프로젝트)</td><td>전역만 적용</td><td><code>--tools +a,-b</code> / <code>--exclude-tools</code></td></tr>
+    <tr><td><strong><code>defaultTools</code> (평문 포함)</strong></td><td>프로젝트 배열이 전역을 <strong>완전 교체</strong></td><td>전역만 적용</td><td><code>--tools read,grep</code> (전체 교체)</td></tr>
+    <tr><td><strong><code>shellCommandPrefix</code></strong></td><td>프로젝트 문자열이 전역을 <strong>완전 교체</strong></td><td>전역만 적용</td><td>없음</td></tr>
+    <tr><td><strong><code>AGENTS.md</code></strong></td><td class="yes">전역 + 상위 + 현재 폴더 <strong>모두 결합</strong></td><td class="no">여전히 로드됨!</td><td><code>--no-context-files</code> (<code>-nc</code>)</td></tr>
+    <tr><td><strong><code>AGENTS.override.md</code></strong></td><td><strong>같은 폴더</strong>의 <code>AGENTS.md</code>만 대체</td><td class="no">여전히 로드됨!</td><td><code>--no-context-files</code> (<code>-nc</code>)</td></tr>
+    <tr><td><strong><code>APPEND_SYSTEM.md</code></strong></td><td>프로젝트 파일이 전역 파일을 <strong>대체</strong></td><td>전역으로 폴백</td><td><code>--append-system-prompt</code> (파일 대체)</td></tr>
+  </table>
+  <p class="tiny muted" style="margin-top:16px">전역 경로: <code>~/.pi/agent/</code> (<code>--agent-dir</code> 또는 <code>PI_CODING_AGENT_DIR</code>로 격리 변경) · 프로젝트 경로: <code>.pi/</code></p>
+  <div class="ref">examples/pi/15-settings-precedence-and-shell</div>
+  <aside class="notes">
+    <p>어떤 항목은 누적 병합되고 어떤 항목은 통째로 덮어쓰기되는지 정확히 구분해야 합니다. 특히 shellCommandPrefix와 APPEND_SYSTEM.md는 결합이 아니라 교체라는 점을 PI-15에서 실증했습니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="config" data-title="PI-01 defaultTools 증분과 치환">
+  <h2><span class="tag config">PI-01</span><code>defaultTools</code> 증분(<code>+/-</code>) vs 치환 &amp; CLI 오버라이드</h2>
   <div class="cols">
     <div>
-      <script type="text/x-code" data-lang="json" class="sm" data-title=".pi/settings.json">
+      <script type="text/x-code" data-lang="json" class="sm" data-title=".pi/settings.json (PI-01: bash 제거 + 탐색 추가)" data-mark="3">
       {
         "$schema": "https://pi.dev/schemas/settings.schema.json",
         "defaultTools": ["-bash", "+grep", "+find"]
       }
       </script>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="CLI 1회성 오버라이드 (PI-01 · PI-15)">
+      # 순수 델타: 상위 결과에서 write 추가, bash 제거
+      $ pi --approve --tools +write,-bash -p "..."
+      # 전체 교체: 읽기 전용 2개 도구로 고정
+      $ pi --approve --tools read,grep -p "..."
+      # 특정 도구만 제외
+      $ pi --approve --exclude-tools bash,edit -p "..."
+      </script>
+    </div>
+    <div>
       <ul class="small">
-        <li>기본 4개: <code>read</code>, <code>bash</code>, <code>edit</code>, <code>write</code></li>
-        <li><code>+이름</code> / <code>-이름</code>만 적으면 상위 집합을 <strong>증분 수정</strong></li>
-        <li>일반 이름을 넣으면 통째로 교체 (<code>--tools read,grep</code>)</li>
+        <li><strong>기본 4개</strong>: <code>read</code>, <code>bash</code>, <code>edit</code>, <code>write</code>에서 출발</li>
+        <li><strong>델타 누적(PI-15 실증)</strong>: 전역 <code>["+grep", "-write"]</code> + 프로젝트 <code>["+find", "+ls"]</code> → 정확히 6개(<code>bash, edit, find, grep, ls, read</code>)</li>
+        <li><strong>평문 치환</strong>: 일반 이름을 넣으면 상위 집합을 통째로 교체</li>
+      </ul>
+      <div class="callout warn small">
+        <p><strong>혼합 문법 금지:</strong> <code>--tools read,+grep</code>처럼 평문과 <code>+/-</code>를 섞어 쓸 수 없습니다. 전체 교체(<code>read,grep</code>) 또는 순수 델타(<code>+grep,-write</code>) 중 하나만 사용하세요.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ref">examples/pi/01-settings-and-trust · examples/pi/15-settings-precedence-and-shell</div>
+  <aside class="notes">
+    <p>전역 설정에서 팀 공통 도구를 조정하고 프로젝트 설정에서 +/- 델타로 미세 조정하는 패턴이 가장 깔끔합니다. 일회성 보안 감사 때는 --tools read,grep 한 줄로 즉시 읽기 전용으로 잠글 수 있습니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="config" data-title="시스템 프롬프트 조립 순서와 대체 함정">
+  <h2><span class="tag config">PI-15</span>시스템 프롬프트 조립 순서 &amp; <code>--append-system-prompt</code> 대체 함정</h2>
+  <div class="flow sm" style="margin:6px 0 24px">
+    <div class="node"><b>① 기본 프롬프트</b>Pi 코어 지침<br>(<code>SYSTEM.md</code>로 교체)</div>
+    <div class="arrow">›</div>
+    <div class="node config fill"><b>② <code>AGENTS.md</code></b>전역 + 상위 + 현재<br><strong>모두 누적 결합</strong></div>
+    <div class="arrow">›</div>
+    <div class="node config"><b>③ <code>APPEND_SYSTEM</code></b>CLI &gt; 프로젝트 &gt; 전역<br><strong>단일 계층 대체!</strong></div>
+    <div class="arrow">›</div>
+    <div class="node extension"><b>④ Extension 훅</b><code>before_agent_start</code><br>동적 규칙 주입</div>
+  </div>
+  <div class="cols">
+    <div>
+      <ul class="small">
+        <li><strong><code>AGENTS.md</code> 누적</strong>: 전역 <code>&lt;agent-dir&gt;/AGENTS.md</code>와 프로젝트 <code>AGENTS.md</code>가 모두 합쳐진다</li>
+        <li><strong><code>AGENTS.override.md</code></strong>: 같은 디렉터리의 <code>AGENTS.md</code>만 대체하고 전역/상위 파일은 유지한다</li>
+        <li><strong><code>--no-context-files</code> (<code>-nc</code>)</strong>: <code>AGENTS.md</code> 탐색만 끄고 <code>APPEND_SYSTEM.md</code>는 유지한다</li>
       </ul>
     </div>
     <div>
       <div class="callout warn small">
-        <p><strong>Project Trust 보호 대상</strong></p>
-        <p><code>.pi/settings.json</code>, <code>.pi/mcp.json</code>, <code>.pi/extensions</code>, <code>.pi/skills</code>, <code>.pi/prompts</code>, <code>.agents/skills</code></p>
-        <p style="margin-top:10px">비대화형(<code>-p</code>/<code>json</code>/<code>rpc</code>)에서는 <strong><code>--approve</code></strong>를 주지 않으면 프로젝트 리소스를 무시하고 기본 4개 도구로 떨어집니다.</p>
+        <p><strong>대체 함정 (PI-15 실증)</strong></p>
+        <p><code>--append-system-prompt</code>는 여러 번 지정하면 서로 결합되지만, <strong>전역·프로젝트 <code>APPEND_SYSTEM.md</code> 파일 전체를 대체</strong>합니다!</p>
+        <p class="tiny" style="margin-top:8px">기존 파일을 유지하려면 <code>--append-system-prompt .pi/APPEND_SYSTEM.md --append-system-prompt "추가 지시"</code>처럼 명시적으로 함께 넘기세요.</p>
       </div>
-      <p class="tiny muted" style="margin-top:12px">중요: <strong>Trust ≠ Sandbox</strong>. 신뢰 승인 후 실행되는 확장·도구는 Pi 프로세스의 OS 권한 그대로 동작합니다.</p>
     </div>
   </div>
-  <div class="ref">examples/pi/01-settings-and-trust</div>
-  <aside class="notes"><p>남의 레포를 클론하자마자 .pi/extensions 코드가 자동 실행되는 공격을 막기 위한 게이트입니다.</p></aside>
+  <div class="ref">examples/pi/15-settings-precedence-and-shell</div>
+  <aside class="notes">
+    <p>CLI 플래그 이름이 append라서 기존 APPEND_SYSTEM.md 뒤에 덧붙는다고 착각하기 쉽습니다. 실제 pi 1.11.0에서는 CLI 플래그가 파일 계층 전체를 덮어쓰므로, 프로젝트 공통 규칙은 AGENTS.md에 두고 1회성 보강만 --append-system-prompt를 쓰는 편이 안전합니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-optional data-chapter="config" data-title="PI-02 models.json">
-  <h2><span class="tag config">PI-02</span><code>models.json</code>: chat · image · classifier 3종 모델</h2>
+<section class="slide" data-chapter="config" data-title="PI-17 Project Trust 보안 경계">
+  <h2><span class="tag config">PI-17</span>Project Trust 보안 경계: 왜 낯선 저장소를 막아야 하나</h2>
+  <div class="cols c46">
+    <div>
+      <div class="callout warn small">
+        <p><strong>위협: 클론 직후 임의 코드 실행</strong></p>
+        <p><code>.pi/extensions/*.ts</code> · <code>.pi/mcp.json</code> · <code>shellCommandPrefix</code>는 여는 즉시 OS 프로세스 실행으로 이어집니다.</p>
+      </div>
+      <ul class="small" style="margin-top:14px">
+        <li>대화형 TUI: <code>/trust</code>로 승인 후 <code>trust.json</code> 기록</li>
+        <li>비대화형(<code>-p</code>/<code>rpc</code>): 기본 스킵 — <code>--approve</code>/<code>--no-approve</code> 명시</li>
+        <li><strong>Trust ≠ Sandbox</strong>: OS 격리는 컨테이너/VM 병행</li>
+      </ul>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="ts" class="sm" data-title="~/.pi/agent/extensions/global-guard.ts (PI-17)" data-mark="4-10">
+      // 전역 확장은 --no-approve에서도 항상 실행!
+      import { type ExtensionAPI, isToolCallEventType } from "...";
+
+      export default function (pi: ExtensionAPI) {
+        pi.on("tool_call", async (ev) => {
+          if (isToolCallEventType("read", ev)
+              && /\.env(?!\.example)/.test(ev.input.path))
+            return { block: true, reason: ".env 차단" };
+          if (isToolCallEventType("bash", ev)
+              && /\brm\s+-rf\b/.test(ev.input.command))
+            return { block: true, reason: "위험 명령 차단" };
+        });
+      }
+      </script>
+      <p class="tiny muted"><code>.env</code>·위험 명령 가드는 프로젝트가 아닌 <strong>전역 <code>~/.pi/agent/extensions/</code></strong>에 두세요.</p>
+    </div>
+  </div>
+  <div class="ref">examples/pi/17-project-trust-boundary-matrix</div>
+  <aside class="notes">
+    <p>Project Trust는 "낯선 프로젝트의 실행 코드를 로드할지" 막아 주는 1차 관문이지 OS 샌드박스가 아닙니다. 따라서 .env 접근이나 rm -rf 같은 기본 보안 가드는 전역 확장에 배치해 비승인 저장소에서도 항상 작동하게 해야 합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="config" data-title="Project Trust 완전 매트릭스">
+  <h2><span class="tag config">PI-17</span>Project Trust 매트릭스 (<code>--no-approve</code> vs <code>--approve</code>)</h2>
+  <table class="compact">
+    <tr><th class="config">프로젝트 / 전역 리소스</th><th class="config"><code>--no-approve</code></th><th class="config"><code>--approve</code></th><th class="config">비고 (<code>pi 1.11.0</code> 실측)</th></tr>
+    <tr><td><code>.pi/settings.json</code> (<code>defaultTools</code>, <code>shellCommandPrefix</code>)</td><td class="yes">차단 (전역 폴백)</td><td>로드</td><td>단, <code>sessionDir</code>만 신뢰 판단 전 1회 조회</td></tr>
+    <tr><td><code>.pi/extensions/</code> · <code>.pi/mcp.json</code></td><td class="yes">차단</td><td>로드</td><td>프로젝트 도구·훅·stdio MCP 미기동</td></tr>
+    <tr><td><code>.pi/skills/</code> · <code>.agents/skills/</code> · <code>.pi/prompts/</code></td><td class="yes">차단</td><td>로드</td><td>비승인 시 <code>/audit</code> 미확장, 원문 그대로 전달</td></tr>
+    <tr><td><code>.pi/APPEND_SYSTEM.md</code> · <code>.pi/SYSTEM.md</code></td><td class="yes">차단 (전역 폴백)</td><td>로드</td><td>전역 시스템 추가 지침으로 안전 폴백</td></tr>
+    <tr><td><strong>전역 <code>~/.pi/agent/extensions/</code> 보안 가드</strong></td><td class="yes">항상 실행</td><td class="yes">항상 실행</td><td>비승인/승인 모두 <code>.env</code>·위험 명령 차단 유지</td></tr>
+    <tr><td><strong><code>AGENTS.md</code> / <code>CLAUDE.md</code> 컨텍스트 파일</strong></td><td class="no">로드됨 (!)</td><td>로드됨</td><td><strong>차단하려면 <code>--no-context-files</code> (<code>-nc</code>) 필수</strong></td></tr>
+  </table>
+  <div class="callout warn small" style="margin-top:18px">
+    <p><strong>낯선 저장소 정찰 표준 명령:</strong> <code>pi --no-approve --no-context-files -p "이 저장소 구조만 요약해줘"</code> — <code>AGENTS.md</code> 프롬프트 인젝션 경로까지 함께 차단합니다.</p>
+  </div>
+  <div class="ref">examples/pi/17-project-trust-boundary-matrix</div>
+  <aside class="notes">
+    <p>이 표에서 가장 많이 놓치는 행이 마지막 AGENTS.md 예외입니다. AGENTS.md는 실행 코드가 아니라 컨텍스트 문서로 분류되어 --no-approve만으로는 막히지 않으므로, 신뢰할 수 없는 저장소를 볼 때는 반드시 -nc를 함께 붙이세요.</p>
+  </aside>
+</section>
+
+<section class="slide demo" data-chapter="config" data-title="데모: PI-01 &amp; PI-17 신뢰 경계와 shellCommandPrefix">
+  <div class="demo-mark">데모</div>
+  <h2>PI-01 · PI-15 · PI-17: 신뢰 경계와 <code>shellCommandPrefix</code></h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="json" class="sm" data-title="~/.pi/agent/models.json" data-mark="5-6,10">
+    <script type="text/x-code" data-lang="bash" class="sm" data-title="Terminal">
+    $ python3 tools/run_checks.py 01-settings-and-trust \
+        15-settings-precedence-and-shell 17-project-trust-boundary-matrix
+    ### 01-settings-and-trust
+    [PASS] --approve 시 bash 제외되고 grep, find 추가됨
+    [PASS] --no-approve 시 기본 4개 도구(bash, edit, read, write)만 노출
+    ### 15-settings-precedence-and-shell
+    [PASS] defaultTools 델타 병합: 기본4 + 전역(+grep,-write) + 프로젝트(+find,+ls) = 6개
+    [PASS] 프로젝트 shellCommandPrefix가 전역을 덮어쓰고(GLOBAL=none) 별칭(pi_tag) 확장
+    ### 17-project-trust-boundary-matrix
+    [PASS] [--no-approve] .pi/{settings,extensions,mcp,skills,prompts,APPEND_SYSTEM} 차단
+    [PASS] [--no-approve] 전역 보안 가드는 계속 실행되어 .env 접근 차단
+    [PASS] [--no-approve] AGENTS.md는 여전히 로드되며 -nc 지정 시에만 차단
+    </script>
+    <ol class="steps small">
+      <li><code>--approve</code> vs <code>--no-approve</code> 도구·설정 경계 확인</li>
+      <li><code>defaultTools</code> 델타 6개 &amp; <code>shellCommandPrefix</code> 별칭 확인</li>
+      <li>전역 보안 가드 생존 &amp; <code>AGENTS.md</code> <code>-nc</code> 차단 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/pi/01-settings-and-trust · 15-settings-precedence-and-shell · 17-project-trust-boundary-matrix</div>
+  <aside class="notes">
+    <p>세 예제가 합쳐서 27개 항목을 10초 안에 자동 검증합니다. 특히 비승인 상태에서 프로젝트 리소스 6종이 모두 막히는 동안 전역 .env 가드는 살아 있고 AGENTS.md는 -nc로만 꺼지는 대비가 한눈에 들어옵니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="config" data-title="PI-15 shellCommandPrefix와 셸 표준화">
+  <h2><span class="tag config">PI-15</span><code>shellCommandPrefix</code> &amp; <code>shopt -s expand_aliases</code></h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="json" class="sm" data-title=".pi/settings.json (PI-15)" data-mark="3-4">
+      {
+        "defaultTools": ["+find", "+ls"],
+        "shellCommandPrefix":
+          "export PI_SCOPE=project\nshopt -s expand_aliases\nalias pi_tag='echo ALIAS-OK'"
+      }
+      </script>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="실제 bash 출력 비교">
+      # --approve (전역 완전 교체)
+      SCOPE=project GLOBAL=none
+      ALIAS-OK
+      # --no-approve (전역 폴백)
+      SCOPE=global  GLOBAL=from-global
+      </script>
+    </div>
+    <div>
+      <ul class="small">
+        <li><strong>동작 원리</strong>: 매 <code>bash</code> 도구 호출마다 비대화형 <code>bash -c</code> 앞에 <code>prefix + "\n"</code> 주입</li>
+        <li><strong>별칭 활성화</strong>: 비대화형 셸에서는 별칭이 꺼져 있어 <code>shopt -s expand_aliases</code> 필수</li>
+        <li><strong>전역 교체 주의</strong>: 프로젝트 문자열이 전역을 결합하지 않고 <strong>완전 대체</strong>(<code>GLOBAL=none</code>)</li>
+        <li><strong>범위</strong>: 기본 <code>bash</code> 도구 전용 (확장 자체 실행기에는 미적용 · 무거운 <code>.zshrc</code> 로딩 금지)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/15-settings-precedence-and-shell</div>
+  <aside class="notes">
+    <p>가상환경 PATH, 사내 프록시 환경변수, 표준 테스트 alias를 팀 저장소 .pi/settings.json 한 곳에 선언해 두면 모델이 매번 가상환경 활성화를 까먹는 문제를 깔끔하게 해결할 수 있습니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="config" data-title="PI-02 models.json과 --mode json">
+  <h2><span class="tag config">PI-02</span><code>models.json</code> 커스텀 프로바이더 &amp; <code>-p --mode json</code> 스트림</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="~/.pi/agent/models.json (chat · image · classifier)" data-mark="5-6,8-10">
     {
       "providers": {
         "corp-llm": {
@@ -52,68 +235,183 @@
           "models": [
             { "id": "qwen-coder", "name": "Qwen Coder",
               "contextWindow": 128000,
-              "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 } }
+              "cost": { "input": 0, "output": 0,
+                        "cacheRead": 0, "cacheWrite": 0 } }
           ]
         }
       }
     }
     </script>
     <div>
+      <script type="text/x-code" data-lang="json" class="term sm" data-title="pi -p --mode json 출력 JSONL (PI-02)" data-mark="1,4">
+      {"type":"session","id":"...","cwd":"..."}
+      {"type":"agent_start"}
+      {"type":"turn_start"}
+      {"type":"message_end","message":{"role":"assistant",
+        "provider":"fake","model":"echo","content":[...]}}
+      {"type":"agent_end"}
+      </script>
       <ul class="small">
-        <li><code>apiKey</code>·<code>headers</code>에 <code>$ENV</code>뿐 아니라 <strong><code>!command</code> 동적 토큰 명령</strong> 지원</li>
-        <li>대화 모델(<code>chat</code>) 외에 Codemode 스크립트에서 호출하는 <code>classifier</code>·<code>image</code> 모델도 동일 카탈로그에 등록</li>
-        <li><code>--agent-dir</code>로 설정·인증·세션을 통째로 격리 가능</li>
+        <li><code>apiKey</code>·<code>headers</code>에 <code>$ENV</code>뿐 아니라 <strong><code>!command</code> 동적 토큰 실행</strong> 지원</li>
+        <li><code>chat</code> 외에 Codemode용 <code>classifier</code>·<code>image</code> 모델도 동일 카탈로그에 선언</li>
       </ul>
     </div>
   </div>
   <div class="ref">examples/pi/02-models-and-provider</div>
-  <aside class="notes"><p>PI-02에서 FakeLLM을 models.json에 연결해 --mode json JSONL 스트림을 검증합니다.</p></aside>
+  <aside class="notes">
+    <p>사내 vLLM이나 OpenAI 호환 게이트웨이를 붙일 때 apiKey에 !command를 쓰면 단기 만료 OIDC 토큰을 파일에 저장하지 않고도 안전하게 주입할 수 있습니다.</p>
+  </aside>
 </section>
 
-<section class="slide demo" data-chapter="config" data-title="데모: PI-01 신뢰 경계">
-  <div class="demo-mark">데모</div>
-  <h2><code>--approve</code> vs <code>--no-approve</code> 도구 차이 확인</h2>
+<section class="slide" data-optional data-chapter="config" data-title="PI-24 pi.registerProvider() 동적 프로바이더">
+  <h2><span class="tag config">PI-24</span><code>pi.registerProvider()</code>로 코드 기반 모델 등록</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="bash" data-title="Terminal">
-    $ cd examples/pi/01-settings-and-trust
-    $ python3 check.py
-    [PASS] --approve 시 bash 제외되고 grep, find 추가됨
-    [PASS] --no-approve 시 프로젝트 설정 무시되고 기본 4개 도구(bash, edit, read, write)만 노출
-    [PASS] --tools read,grep 플래그가 settings.json을 1회성으로 덮어씀
-    == 5 checks, 0 failed, 0 warnings
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/phase-workflow.ts (PI-24)" data-mark="2-6,8-11">
+    export default function phaseWorkflow(pi: ExtensionAPI) {
+      const baseUrl = process.env.PHASE_PROVIDER_URL;
+      if (!baseUrl) return;
+      pi.registerProvider("phase-proxy", {
+        name: "Phase Dynamic Proxy", baseUrl,
+        apiKey: "phase-demo-key", api: "openai-completions",
+        models: [{
+          id: "phase-echo", name: "Phase Echo (Dynamic)",
+          reasoning: false, input: ["text"],
+          contextWindow: 128000, maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        }],
+      });
+    }
     </script>
-    <ol class="steps small">
-      <li><code>--approve</code>로 프로젝트 <code>.pi/settings.json</code> 적용 확인</li>
-      <li><code>--no-approve</code>로 격리 시 기본 4개 도구로 복귀 확인</li>
-      <li><code>--tools read,grep</code> 1회성 읽기 전용 오버라이드 확인</li>
-    </ol>
+    <div>
+      <ul class="small">
+        <li><strong>무설정 배포</strong>: <code>models.json</code>이 전혀 없어도 Extension 팩토리에서 호출하면 기동 시 즉시 큐잉되어 반영</li>
+        <li><strong>CLI 즉시 인식</strong>: <code>pi --list-models</code>와 <code>--model phase-proxy/phase-echo</code>가 바로 동작</li>
+        <li><strong>환경 분기</strong>: 로컬 개발·CI·폐쇄망 프록시 URL을 환경변수나 사내 서비스 디스커버리로 동적 조립해 Pi Package로 배포</li>
+      </ul>
+    </div>
   </div>
-  <div class="ref">examples/pi/01-settings-and-trust</div>
-  <aside class="notes"><p>단 2초 만에 신뢰 경계가 실제 모델 요청 도구 목록에 미치는 차이를 확인할 수 있습니다.</p></aside>
+  <div class="ref">examples/pi/24-extension-dynamic-tools-and-mcp</div>
+  <aside class="notes">
+    <p>팀원이 수십 명일 때 각자 models.json을 복사하게 하면 주소나 모델 ID가 바뀔 때마다 설정이 어긋납니다. pi.registerProvider()를 사내 Pi Package에 넣어 두면 패키지 업데이트 한 번으로 전체 팀 프로바이더 카탈로그가 동기화됩니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-optional data-chapter="config" data-title="심화: 커스텀 Trust 훅, 압축 예산, 캐시 워밍">
-  <h2>심화: <code>project_trust</code> 훅, 모델별 압축 예산, 캐시 워밍</h2>
+<section class="slide" data-optional data-chapter="config" data-title="PI-16 Virtual Models 개요">
+  <h2><span class="tag config">PI-16</span>Virtual Models: 단일 이름으로 동적 모델 라우팅</h2>
+  <div class="flow sm" style="margin:4px 0 22px">
+    <div class="node config"><b>Selection (가상 선택)</b><code>--model router/smart</code><br>JSONL <code>model_change</code></div>
+    <div class="arrow">›</div>
+    <div class="node extension fill"><b><code>route(request, ctx)</code></b>의도·<code>thinkingLevel</code>·<code>state</code><br>매 요청 직전 판단</div>
+    <div class="arrow">›</div>
+    <div class="node config fill"><b>Dispatch (물리 실행)</b><code>fake/fast</code> vs <code>fake/deep</code><br>실제 HTTP <code>body["model"]</code></div>
+  </div>
+  <table class="compact">
+    <tr><th class="config"><code>request.reason</code></th><th class="config">발생 시점</th><th class="config">권장 라우팅 전략 (PI-16 실증)</th></tr>
+    <tr><td><code>user</code></td><td>새 사용자 메시지 (steering·follow-up 포함)</td><td>의도 분류 · 가상 <code>thinkingLevel</code> · 단계(<code>request.state</code>)로 모델 선택</td></tr>
+    <tr><td><code>continuation</code></td><td>도구 결과 수신 후 에이전트 루프 후속 턴</td><td><strong><code>request.previous</code> 유지(Sticky)</strong>해 프롬프트 캐시 보존, 또는 1회성 단계 전환</td></tr>
+    <tr><td><code>retry</code></td><td>실패·컴팩션 후 자동 재시도</td><td><code>request.failed</code> 유지 또는 과부하 시 대체 물리 모델로 폴백</td></tr>
+    <tr><td><code>direct</code></td><td>컴팩션 요약 등 에이전트 루프 외부 호출</td><td>경량 모델(<code>fake/fast</code>) 고정 (<code>direct</code>에서 반환한 <code>state</code>는 무시됨)</td></tr>
+  </table>
+  <div class="ref">examples/pi/16-virtual-model-router</div>
+  <aside class="notes">
+    <p>가상 모델의 핵심은 사용자가 선택한 논리 모델(Selection)과 실제 HTTP 요청이 나가는 물리 모델(Dispatch)을 분리하는 것입니다. 세션 JSONL에도 둘이 구분되어 기록되므로 비용 분석과 감사가 정확합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="config" data-title="PI-16 router/smart &amp; router/phased 라우팅 코드">
+  <h2><span class="tag config">PI-16</span>의도·단계별 라우팅 (<code>router/smart</code> · <code>router/phased</code>)</h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="json" class="sm" data-title="~/.pi/agent/settings.json">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title="router/smart: 의도·thinkingLevel + sticky" data-mark="3,6-8,10-12">
+    pi.registerVirtualModel<SmartState>({
+      provider: "router", id: "smart",
+      thinkingLevels: ["low", "medium", "high"],
+      route(req, ctx) {
+        if (req.reason === "direct") return { model: physical(ctx, "fast") };
+        const sticky = req.failed ?? req.previous;
+        if (req.reason !== "user" && sticky)
+          return { model: sticky.model, state: req.state };
+        const deep = req.thinkingLevel === "high"
+          || (req.thinkingLevel !== "low" && DEEP_RE.test(lastUser(req)));
+        const tier = deep ? "deep" : "fast";
+        return { model: physical(ctx, tier), state: { tier } };
+      },
+    });
+    </script>
+    <div>
+      <script type="text/x-code" data-lang="ts" class="sm" data-title="router/phased: planning → implementation" data-mark="6-9">
+      // 세션 브랜치에 customType: "pi.virtual-model-state" 저장
+      if (!req.state) {
+        return { model: physical(ctx, "deep"),
+                 state: { phase: "planning", switches: 0 } };
+      }
+      if (req.state.phase === "planning" && editedSinceLastUser(req)) {
+        return { model: physical(ctx, "fast"),
+                 state: { phase: "implementation", switches: 1 } };
+      }
+      const id = req.state.phase === "planning" ? "deep" : "fast";
+      return { model: physical(ctx, id), state: req.state };
+      </script>
+      <p class="tiny muted"><strong>상태 보존 팁:</strong> 상태가 변하지 않았다면 반드시 기존 <code>req.state</code> 참조를 그대로 반환해 불필요한 세션 엔트리 기록을 막으세요.</p>
+    </div>
+  </div>
+  <div class="ref">examples/pi/16-virtual-model-router/.pi/extensions/smart-router.ts</div>
+  <aside class="notes">
+    <p>왼쪽 router/smart는 프롬프트 키워드와 :high/:low 사고 레벨로 fast/deep을 고르되 도구 후속 턴은 sticky로 캐시를 지킵니다. 오른쪽 router/phased는 설계 단계는 deep으로 하다가 첫 edit/write가 성공하는 순간 fast로 전환해 세션 재개(--continue) 후에도 유지합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="config" data-title="Virtual Models 실전 함정">
+  <h2><span class="tag config">PI-16</span>Virtual Models 실전 함정: <code>medium</code> 클램핑 &amp; Fail-Closed</h2>
+  <div class="cols">
+    <div>
+      <div class="callout warn small">
+        <p><strong>함정 ① <code>defaultThinkingLevel: "medium"</code> 상향 클램핑</strong></p>
+        <p>Pi의 기본 thinking level은 <code>"medium"</code>입니다. 가상 모델이 <code>thinkingLevels: ["low", "high"]</code>처럼 <code>"medium"</code>을 빼고 선언하면, 사용자가 레벨을 지정하지 않아도 <code>"medium"</code>이 <strong><code>"high"</code>로 상향 클램핑</strong>되어 모든 기본 요청이 고가 모델로 쏠립니다!</p>
+        <p class="tiny" style="margin-top:8px"><strong>해결:</strong> 기본 선택에서 의도 기반 분기를 하려면 반드시 <code>thinkingLevels: ["low", "medium", "high"]</code>를 선언하세요.</p>
+      </div>
+    </div>
+    <div>
+      <ul class="small">
+        <li><strong>② Fail-Closed 보장</strong>: 대상 물리 모델(<code>fake/deep</code>)이 <code>models.json</code>에 없으면 조용히 다른 모델로 보내지 않고 즉시 오류 종료</li>
+        <li><strong>③ 가상 → 가상 연쇄 불가</strong>: <code>route()</code>는 반드시 <code>ctx.modelRegistry.find()</code>로 찾은 자격 증명 있는 <strong>물리 모델</strong> 반환</li>
+        <li><strong>④ 프롬프트 캐시 보호</strong>: <code>continuation</code>마다 모델을 바꾸면 캐시가 매번 무효화됨 — 턴 내부는 sticky, 전환은 단계 경계에서 1회만 수행</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/16-virtual-model-router</div>
+  <aside class="notes">
+    <p>thinkingLevels에서 medium을 빠뜨렸다가 모든 일반 질문이 high로 클램핑되어 고가 모델로 나가는 현상은 직접 FakeLLM으로 body["model"]을 찍어 보기 전에는 놓치기 쉬운 함정입니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="config" data-title="심화: 자동 승인 경계, project_trust 훅, 압축·캐시">
+  <h2>심화: <code>defaultProjectTrust</code> 자기승인 불가 &amp; 압축·캐시 설정</h2>
+  <div class="cols">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="~/.pi/agent/settings.json (전역 전용 정책)" data-mark="2-3,5-7">
     {
+      "defaultProjectTrust": "ask",
       "cacheWarming": "idle",
       "compaction": {
         "enabled": true,
         "reserveTokens": 16384,
         "keepRecentTokens": 20000
       },
-      "notices": { "cacheMisses": true, "compactionCosts": true }
+      "notices": {
+        "cacheMisses": true,
+        "compactionCosts": true
+      }
     }
     </script>
     <div>
       <ul class="small">
-        <li><strong><code>project_trust</code> 이벤트</strong>: 전역 확장으로 사내 레포 경로 화이트리스트 자동 신뢰 정책 구현 가능 (<code>{ trusted: "yes", remember: true }</code>)</li>
-        <li><strong><code>cacheWarming: "idle"</code></strong>: 턴 사이 유휴 시간에 프롬프트 캐시 만료 직전 갱신으로 재과금 절감</li>
-        <li><strong>모델별 압축 오버라이드</strong>: <code>compaction.modelOverrides</code>로 모델마다 다른 컨텍스트 여유분 설정</li>
+        <li><strong>자기승인 불가(PI-17 실증)</strong>: 프로젝트 <code>.pi/settings.json</code>에 <code>"defaultProjectTrust": "always"</code>를 적어 둬도 Pi는 완전히 무시 — 전역 설정에서만 유효</li>
+        <li><strong><code>project_trust</code> 전역 훅</strong>: 사내 경로 화이트리스트만 <code>{ trusted: "yes", remember: true }</code> 자동 신뢰 정책 작성 가능</li>
+        <li><strong>캐시 워밍 &amp; 압축</strong>: <code>cacheWarming: "idle"</code>로 유휴 시간 캐시 만료 재과금을 줄이고, <code>compaction.modelOverrides</code>로 모델별 여유 토큰 조정</li>
       </ul>
     </div>
   </div>
-  <div class="ref">docs/pi/guide/01-settings-models-and-trust.md</div>
-  <aside class="notes"><p>장시간 리팩터링 세션에서 캐시 미스 비용을 아끼고 싶을 때 cacheWarming과 notices.cacheMisses 조합이 효과적입니다.</p></aside>
+  <div class="ref">docs/pi/guide/01-settings-models-and-trust.md · examples/pi/17-project-trust-boundary-matrix</div>
+  <aside class="notes">
+    <p>악성 저장소가 자기 .pi/settings.json에 defaultProjectTrust: always를 넣어 스스로 신뢰 승인을 따내려는 시도는 Pi 코어에서 원천 차단됩니다. 사내 CI에서는 전역 정책이나 명시적 --approve를 사용하세요.</p>
+  </aside>
 </section>

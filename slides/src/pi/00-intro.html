@@ -1,91 +1,260 @@
 <section class="slide title" data-chapter="intro" data-title="표지">
   <div class="cols center" style="flex:1;grid-template-columns:760px 1fr;gap:40px">
     <div>
-      <p class="tiny" style="margin-bottom:16px"><span class="tag codemode">pi 1.11.0</span></p>
+      <p class="tiny" style="margin-bottom:16px"><span class="tag codemode">pi 1.11.0</span> <span class="tag line">34개 실증 예제</span></p>
       <h1>Pi 에이전트<br>확장하기</h1>
-      <p class="lead" style="margin-top:26px">미니멀 코어 위에 프롬프트, 스킬,<br>Codemode MCP, TypeScript 확장을 조립하는 법</p>
+      <p class="lead" style="margin-top:26px">미니멀 코어 위에 설정·신뢰, 프롬프트·스킬,<br>Codemode MCP, TypeScript 확장을 조립하는 법</p>
       <p class="tiny muted" style="margin-top:28px"><a href="../index.html">← 하네스 포털</a> · <code>@earendil-works/pi-coding-agent</code></p>
     </div>
     <x-diagram></x-diagram>
   </div>
-  <aside class="notes"><p>Pi는 코어를 극도로 가볍게 유지하고 필요한 워크플로우를 사용자가 직접 조립·패키징하는 하네스입니다. 모든 내용은 pi 1.11.0에서 직접 검증했습니다.</p></aside>
+  <aside class="notes">
+    <p>Pi는 코어를 극도로 가볍게 유지하고 필요한 워크플로우를 사용자가 직접 조립·패키징하는 에이전트 하네스입니다. 오늘 다루는 모든 기능, 수치, 실전 함정은 실제 pi 1.11.0 바이너리와 34개 자동 검증 예제로 직접 확인했습니다.</p>
+    <p>오른쪽 배선도의 색상이 각 장의 강조 색(설정 청록, 스킬 주황, Codemode 초록, MCP 파랑, 확장 자주, 패키지 보라)으로 덱 끝까지 일관되게 유지됩니다.</p>
+  </aside>
 </section>
 
 <section class="slide" data-chapter="intro" data-title="오늘의 순서">
-  <h2>오늘의 순서 (60분)</h2>
+  <h2>오늘의 순서 (60분 핵심 · 전체 심화)</h2>
   <div class="cols c64">
     <ol class="steps small">
-      <li><strong>미니멀 철학</strong> <span class="muted">도구 4개, 트리형 JSONL 세션, 4가지 인터페이스, 6분</span></li>
-      <li><strong>설정 · 모델 · Project Trust</strong> <span class="muted">settings.json, models.json, 신뢰 경계, 8분</span></li>
-      <li><strong>프롬프트 템플릿 &amp; 스킬</strong> <span class="muted">.pi/prompts, Agent Skills, /skill:, 9분</span></li>
-      <li><strong>MCP &amp; QuickJS Codemode</strong> <span class="muted">4종 Exposure, 샌드박스 필터링·store(), 12분</span></li>
-      <li><strong>TypeScript Extensions</strong> <span class="muted">tool_call 차단, registerTool, ctx.ui, 13분</span></li>
-      <li><strong>Pi Packages &amp; RPC 자동화</strong> <span class="muted">매니페스트 번들링, !필터, --mode rpc, 7분</span></li>
-      <li><strong>마무리 &amp; 질문</strong> <span class="muted">5분</span></li>
+      <li><strong>미니멀 철학 &amp; 세션</strong> <span class="muted">도구 4개, 5가지 실행 모드, 확장 지도, 6분</span></li>
+      <li><strong>설정 · 모델 · Project Trust</strong> <span class="muted">settings.json, defaultTools, 신뢰 경계, 라우터, 9분</span></li>
+      <li><strong>프롬프트 템플릿 &amp; 스킬</strong> <span class="muted">.pi/prompts, Agent Skills, /skill:, 도메인 팩, 8분</span></li>
+      <li><strong>MCP &amp; QuickJS Codemode</strong> <span class="muted">4종 Exposure, 샌드박스 교차 조인, HTTP·진단, 12분</span></li>
+      <li><strong>TypeScript Extensions</strong> <span class="muted">tool_call 차단, registerTool, 마스킹, 동적 게이팅, 12분</span></li>
+      <li><strong>Pi Packages &amp; RPC 자동화</strong> <span class="muted">패키지 번들링, !필터, --mode rpc, DIY 워커, 8분</span></li>
+      <li><strong>종합 플랫폼 &amp; 마무리</strong> <span class="muted">팀 플랫폼 통합, 체크리스트, Q&amp;A, 5분</span></li>
     </ol>
-    <div class="callout small">
-      <p><strong>검증 예제 14개 (PI-01 ~ PI-14)</strong></p>
-      <p>실제 <code>pi 1.11.0</code>에서 <code>--agent-dir</code> 격리 샌드박스로 20초 이내 전체 검증됩니다.</p>
-      <p><code>python3 tools/run_checks.py pi</code></p>
+    <div>
+      <div class="callout small">
+        <p><strong>검증 예제 34개 (PI-01 ~ PI-34)</strong></p>
+        <p>실제 <code>pi 1.11.0</code> + <code>FakeLLM</code> 격리 샌드박스로 모델 비용 없이 전체 자동 검증됩니다.</p>
+        <p class="tiny"><code>python3 tools/run_checks.py pi</code></p>
+      </div>
+      <div class="gap"></div>
+      <p class="small muted">발표 중 <code>S</code> 키를 누르면 <strong>심화</strong> 슬라이드를 건너뛰고 60분 핵심 트랙만 진행합니다. <code>P</code>는 발표자 창, <code>O</code>는 전체 보기입니다.</p>
     </div>
   </div>
   <div class="ref">examples/pi/README.md</div>
-  <aside class="notes"><p>Pi는 실행 속도가 매우 빨라 발표 중 라이브 데모와 check.py 검증을 부담 없이 보여 줄 수 있습니다.</p></aside>
+  <aside class="notes">
+    <p>60분 세미나에서는 S 키로 짧은 버전을 켜서 핵심 슬라이드와 라이브 데모 중심으로 진행하고, 팀 내 스터디나 실무 적용 시에는 심화 장표까지 레퍼런스처럼 참고할 수 있도록 구성했습니다.</p>
+  </aside>
 </section>
 
-<section class="slide statement" data-chapter="intro" data-title="Pi 철학">
-  <div class="big">코어에는 <em>도구 4개</em>만 둡니다.<br>나머지는 내 방식대로 조립합니다.</div>
-  <p>서브에이전트·플랜 모드 같은 고정 워크플로우 대신, 확장 API와 패키지 생태계에 집중합니다.</p>
-  <aside class="notes"><p>OpenCode v2나 OMP가 많은 기능을 기본 내장하는 것과 대조적으로, Pi는 가벼운 시스템 프롬프트와 완벽한 제어권이 최대 강점입니다.</p></aside>
-</section>
-
-<section class="slide" data-chapter="intro" data-title="Pi의 핵심 구조">
-  <h2>트리형 세션과 4가지 동일한 인터페이스</h2>
-  <div class="cols">
-    <div>
-      <h3>트리형 JSONL 세션</h3>
-      <ul class="small">
-        <li>모든 메시지·도구 호출·압축이 부모 ID를 갖는 <strong>트리</strong>로 기록된다</li>
-        <li><code>/tree</code>로 이전 분기로 점프, <code>/fork</code>로 새 세션 분기</li>
-        <li><code>pi --export session.jsonl out.html</code>로 단일 HTML 리포트 내보내기</li>
-      </ul>
+<section class="slide statement" data-chapter="intro" data-title="Pi의 철학">
+  <div class="big">코어는 최소화하고,<br>나머지는 <em>확장</em>으로 조립합니다.</div>
+  <p>서브에이전트·플랜 모드 같은 고정 워크플로우를 강제하지 않고, 확장 API와 패키지에 집중합니다.</p>
+  <div class="gap"></div>
+  <div class="cols three">
+    <div class="callout">
+      <p class="small"><strong>① 기본 도구 단 4개</strong></p>
+      <p class="tiny muted"><code>read</code> · <code>bash</code> · <code>edit</code> · <code>write</code>로 시스템 프롬프트와 도구 표면적을 극소화</p>
     </div>
-    <div>
-      <h3>4가지 실행 모드</h3>
-      <table class="compact">
-        <tr><th>모드</th><th>용도</th></tr>
-        <tr><td><code>pi</code> (TUI)</td><td>대화형 풀스크린 터미널</td></tr>
-        <tr><td><code>pi -p "..."</code></td><td>1회성 프린트 실행</td></tr>
-        <tr><td><code>pi -p --mode json</code></td><td>CI·스크립트용 JSONL 스트림</td></tr>
-        <tr><td><code>pi --mode rpc</code> / SDK</td><td>외부 앱·에디터 양방향 JSONL 제어</td></tr>
-      </table>
+    <div class="callout" style="--chapter:var(--c-codemode)">
+      <p class="small"><strong>② QuickJS Codemode 내장</strong></p>
+      <p class="tiny muted">MCP 4종 Exposure와 JS 샌드박스 필터링으로 도구 스키마·컨텍스트 폭증 해소</p>
+    </div>
+    <div class="callout" style="--chapter:var(--c-plugin)">
+      <p class="small"><strong>③ TypeScript 확장 &amp; 패키지</strong></p>
+      <p class="tiny muted">보안 가드·가상 라우터·커스텀 TUI까지 TS 파일 하나로 조립해 npm/git 배포</p>
     </div>
   </div>
-  <div class="ref">docs/pi/guide/00-philosophy-and-architecture.md</div>
-  <aside class="notes"><p>어느 모드로 실행하든 동일한 세션 엔진과 Extension 파이프라인을 공유합니다.</p></aside>
+  <aside class="notes">
+    <p>OpenCode v2가 공유 서비스 팀 플랫폼, OMP가 배터리 포함 IDE 하네스를 지향한다면 Pi는 가장 가볍고 투명한 코어 위에 팀만의 에이전트를 조립하는 빌더 철학을 따릅니다.</p>
+    <p>이 세 가지 기둥을 머리에 두고 나면 뒤이어 나오는 설정, 스킬, Codemode, Extension 설계가 모두 자연스럽게 이어집니다.</p>
+  </aside>
 </section>
 
-<section class="slide" data-optional data-chapter="intro" data-title="PI-14 트리형 세션 포크와 HTML 내보내기">
-  <h2><span class="tag config">PI-14</span>트리형 JSONL 세션: <code>--fork</code> 분기와 <code>--export</code> HTML 공유</h2>
+<section class="slide" data-chapter="intro" data-title="왜 4개 기본 도구인가">
+  <h2>왜 기본 도구가 단 4개뿐인가?</h2>
+  <div class="cols c64">
+    <div>
+      <table class="compact">
+        <tr><th>구분</th><th>도구</th><th>기본 활성</th><th>설계 이유</th></tr>
+        <tr><td><strong>기본 코어</strong></td><td><code>read</code>, <code>edit</code>, <code>write</code></td><td class="yes">활성</td><td>정확한 파일 열람·부분 수정·생성</td></tr>
+        <tr><td><strong>범용 실행</strong></td><td><code>bash</code></td><td class="yes">활성</td><td><code>rg</code>·<code>fd</code>·<code>git</code>·테스트를 한 도구로 조합</td></tr>
+        <tr><td><strong>Opt-in 탐색</strong></td><td><code>grep</code>, <code>find</code>, <code>ls</code></td><td class="muted">비활성</td><td><code>bash</code> 제거·읽기 전용 세션에서 선택 활성화</td></tr>
+        <tr><td><strong>조건부 활성</strong></td><td><code>codemode</code>, <code>tool_search</code></td><td class="muted">자동</td><td>해당 Exposure MCP가 있을 때만 자동 등장</td></tr>
+      </table>
+      <p class="tiny muted" style="margin-top:14px"><code>defaultTools: ["-bash", "+grep", "+find"]</code> 또는 <code>--tools read,grep</code>으로 프로젝트별 최소 권한을 고정합니다.</p>
+    </div>
+    <div>
+      <div class="callout small">
+        <p><strong>토큰 예산 &amp; 도구 표면적</strong></p>
+        <p>기본 도구가 12~20개씩 깔리면 매 턴 수 KB의 JSON Schema가 고정 비용으로 소비되고 모델의 도구 선택 혼선도 커집니다.</p>
+        <p>Pi는 4개 핵심 도구만 기본 노출해 <strong>초기 컨텍스트를 가볍게 유지</strong>하고, 필요한 탐색·외부 도구만 명시적으로 얹습니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ref">docs/pi/guide/00-philosophy-and-architecture.md · examples/pi/01-settings-and-trust</div>
+  <aside class="notes">
+    <p>심지어 grep, find, ls도 기본값은 꺼져 있습니다. 평소에는 bash로 rg나 git grep을 쓰면 충분하고, bash를 막아야 하는 읽기 전용 감사 세션에서만 +grep, +find를 켜는 깔끔한 구조입니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="Pi의 5가지 실행 모드">
+  <h2>동일한 코어 엔진, 5가지 실행 모드</h2>
+  <table class="compact">
+    <tr><th>모드</th><th>진입 명령 / API</th><th>특징 및 대표 용도</th></tr>
+    <tr><td><strong>1. TUI (대화형)</strong></td><td><code>pi</code></td><td>풀스크린 터미널 · <code>/tree</code>·<code>/fork</code>·<code>/reload</code>·<code>ctx.ui</code> 다이얼로그</td></tr>
+    <tr><td><strong>2. Print (1회성)</strong></td><td><code>pi -p "질문"</code></td><td>최종 응답 텍스트만 출력 · 셸 파이프·빠른 단발 자동화</td></tr>
+    <tr><td><strong>3. JSON 스트림</strong></td><td><code>pi -p --mode json</code></td><td><code>session</code>·<code>turn_start</code>·<code>message_end</code> JSONL 스트림 · CI·감사</td></tr>
+    <tr><td><strong>4. RPC 양방향</strong></td><td><code>pi --mode rpc</code></td><td>stdin/stdout JSONL 제어(<code>prompt</code>·<code>steer</code>·<code>get_state</code>) · 외부 UI·오케스트레이터</td></tr>
+    <tr><td><strong>5. TypeScript SDK</strong></td><td><code>createAgentSession()</code></td><td>Node/Bun 프로세스 내 직접 임베딩 · <code>SessionManager</code> 코드 제어</td></tr>
+  </table>
+  <div class="callout small" style="margin-top:20px">
+    <p><strong>일관된 파이프라인:</strong> 5가지 모드 모두 동일한 <code>settings.json</code>, Project Trust, MCP, Extension 훅을 공유합니다. 단, 비대화형 모드(2~4)에서는 신뢰 프롬프트를 띄울 수 없으므로 <code>--approve</code> 또는 <code>--no-approve</code>를 명시해야 합니다.</p>
+  </div>
+  <div class="ref">docs/pi/guide/00-philosophy-and-architecture.md · examples/pi/02-models-and-provider · 10-rpc-and-combined</div>
+  <aside class="notes">
+    <p>로컬 TUI에서 검증한 확장과 스킬을 코드 수정 없이 그대로 CI(--mode json)나 사내 대시보드(--mode rpc), 사내 봇(TypeScript SDK)으로 옮길 수 있다는 점이 Pi 자동화의 핵심 강점입니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-chapter="intro" data-title="한 장에 보는 Pi 확장 지도">
+  <h2>한 장에 보는 Pi 확장 지도</h2>
+  <div class="cols c46 center">
+    <div>
+      <ul class="small">
+        <li><span class="tag config">Settings</span><code>settings.json</code>·<code>models.json</code>·Project Trust 경계</li>
+        <li><span class="tag skill">Prompts</span><code>.pi/prompts/*.md</code> — 인자 치환 경량 <code>/명령</code></li>
+        <li><span class="tag skill">Skills</span><code>.pi/skills</code>·<code>.agents/skills</code> — 점진적 공개 매뉴얼·스크립트</li>
+        <li><span class="tag codemode">Codemode</span><code>mcp.json</code> 4종 Exposure + QuickJS 샌드박스</li>
+        <li><span class="tag extension">Extensions</span><code>.pi/extensions/*.ts</code> — 가드·도구·라우터·UI</li>
+        <li><span class="tag pkg">Packages</span><code>package.json "pi"</code> — 팀 번들 배포 &amp; <code>!pattern</code> 필터</li>
+      </ul>
+    </div>
+    <x-diagram></x-diagram>
+  </div>
+  <div class="ref">docs/pi/guide/00-philosophy-and-architecture.md</div>
+  <aside class="notes">
+    <p>앞으로 이어지는 5개 장이 바로 이 지도의 각 블록을 하나씩 줌인해 들어가는 구조입니다. 지금 이 그림에서 각 계층이 코어와 어떻게 연결되는지 눈에 담아 두세요.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="언제 어떤 확장 계층을 고를까">
+  <h2>언제 어떤 확장 계층을 고를까? (5계층 의사결정 매트릭스)</h2>
+  <table class="compact">
+    <tr><th>계층</th><th>작성 형태</th><th>호출 주체</th><th>강제력</th><th>가장 잘 맞는 문제</th></tr>
+    <tr><td><strong>Prompt Template</strong></td><td><code>.pi/prompts/*.md</code></td><td>사용자(<code>/명령</code>)</td><td>권고(프롬프트)</td><td>인자만 바꿔 반복하는 리뷰·릴리스 지시문</td></tr>
+    <tr><td><strong>Agent Skill</strong></td><td><code>SKILL.md</code> + <code>scripts/</code></td><td>모델 자동 / <code>/skill:</code></td><td>권고 + 스크립트</td><td>참고 문서·양식·결정적 스크립트가 딸린 업무 절차</td></tr>
+    <tr><td><strong>MCP + Codemode</strong></td><td><code>.pi/mcp.json</code></td><td>모델 / JS 스크립트</td><td>읽기전용·<code>hidden</code></td><td>외부 DB·HTTP API·사내 CLI 조회 및 1턴 병렬 조인</td></tr>
+    <tr><td><strong>Extension</strong></td><td><code>.pi/extensions/*.ts</code></td><td>이벤트 훅 자동</td><td class="yes">코드 강제 차단</td><td><code>.env</code> 차단, 출력 마스킹, 가상 모델 라우터, 커스텀 UI</td></tr>
+    <tr><td><strong>Pi Package</strong></td><td><code>package.json "pi"</code></td><td><code>pi install</code> / 설정</td><td>버전 고정 배포</td><td>위 4계층을 묶어 여러 팀 저장소에 표준화 배포</td></tr>
+  </table>
+  <div class="callout small" style="margin-top:20px">
+    <p><strong>설계 황금률:</strong> 말로 안내하면 충분한 절차는 <em>Prompt/Skill</em>로 가볍게 두고, 외부 시스템 연동은 <em>MCP+Codemode</em>로 감싸며, <strong>어기면 사고가 나는 보안·정책은 반드시 <em>Extension</em>으로 강제</strong>하세요.</p>
+  </div>
+  <div class="ref">docs/pi/guide/00-philosophy-and-architecture.md · examples/pi/33-combined-three-ways-comparison</div>
+  <aside class="notes">
+    <p>실무에서 가장 흔한 실수가 보안 규칙을 AGENTS.md나 스킬에만 적어 두는 것입니다. 프롬프트는 컨텍스트가 길어지면 무시될 수 있으므로, 절대 지켜야 하는 규칙은 Extension tool_call이나 MCP hidden으로 강제해야 합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="트리형 JSONL 세션 아키텍처">
+  <h2>트리형 JSONL 세션: 한 파일 안에서 분기·라벨·상태 저장</h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="bash" class="term sm" data-title="세션 분기 및 단일 HTML 리포트 내보내기">
-    # 1. 영속 JSONL 세션 기록 (id + parentId 트리 구조)
-    $ pi --name "auth-refactor" -p "1차 분석해줘"
+    <div class="tree"><b>~/.pi/agent/sessions/--&lt;path&gt;--/*.jsonl</b>
+├─ session (v3)       <i>헤더: id, cwd, parentSession?</i>
+├─ e1 [parent: null]  <i>system: 프롬프트·도구 스냅샷</i>
+├─ e2 [parent: e1]    <i>user: "결제 타임아웃 분석해줘"</i>
+├─ e3 [parent: e2]    <i>assistant + toolResult</i>
+│  ├─ e4 [parent: e3] <i>가지 A: 재시도 정책 수정</i>
+│  └─ e5 [parent: e3] <i>가지 B (/tree 분기): 서킷 브레이커</i>
+├─ custom             <i>appendEntry · codemode-store · router</i>
+└─ compaction         <i>요약 추가 (원본 엔트리 삭제 안 함)</i></div>
+    <div>
+      <ul class="small">
+        <li><strong>Append-only 트리(v3)</strong>: 모든 엔트리가 <code>id</code>와 <code>parentId</code>를 가지므로 과거 노드로 돌아가도 이전 가지가 지워지지 않는다</li>
+        <li><strong>3가지 분기 명령</strong>: <code>/tree</code>(같은 파일 내 점프), <code>/fork</code>(새 파일로 분기), <code>/clone</code>(활성 가지 복제)</li>
+        <li><strong>브랜치별 상태 격리</strong>: <code>pi.appendEntry()</code>, Codemode <code>store()</code>, Virtual Model 상태가 모두 활성 가지 경로만 따라간다</li>
+        <li><strong>비파괴 압축</strong>: <code>/compact</code>도 요약 엔트리를 추가할 뿐 원본 기록을 보존한다</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">docs/pi/guide/00-philosophy-and-architecture.md · examples/pi/14-session-tree-fork-export</div>
+  <aside class="notes">
+    <p>선형 대화 로그에서는 실험이 실패하면 대화를 처음부터 다시 열어야 하지만, Pi는 모든 세션이 Git 커밋 그래프 같은 트리 JSONL입니다. 확장 상태까지 브랜치를 따라 격리된다는 점이 특히 깔끔합니다.</p>
+  </aside>
+</section>
 
-    # 2. 원본 세션을 보존한 채 새 파일로 분기해 실험
-    $ pi --fork ~/.pi/agent/sessions/.../s.jsonl -p "대안 B 적용"
+<section class="slide" data-optional data-chapter="intro" data-title="PI-14 세션 --fork 분기와 --export HTML">
+  <h2><span class="tag config">PI-14</span>트리형 세션: <code>--fork</code> 원본 보존 분기 &amp; <code>--export</code> 단일 HTML</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="PI-14 검증 시나리오 (examples/pi/14-session-tree-fork-export)" data-mark="2,5,8,11-12">
+    # 1. 영속 JSONL 세션 생성 (--session-dir 지정, id/parentId 트리 기록)
+    $ pi --session-dir ./sessions --name "auth-refactor" -p "1차 분석"
 
-    # 3. 팀 리뷰용 단일 HTML 문서로 내보내기
-    $ pi --export forked-session.jsonl review-report.html
+    # 2. 원본 JSONL을 1바이트도 수정하지 않고 새 파일로 분기
+    $ pi --session-dir ./sessions --fork ./sessions/s1.jsonl -p "대안 B 적용"
+
+    # 3. 팀 리뷰·포스트모템용 자체 완결 단일 HTML 내보내기
+    $ pi --export ./sessions/s2-forked.jsonl review-report.html
+
+    # check.py 실증 결과
+    [PASS] --fork 후 새 세션 파일 추가(총 2개) 및 원본 파일 내용 100% 보존
+    [PASS] 단일 HTML에 base64 세션 페이로드(FORKED-ANSWER) 내장 확인
     </script>
     <div>
       <ul class="small">
-        <li>세션 파일은 일반 JSONL이라 <code>git</code>·<code>jq</code>·스크립트로 바로 분석 가능</li>
-        <li><code>--fork</code>는 원본 세션 파일을 1바이트도 건드리지 않고 새 분기를 만든다</li>
-        <li><code>/tree</code>로 TUI 안에서 같은 파일의 이전 노드로 점프해 다른 가지를 탐색할 수도 있다</li>
+        <li><strong>일반 JSONL 포맷</strong>: <code>jq</code>·<code>grep</code>·Python 감사 파이프라인으로 도구 호출과 비용을 바로 집계 가능</li>
+        <li><strong>안전한 A/B 실험</strong>: <code>--fork</code>는 헤더에 <code>parentSession</code>을 남기고 원본 파일은 전혀 건드리지 않는다</li>
+        <li><strong>오프라인 공유</strong>: <code>--export</code> 결과 HTML은 외부 CDN 없이 브라우저로 바로 열리는 단일 리뷰 문서다</li>
       </ul>
     </div>
   </div>
   <div class="ref">examples/pi/14-session-tree-fork-export</div>
-  <aside class="notes"><p>PI-14 check.py에서 원본 파일 무변경, 분기 파일에 이전+새 대화 포함, 단일 HTML 생성을 모두 검증합니다.</p></aside>
+  <aside class="notes">
+    <p>PI-14 check.py는 실제로 1차 세션을 만들고 --fork로 분기한 뒤 원본 파일의 라인 배열이 1바이트도 변하지 않았는지, 그리고 --export HTML 안에 분기된 대화 페이로드가 내장됐는지까지 검증합니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="Pi vs OpenCode v2 vs OMP 설계 비교">
+  <h2>Pi vs OpenCode v2 vs OMP: 설계 철학 3자 스냅샷</h2>
+  <table class="compact">
+    <tr><th>비교 기준</th><th class="codemode">pi (1.11.0)</th><th class="service">opencode v2 (2.6.7)</th><th class="policy">omp (19.8.11)</th></tr>
+    <tr><td><strong>설계 철학</strong></td><td><strong>미니멀 코어 (도구 4개)</strong></td><td>공유 서비스 팀 플랫폼</td><td>배터리 포함 IDE 메타 하네스</td></tr>
+    <tr><td><strong>핵심 강점</strong></td><td>트리형 JSONL·QuickJS Codemode·Extension/Package</td><td>공유 데몬·Managed Policy·내장 <code>Plugin.define</code></td><td>LSP/AST/DAP 내장·멀티모델 라우팅·<strong>TTSR 룰</strong></td></tr>
+    <tr><td><strong>MCP 전략</strong></td><td><strong>4종 Exposure</strong> + QuickJS <code>store</code>/<code>classify</code></td><td>Code Mode <code>execute</code> 기본 + <code>&lt;tool-repair&gt;</code></td><td><code>.omp/mcp.json</code> + <code>--only-mcp</code> 선택 로딩</td></tr>
+    <tr><td><strong>자동화·CI</strong></td><td><code>-p --mode json</code> · <code>--mode rpc</code> · <code>--export</code></td><td><code>--standalone --worktree</code> · <code>serve</code>/OpenAPI</td><td><code>--output-schema</code>(strict) · <code>--max-cost</code></td></tr>
+    <tr><td><strong>추천 팀</strong></td><td><strong>가벼운 코어 위에 직접 조립·제어하는 빌더 팀</strong></td><td>공용 서버·중앙 정책·v1 업그레이드 조직</td><td>대규모 코드베이스·엄격한 스키마·비용 상한 팀</td></tr>
+  </table>
+  <div class="callout small" style="margin-top:18px">
+    <p><strong>공용 접점:</strong> 세 하네스 모두 <code>.agents/skills/</code> Agent Skills 표준을 읽습니다. 팀 업무 매뉴얼은 한 번만 작성해 공유하세요.</p>
+  </div>
+  <div class="ref">examples/pi/04-skills-and-manual · slides/index.html</div>
+  <aside class="notes">
+    <p>Pi와 OMP는 같은 계보에서 갈라져 나왔지만 철학이 정반대입니다. 최소 코어와 직접 조립을 선호하면 Pi, 공유 백그라운드 플랫폼은 OpenCode v2, IDE 도구 내장과 엄격한 비용·출력 제어는 OMP가 잘 맞습니다.</p>
+  </aside>
+</section>
+
+<section class="slide" data-optional data-chapter="intro" data-title="격리 샌드박스 검증 환경">
+  <h2>격리 샌드박스: <code>PiSandbox</code> + <code>FakeLLM</code>으로 34개 무비용 실증</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="python" class="sm" data-title="tools/harness_test.py (PiSandbox + FakeLLM 핵심)" data-mark="3-6,9-11">
+    with PiSandbox("pi-22") as sb:
+        # 임시 agent_dir/session_dir + PI_OFFLINE=1 (사용자 ~/.pi 무오염)
+        sb.write_global_mcp({ "mcpServers": { "enterprise": ... } })
+        proc, events, llm = sb.run_scripted(
+            [("tool", "codemode", {"code": script}), "DONE"],
+            "인보이스 분석해줘", work_dir, approve=True,
+        )
+        # 실제 pi 1.11.0이 보낸 HTTP 요청 본문을 바이트 단위로 단언!
+        req0 = llm.main_requests()[0]
+        tools_bytes = len(json.dumps(req0["tools"]).encode("utf-8"))
+        check("direct 대비 52.5% 절감", tools_bytes == 5437)
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong>완전 격리</strong>: <code>PI_CODING_AGENT_DIR</code>·<code>--no-session</code>·<code>--offline</code>으로 개인 설정과 세션을 1바이트도 건드리지 않음</li>
+        <li><strong>결정적 HTTP 검사</strong>: 로컬 <code>FakeLLM</code>이 실제 <code>pi 1.11.0</code>이 전송한 <code>messages</code>·<code>tools</code>·<code>model</code>을 그대로 단언</li>
+        <li><strong>문서보다 실측</strong>: <code>--append-system-prompt</code> 대체, <code>medium</code> 클램핑, <code>ALL_TOOLS</code> 비동기 같은 함정도 전부 실측 검증</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">tools/harness_test.py · tools/fake_llm.py · tools/run_checks.py</div>
+  <aside class="notes">
+    <p>에이전트 도구들은 버전마다 플래그와 내부 동작이 빠르게 바뀝니다. 이 세미나의 모든 34개 예제는 FakeLLM과 격리 샌드박스로 API 키 없이 누구나 몇 십 초 안에 재현 검증할 수 있습니다.</p>
+  </aside>
 </section>

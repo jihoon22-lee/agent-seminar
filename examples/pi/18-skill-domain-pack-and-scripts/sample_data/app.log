@@ -1,0 +1,40 @@
+2026-11-03T10:30:10Z INFO gateway request_id=11111111-1111-1111-1111-111111111111 GET /health 200 12ms
+2026-11-03T10:31:20Z INFO payment order=10001 charged ok 45ms
+2026-11-03T10:32:40Z INFO db connection pool usage=42% active=8/20
+2026-11-03T10:34:05Z INFO payment order=10002 charged ok 51ms
+2026-11-03T10:35:12Z WARN db connection pool usage=82% active=16/20 wait_ms=140
+2026-11-03T10:36:08Z WARN db connection pool usage=86% active=17/20 wait_ms=210
+2026-11-03T10:37:15Z WARN db connection pool usage=89% active=18/20 wait_ms=340
+2026-11-03T10:38:04Z WARN db connection pool usage=92% active=18/20 wait_ms=480
+2026-11-03T10:38:51Z WARN db connection pool usage=95% active=19/20 wait_ms=720
+2026-11-03T10:39:40Z WARN db connection pool usage=98% active=20/20 wait_ms=990
+2026-11-03T10:40:05Z ERROR db pool exhausted waiting for connection timeout=3000ms
+2026-11-03T10:40:18Z ERROR payment upstream timeout order=10101 elapsed=3012ms
+2026-11-03T10:40:44Z ERROR payment upstream timeout order=10102 elapsed=3008ms
+2026-11-03T10:41:10Z ERROR db pool exhausted waiting for connection timeout=3000ms
+2026-11-03T10:41:29Z ERROR payment upstream timeout order=10103 elapsed=3025ms
+2026-11-03T10:42:02Z ERROR payment upstream timeout order=10104 elapsed=3019ms
+2026-11-03T10:42:35Z ERROR payment upstream timeout order=10105 elapsed=3011ms
+2026-11-03T10:43:14Z ERROR db pool exhausted waiting for connection timeout=3000ms
+2026-11-03T10:43:50Z ERROR payment upstream timeout order=10106 elapsed=3004ms
+2026-11-03T10:44:22Z ERROR payment upstream timeout order=10107 elapsed=3031ms
+2026-11-03T10:45:07Z ERROR db pool exhausted waiting for connection timeout=3000ms
+2026-11-03T10:45:31Z ERROR payment upstream timeout order=10108 elapsed=3015ms
+2026-11-03T10:46:12Z ERROR payment upstream timeout order=10109 elapsed=3021ms
+2026-11-03T10:46:48Z ERROR db pool exhausted waiting for connection timeout=3000ms
+2026-11-03T10:47:05Z ERROR payment upstream timeout order=10110 elapsed=3009ms
+2026-11-03T10:47:41Z ERROR payment upstream timeout order=10111 elapsed=3018ms
+2026-11-03T10:48:19Z ERROR payment upstream timeout order=10112 elapsed=3022ms
+2026-11-03T10:48:55Z ERROR db pool exhausted waiting for connection timeout=3000ms
+2026-11-03T10:49:11Z ERROR payment upstream timeout order=10113 elapsed=3007ms
+2026-11-03T10:49:49Z ERROR payment upstream timeout order=10114 elapsed=3029ms
+2026-11-03T10:50:15Z ERROR db pool exhausted waiting for connection timeout=3000ms
+2026-11-03T10:51:03Z ERROR payment upstream timeout order=10115 elapsed=3014ms
+2026-11-03T10:51:47Z ERROR payment upstream timeout order=10116 elapsed=3010ms
+2026-11-03T10:52:30Z ERROR db pool exhausted waiting for connection timeout=3000ms
+2026-11-03T10:53:12Z ERROR payment upstream timeout order=10117 elapsed=3006ms
+2026-11-03T10:54:04Z ERROR payment upstream timeout order=10118 elapsed=3020ms
+2026-11-03T10:55:18Z INFO db connection pool resized max=60 usage=30%
+2026-11-03T10:56:02Z INFO payment order=10201 charged ok 48ms
+2026-11-03T10:57:30Z INFO payment order=10202 charged ok 44ms
+2026-11-03T10:59:00Z INFO gateway request_id=22222222-2222-2222-2222-222222222222 GET /health 200 10ms

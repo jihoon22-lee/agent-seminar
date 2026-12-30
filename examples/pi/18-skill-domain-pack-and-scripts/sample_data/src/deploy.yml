@@ -1,0 +1,5 @@
+env:
+  DATABASE_URL: "postgresql://svc:dummyDbSecret77@db.internal:5432/orders"
+  CI_RUNNER_CRED: "DEMO_KEY_ci_pipeline_dummy_88421"
+# 교육용 가짜 키 헤더 테스트
+# -----BEGIN DEMO PRIVATE KEY-----

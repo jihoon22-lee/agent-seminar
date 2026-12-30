@@ -3,51 +3,93 @@
     <div>
       <div class="num">5</div>
       <h2>Extensions</h2>
-      <p class="lead">도구 차단, 커스텀 도구·명령, 커스텀 TUI까지 TypeScript 파일 하나로</p>
+      <p class="lead">도구 차단·오버라이드, 컨텍스트 프루닝, 커스텀 도구·TUI까지 TypeScript 파일 하나로</p>
     </div>
     <x-diagram focus="extension"></x-diagram>
   </div>
-  <aside class="notes"><p>13분. Pi에서 모든 워크플로우 확장의 중심인 ExtensionAPI를 실전 예제로 봅니다.</p></aside>
+  <aside class="notes"><p>15분. Pi의 미니멀 코어 위에서 모든 워크플로우·보안·UI 확장을 담당하는 TypeScript ExtensionAPI를 실전 예제(PI-07~PI-29)로 집중 해부합니다.</p></aside>
 </section>
 
-<section class="slide" data-chapter="extension" data-title="PI-07 tool_call 가드">
-  <h2><span class="tag extension">PI-07</span><code>pi.on("tool_call")</code>로 차단, <code>tool_result</code>로 감사</h2>
+<section class="slide" data-chapter="extension" data-title="ExtensionAPI 전체 지도">
+  <h2><code>ExtensionAPI</code> 전체 지도 — 한 파일로 여는 6대 능력</h2>
+  <table class="compact">
+    <tr><th class="extension">영역</th><th class="extension">핵심 API (<code>pi 1.11.0</code>)</th><th class="extension">대표 용도</th></tr>
+    <tr><td><strong>이벤트·버스</strong></td><td><code>pi.on(event, fn)</code> · <code>isToolCallEventType</code> · <code>pi.events</code></td><td>도구 차단, 출력 마스킹, 컨텍스트 수정, 확장 간 통신</td></tr>
+    <tr><td><strong>도구·명령·플래그</strong></td><td><code>registerTool</code> · <code>registerCommand</code> · <code>registerShortcut</code> · <code>registerFlag</code></td><td>TypeBox 커스텀 도구, <code>/명령</code>, 단축키, CLI 플래그</td></tr>
+    <tr><td><strong>동적 런타임</strong></td><td><code>setActiveTools</code> · <code>getActiveTools</code> · <code>registerMcpServer</code> · <code>registerProvider</code></td><td>단계별 도구 전환, MCP 핫스왑, 동적 프로바이더·가상 모델</td></tr>
+    <tr><td><strong>세션·프로세스</strong></td><td><code>appendEntry</code> · <code>ctx.sessionManager.getBranch()</code> · <code>pi.exec</code></td><td>세션 트리 상태 영속화, 취소 지원(<code>signal</code>) 외부 명령</td></tr>
+    <tr><td><strong>TUI · RPC UI</strong></td><td><code>ctx.ui</code> (<code>confirm</code> · <code>select</code> · <code>notify</code> · <code>setStatus</code> · <code>setWidget</code> · <code>custom</code>)</td><td>대화형 승인 창, 상태바/위젯, RPC 다이얼로그 협상</td></tr>
+    <tr><td><strong>호스트 내장 import</strong></td><td><code>@earendil-works/pi-coding-agent</code> · <code>pi-ai</code> · <code>pi-tui</code> · <code>typebox</code></td><td><code>import { Type } from "typebox"</code> — 별도 설치 없이 즉시 로드</td></tr>
+  </table>
+  <p class="tiny muted" style="margin-top:12px">자동 탐지: <code>.pi/extensions/*.ts</code> · <code>*/index.ts</code> (프로젝트 신뢰 후) · <code>~/.pi/agent/extensions/</code> (전역) · 일회성 <code>pi -e ./ext.ts</code>.</p>
+  <div class="ref">docs/pi/guide/04-extensions-and-packages.md · examples/pi/07..29</div>
+  <aside class="notes"><p>Pi는 @earendil-works/pi-* 모듈과 typebox를 바이너리 내부에서 직접 매핑해 주므로 npm install 대기 없이 TypeScript 파일 한 장만 놓으면 바로 실행됩니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="extension" data-title="전체 이벤트 라이프사이클">
+  <h2>Extension 전체 이벤트 라이프사이클 (세션 → 턴 → 컴팩션)</h2>
+  <div class="flow sm" style="margin:4px 0 22px">
+    <div class="node extension fill"><b>1. 기동·세션</b><code>project_trust</code><br><code>session_start</code></div>
+    <div class="arrow">›</div>
+    <div class="node extension fill"><b>2. 입력·시작</b><code>input</code><br><code>before_agent_start</code></div>
+    <div class="arrow">›</div>
+    <div class="node extension fill"><b>3. 컨텍스트</b><code>context</code><br><code>context_with_system</code></div>
+    <div class="arrow">›</div>
+    <div class="node"><b>4. 도구 루프</b><code>tool_call</code> → 실행<br>→ <code>tool_result</code></div>
+    <div class="arrow">›</div>
+    <div class="node extension fill"><b>5. 종료·압축</b><code>agent_settled</code><br><code>session_before_compact</code></div>
+  </div>
+  <table class="compact">
+    <tr><th class="extension">이벤트</th><th class="extension">발화 시점</th><th class="extension">대표 반환값 / 효과</th></tr>
+    <tr><td><code>input</code></td><td>사용자 입력 직후 (슬래시 명령 제외)</td><td><code>{ action: "transform", text }</code> · <code>"handled"</code> · <code>"continue"</code></td></tr>
+    <tr><td><code>before_agent_start</code></td><td>에이전트 루프 진입 직전</td><td><code>{ systemPrompt }</code> 동적 컨텍스트 주입</td></tr>
+    <tr><td><code>context</code></td><td>매 LLM 요청 직전 (비파괴)</td><td><code>{ messages }</code> 프루닝 · 미변경 시 <code>undefined</code>(캐시 유지)</td></tr>
+    <tr><td><code>tool_call</code> / <code>tool_result</code></td><td>도구 실행 직전 / 직후 (MCP 포함)</td><td><code>{ block: true, reason }</code> / <code>{ content, details, structuredContent }</code></td></tr>
+    <tr><td><code>session_before_compact</code></td><td><code>/compact</code> · 자동 압축 직전</td><td><code>{ compaction: { summary, firstKeptEntryId, tokensBefore } }</code></td></tr>
+  </table>
+  <p class="tiny muted" style="margin-top:10px">완료 대기는 <code>agent_end</code>(재시도·큐 남을 수 있음)가 아니라 <strong><code>agent_settled</code></strong>를 기준으로 삼으세요.</p>
+  <div class="ref">examples/pi/07 · 11 · 12 · 26</div>
+  <aside class="notes"><p>세션 시작부터 입력 변환, 매 턴 프루닝, 도구 차단·마스킹, 커스텀 컴팩션까지 전 구간이 명시적인 반환 객체 계약으로 열려 있어 부수효과가 적고 조합하기 쉽습니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="extension" data-title="PI-07 tool_call 가드 &amp; tool_result 감사">
+  <h2><span class="tag extension">PI-07</span><code>tool_call</code> <code>{ block: true }</code> 가드 &amp; <code>tool_result</code> 감사</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/env-guard.ts" data-mark="5-10,13-15">
-    import { type ExtensionAPI, isToolCallEventType } from "@earendil-works/pi-coding-agent";
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/env-guard.ts" data-mark="5-10,12-14">
+    import { type ExtensionAPI, isToolCallEventType }
+      from "@earendil-works/pi-coding-agent";
 
     export default function envGuard(pi: ExtensionAPI) {
-      pi.on("tool_call", async (event) => {
-        if (isToolCallEventType("read", event) &amp;&amp; /\.env(?!\.example)/.test(event.input.path)) {
+      pi.on("tool_call", async (ev) => {
+        if (isToolCallEventType("read", ev) && /\.env(?!\.example)/.test(ev.input.path))
           return { block: true, reason: "[pi-guard] .env 차단 — .env.example 사용" };
-        }
-        if (isToolCallEventType("bash", event) &amp;&amp; /\bcat\s+.*\.env\b/.test(event.input.command)) {
+        if (isToolCallEventType("bash", ev) && /\bcat\s+.*\.env\b/.test(ev.input.command))
           return { block: true, reason: "[pi-guard] 위험한 bash 명령 차단" };
-        }
       });
 
-      pi.on("tool_result", async (event) => {
-        appendAudit({ toolName: event.toolName, isError: event.isError });
+      pi.on("tool_result", async (ev) => {
+        appendAudit({ toolName: ev.toolName, isError: ev.isError });
       });
     }
     </script>
     <div>
       <ul class="small">
-        <li><code>{ block: true, reason }</code>을 반환하면 도구가 실행되지 않고 모델에 이유 전달</li>
-        <li><code>isToolCallEventType("bash", event)</code>로 안전하게 타입 좁히기</li>
-        <li><strong>MCP와 Codemode 호출도 동일한 <code>tool_call</code> 훅 통과</strong></li>
-        <li>대화형에서는 <code>await ctx.ui.confirm(...)</code>으로 승인 창 띄우기 가능</li>
+        <li><code>{ block: true, reason }</code> 반환 시 도구를 실행하지 않고 이유를 모델에 즉시 전달</li>
+        <li><code>isToolCallEventType("bash", event)</code>로 도구별 <code>event.input</code> 타입을 안전하게 좁힘</li>
+        <li><strong>MCP와 Codemode 내부 호출도 동일한 <code>tool_call</code>/<code>tool_result</code> 훅 통과</strong></li>
+        <li>대화형에서는 <code>await ctx.ui.confirm(...)</code>으로 사람 승인 게이트 결합 가능</li>
       </ul>
+      <div class="callout small"><p>OpenCode는 <code>throw Error</code>로 차단하지만, Pi는 <code>{ block: true, reason }</code> 객체 반환이 정식 계약입니다.</p></div>
     </div>
   </div>
   <div class="ref">examples/pi/07-extension-tool-guard</div>
-  <aside class="notes"><p>OpenCode v2는 throw Error로 차단하지만 Pi는 { block: true, reason } 객체를 반환하는 깔끔한 방식입니다.</p></aside>
+  <aside class="notes"><p>tool_call 차단 메시지에 ".env.example을 사용하라"처럼 대안을 함께 적어 두면 모델이 멈추지 않고 안전한 경로로 스스로 선회합니다.</p></aside>
 </section>
 
-<section class="slide" data-chapter="extension" data-title="PI-08 커스텀 도구와 세션 상태">
-  <h2><span class="tag extension">PI-08</span><code>registerTool</code> (TypeBox) + <code>registerCommand</code> + <code>appendEntry</code></h2>
+<section class="slide" data-chapter="extension" data-title="PI-08 커스텀 도구 · 명령 · 세션 상태">
+  <h2><span class="tag extension">PI-08</span><code>registerTool</code>(TypeBox) + <code>registerCommand</code> + <code>appendEntry</code></h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/team-tools.ts" data-mark="2,5-9,12">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/team-tools.ts" data-mark="2,5-14">
     import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
     import { Type } from "typebox";
 
@@ -55,61 +97,37 @@
       pi.registerTool({
         name: "service_owner", label: "Service Owner",
         description: "사내 서비스의 담당 팀과 온콜 담당자 조회",
+        promptSnippet: "Look up owning team and on-call for a service",
         parameters: Type.Object({ service: Type.String() }),
         async execute(_id, params) {
           const info = OWNERS[params.service];
-          // 세션 JSONL 트리에 상태 기록 (포크/재개 시 유지)
           pi.appendEntry("owner_lookup", { service: params.service, ...info });
-          return { content: [{ type: "text", text: `${info.team} (${info.oncall})` }], details: info };
+          const text = `${info.team} (${info.oncall})`;
+          return { content: [{ type: "text", text }], details: info };
         },
       });
     }
     </script>
     <div>
       <ul class="small">
-        <li><code>typebox</code>와 <code>@earendil-works/pi-*</code>는 <strong>호스트가 내장 제공</strong> (설치 불필요)</li>
-        <li>별도 MCP 프로세스 없이 TypeScript 함수 하나로 도구·명령·CLI 플래그(<code>registerFlag</code>) 등록</li>
-        <li><code>pi.appendEntry()</code>로 세션 트리에 커스텀 상태를 남겨 <code>/fork</code>·재개 후에도 유지</li>
-        <li><code>ctx.ui.custom()</code>으로 풀 TUI 위젯까지 직접 렌더링 가능</li>
+        <li><code>import { Type } from "typebox"</code>는 호스트 내장 — <code>npm install</code> 없이 즉시 JSON Schema 생성</li>
+        <li>별도 MCP 프로세스 없이 인프로세스 도구·슬래시 명령(<code>registerCommand</code>)·CLI 플래그(<code>registerFlag</code>) 등록</li>
+        <li><code>pi.appendEntry(type, data)</code>로 LLM 컨텍스트를 오염시키지 않고 세션 JSONL 트리에 상태 기록</li>
+        <li><code>/fork</code>·<code>--continue</code> 재개 후에도 <code>getBranch()</code>로 복원 가능</li>
       </ul>
     </div>
   </div>
   <div class="ref">examples/pi/08-extension-custom-tool</div>
-  <aside class="notes"><p>단순한 내부 조회 도구나 프로세스 내 상태가 필요한 도구는 MCP 서버보다 Pi Extension의 registerTool이 훨씬 가볍습니다.</p></aside>
+  <aside class="notes"><p>간단한 사내 조회 도구나 프로세스 내 상태가 필요한 도구는 별도 MCP 서버를 띄우는 것보다 Extension의 registerTool이 기동 지연과 유지보수 비용 면에서 훨씬 가볍습니다.</p></aside>
 </section>
 
-<section class="slide demo" data-chapter="extension" data-title="데모: PI-07 & PI-08">
-  <div class="demo-mark">데모</div>
-  <h2>Extension <code>tool_call</code> 차단과 TypeBox 커스텀 도구</h2>
+<section class="slide" data-optional data-chapter="extension" data-title="PI-11 before_agent_start &amp; input 단축 문법">
+  <h2><span class="tag extension">PI-11</span><code>before_agent_start</code> 동적 컨텍스트 &amp; <code>input</code> 단축 문법</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="bash" data-title="Terminal">
-    $ python3 tools/run_checks.py 07-extension-tool-guard 08-extension-custom-tool
-    ### examples/pi/07-extension-tool-guard
-    [PASS] read .env 차단 메시지([pi-guard])가 모델에게 반환됨
-    [PASS] bash cat .env 차단 메시지 반환됨
-    [PASS] .env.example 읽기는 허용됨
-    [PASS] tool_result 감사 로그 생성 및 3건 기록
-    ### examples/pi/08-extension-custom-tool
-    [PASS] 커스텀 도구 service_owner가 모델 도구 목록에 등록됨
-    [PASS] service_owner('payment')가 결제 플랫폼팀(@kim-pay) 반환
-    </script>
-    <ol class="steps small">
-      <li><code>.pi/extensions/</code> 자동 로드 확인</li>
-      <li><code>.env</code> 차단 + 감사 로그 기록 확인</li>
-      <li><code>service_owner</code> TypeBox 도구 실행 확인</li>
-    </ol>
-  </div>
-  <div class="ref">examples/pi/07-extension-tool-guard · 08-extension-custom-tool</div>
-  <aside class="notes"><p>파일 편집 후 대화형 세션에서 /reload만 치면 세션을 유지한 채 Extension 코드가 바로 갱신됩니다.</p></aside>
-</section>
-
-<section class="slide" data-optional data-chapter="extension" data-title="PI-11 동적 컨텍스트 & input 변환">
-  <h2><span class="tag extension">PI-11</span><code>before_agent_start</code> 컨텍스트 주입 &amp; <code>input</code> 단축 문법</h2>
-  <div class="cols c64">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/context-input.ts" data-mark="2-5,8-13">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/context-input.ts" data-mark="2-5,7-14">
     export default function (pi: ExtensionAPI) {
       pi.on("before_agent_start", async (ev) => ({
-        systemPrompt: `${ev.systemPrompt}\n[RUNTIME-CONTEXT] env=${process.env.SEMINAR_ENV}`,
+        systemPrompt: `${ev.systemPrompt}\n[RUNTIME] env=${process.env.SEMINAR_ENV}`,
       }));
 
       pi.on("input", async (ev) => {
@@ -125,39 +143,514 @@
     </script>
     <div>
       <ul class="small">
-        <li><code>before_agent_start</code>: 매 턴 현재 브랜치·배포 환경·팀 정책을 동적으로 시스템 프롬프트에 합친다</li>
-        <li><code>input</code>: <code>action: "transform"</code>으로 팀 전용 단축 문법(<code>?quick</code>, <code>#INC-123</code> 티켓 자동 확장 등)을 구현</li>
-        <li><code>action: "handled"</code>를 반환하면 모델을 부르지 않고 확장이 직접 응답할 수도 있다</li>
+        <li><strong><code>before_agent_start</code></strong>: 매 턴 현재 배포 환경·브랜치·팀 정책을 동적으로 <code>systemPrompt</code>에 주입</li>
+        <li><strong><code>input</code> 3가지 <code>action</code></strong>:
+          <ul>
+            <li><code>"transform"</code>: <code>?quick</code>, <code>#INC-123</code> 같은 팀 단축 문법 확장</li>
+            <li><code>"handled"</code>: 모델을 부르지 않고 확장이 직접 처리</li>
+            <li><code>"continue"</code>: 변경 없이 다음 핸들러로 통과</li>
+          </ul>
+        </li>
+        <li>등록된 슬래시 명령(<code>/명령</code>)은 <code>input</code>을 거치지 않고 즉시 명령 핸들러 실행</li>
       </ul>
     </div>
   </div>
   <div class="ref">examples/pi/11-extension-context-and-input</div>
-  <aside class="notes"><p>프롬프트 템플릿(/명령)보다 유연한 조건부 입력 변환이 필요할 때 input 이벤트가 제격입니다.</p></aside>
+  <aside class="notes"><p>고정 슬래시 템플릿(/review)보다 조건부 입력 전처리가 필요할 때 input 이벤트가 빛납니다. 티켓 번호를 감지해 자동으로 문맥을 덧붙이는 용도로 자주 씁니다.</p></aside>
 </section>
 
-<section class="slide" data-optional data-chapter="extension" data-title="PI-12 tool_result 출력 마스킹">
-  <h2><span class="tag extension">PI-12</span><code>tool_result</code> 훅으로 로그 속 비밀값 자동 마스킹</h2>
+<section class="slide" data-chapter="extension" data-title="PI-12 tool_result 시크릿 자동 마스킹">
+  <h2><span class="tag extension">PI-12</span><code>tool_result</code> 시크릿 자동 마스킹 &amp; <code>structuredContent</code> 함정</h2>
   <div class="cols c64">
-    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/redactor.ts" data-mark="3-8">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/redactor.ts (재귀 마스킹 확장형)" data-mark="2-3,7-13">
     pi.on("tool_result", async (event) => {
-      const content = (event.content || []).map((block: any) =>
-        block?.type === "text"
-          ? { ...block, text: block.text
-              .replace(/sk-live-[A-Za-z0-9]{8,}/g, "[PI-REDACTED-KEY]")
-              .replace(/Bearer\s+[A-Za-z0-9._-]{12,}/g, "Bearer [PI-REDACTED-JWT]") }
-          : block
-      );
-      return { content };
+      const content = scrubRecursive(event.content ?? []);
+      const details = scrubRecursive(event.details);
+      const hasStruct = event.structuredContent !== undefined;
+      const struct = hasStruct ? scrubRecursive(event.structuredContent) : null;
+
+      if (content.hits + details.hits + (struct?.hits ?? 0) === 0) return;
+      return {
+        content: content.value,
+        details: details.value,
+        ...(hasStruct ? { structuredContent: struct!.value } : {}),
+      };
     });
     </script>
     <div>
       <ul class="small">
-        <li><code>tool_result</code>가 <code>{ content }</code>를 반환하면 모델로 가는 도구 출력을 깔끔하게 교체한다</li>
-        <li><code>read</code>, <code>bash</code>, MCP, <code>codemode</code> 출력에 일괄 적용</li>
-        <li>PI-12에서 원본 API 키·JWT가 모델 요청 본문 어디에도 남지 않음을 자동 검증</li>
+        <li><code>read</code>, <code>bash</code>, MCP, QuickJS <code>codemode</code> 출력에 일괄 적용 — <code>sk-live-*</code>·<code>Bearer</code> JWT 원문 0건 유출</li>
+        <li>치환 건수가 0이면 <code>undefined</code>를 반환해 원본 객체와 성능을 그대로 보존</li>
+      </ul>
+      <div class="callout warn small"><p><strong><code>codemode</code> 필수 함정:</strong> <code>tool_result</code>가 <code>content</code>만 반환하고 <code>structuredContent</code>를 생략하면 기존 <strong><code>structuredContent</code>가 자동 드롭</strong>됩니다! MCP 구조화 결과를 유지하려면 반드시 함께 재귀 마스킹해 반환하세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/pi/12-extension-output-redaction · examples/pi/34-combined-incident-and-ci-platform</div>
+  <aside class="notes"><p>tool_call(사전 차단)과 tool_result(사후 마스킹)를 조합하면 앱 로그나 MCP 진단 응답에 섞인 비밀값까지 막습니다. 특히 codemode 안에서 MCP를 호출할 때도 tool_result가 돌기 때문에 structuredContent 보존 규칙을 꼭 지켜야 합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="PI-24 단계별 도구 전환 &amp; MCP 핫스왑">
+  <h2><span class="tag extension">PI-24</span>단계별 도구 전환(<code>setActiveTools</code>) &amp; MCP 핫스왑</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/phase-workflow.ts (핵심)" data-mark="2-3,6,9-13">
+    // 1. models.json 없이 프로바이더 동적 등록 (--model 즉시 선택)
+    pi.registerProvider("phase-proxy", {
+      baseUrl, apiKey, api: "openai-completions", models,
+    });
+
+    // 2. 쓰기 전용 도구는 defaultActive: false 로 사전 등록
+    pi.registerTool({ name: "apply_release_note", defaultActive: false, ... });
+
+    // 3. research -> execute 전환 시 활성 도구 & MCP 서버 핫스왑
+    pi.unregisterMcpServer("research_kb");
+    pi.registerMcpServer("exec_ops", {
+      command: "python3", args: ["deploy_mcp.py"], exposure: "codemode",
+    });
+    pi.setActiveTools(["read", "edit", "write", "bash", "codemode",
+                       "apply_release_note"]);
+    </script>
+    <div>
+      <table class="compact" style="font-size:21px">
+        <tr><th class="extension">항목</th><th class="extension"><code>research</code></th><th class="extension"><code>execute</code></th></tr>
+        <tr><td>활성 도구</td><td><code>read/grep/find/ls</code></td><td><code>read/edit/write/bash</code></td></tr>
+        <tr><td>커스텀 도구</td><td><code>apply_release_note</code> 숨김</td><td><code>setActiveTools</code> 활성</td></tr>
+        <tr><td>MCP 서버</td><td><code>research_kb</code></td><td><code>exec_ops</code> 핫스왑</td></tr>
+      </table>
+      <p class="tiny muted" style="margin-top:12px"><code>setActiveTools()</code>는 미등록 도구를 무시 → <code>defaultActive: false</code> 사전 등록 필수. 런타임 <code>registerMcpServer()</code>는 <code>codemode</code>가 자동 대기합니다.</p>
+    </div>
+  </div>
+  <div class="ref">examples/pi/24-extension-dynamic-tools-and-mcp</div>
+  <aside class="notes"><p>조사 단계에서는 읽기 도구와 문서 MCP만 열어 두고, 실행 단계로 전환된 뒤에야 write/edit/bash와 배포 게이트 MCP를 여는 실전 워크플로우를 하나의 확장으로 구현한 예제입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="extension" data-title="PI-25 내장 도구 오버라이드 &amp; --no-builtin-tools">
+  <h2><span class="tag extension">PI-25</span>내장 <code>read</code> 오버라이드 &amp; <code>--no-builtin-tools</code> vs <code>--no-tools</code></h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/jailed-read.ts (핵심)" data-mark="1,4-6,9-15">
+    import { truncateHead } from "@earendil-works/pi-coding-agent";
+
+    pi.registerTool({
+      name: "read", label: "read (jailed+audited)", parameters: readParams,
+      promptSnippet: "Read workspace files safely through jailed read",
+      async execute(_id, params, _sig, _upd, ctx) {
+        const root = realpathSync(resolve(ctx.cwd));
+        const target = realpathSync(resolve(root, params.path));
+        if (!isInsideRoot(root, target)) // ../ · 심볼릭 링크 탈출 차단
+          return { content: [{ type: "text", text: "[read-jail] Denied" }],
+                   isError: true, details: {} };
+        const t = truncateHead(sliceLines(target, params), { maxLines: 40 });
+        const hdr = `[AUDIT-READ path=${rel} truncated=${t.truncated}]`;
+        return { content: [{ type: "text", text: `${hdr}\n${t.content}` }],
+                 details: { truncation: t } };
+      },
+    });
+    </script>
+    <div>
+      <table class="compact" style="font-size:21px">
+        <tr><th class="extension">플래그 (<code>pi 1.11.0</code>)</th><th class="extension">내장 도구</th><th class="extension">확장 도구</th></tr>
+        <tr><td>기본값</td><td class="yes">활성 (4종)</td><td class="yes">활성</td></tr>
+        <tr><td><code>--no-builtin-tools</code> (<code>-nbt</code>)</td><td class="no">비활성</td><td class="yes"><strong>활성 유지</strong></td></tr>
+        <tr><td><code>--no-tools</code> (<code>-nt</code>)</td><td class="no">비활성</td><td class="no">비활성 (0개)</td></tr>
+      </table>
+      <ul class="small" style="margin-top:14px">
+        <li>내장 도구와 같은 <code>name</code>으로 등록하면 경고 없이 교체</li>
+        <li><code>realpathSync()</code>로 심볼릭 링크 탈출까지 봉쇄 + <code>truncateHead()</code>로 페이지네이션 안내</li>
       </ul>
     </div>
   </div>
-  <div class="ref">examples/pi/12-extension-output-redaction</div>
-  <aside class="notes"><p>tool_call(사전 차단) + tool_result(사후 마스킹) 두 훅을 조합하면 실무 보안 가드레일의 90%가 완성됩니다.</p></aside>
+  <div class="ref">examples/pi/25-extension-builtin-tool-override</div>
+  <aside class="notes"><p>--no-builtin-tools와 --no-tools의 구분이 핵심입니다. 확장이 만든 안전한 도구 세트(jailed read + workspace_info)만 모델에 노출하고 싶을 때 --no-builtin-tools(-nbt)를 씁니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="PI-25 내장 도구 오버라이드 세부 규칙">
+  <h2><span class="tag extension">PI-25</span>내장 도구 오버라이드 세부 규칙: 상속 vs 미상속</h2>
+  <div class="cols">
+    <div>
+      <table class="compact">
+        <tr><th class="extension">필드</th><th class="extension">오버라이드 시 동작</th></tr>
+        <tr><td><code>renderCall</code> / <code>renderResult</code></td><td class="yes"><strong>슬롯별 자동 상속</strong> — 생략 시 내장 구문 강조 TUI 렌더러 유지</td></tr>
+        <tr><td><code>promptSnippet</code></td><td class="no"><strong>미상속</strong> — 직접 명시해야 시스템 프롬프트 <code>&lt;tools&gt;</code>에 포함</td></tr>
+        <tr><td><code>promptGuidelines</code></td><td class="no"><strong>미상속</strong> — 직접 명시해야 <code>&lt;rules&gt;</code> 불릿에 포함</td></tr>
+        <tr><td><code>details</code></td><td><code>truncation?: TruncationResult</code> 등 호환 구조 유지 권장</td></tr>
+      </table>
+    </div>
+    <div>
+      <script type="text/x-code" data-lang="ts" class="sm" data-title="promptGuidelines 작성 규칙" data-mark="2-5">
+      pi.registerTool({
+        name: "read",
+        promptSnippet: "Read workspace files safely...",
+        promptGuidelines: [
+          "Use read with offset/limit when truncated.",
+          "Never call read on paths outside cwd.",
+        ],
+        // renderCall / renderResult 생략 -> 내장 read UI 상속!
+      });
+      </script>
+      <div class="callout warn small"><p><strong>도구명 명시 필수:</strong> <code>promptGuidelines</code>는 <code>&lt;rules&gt;</code>에 도구명 접두사 없이 평면 추가됩니다. <em>"Use this tool..."</em> 대신 반드시 <strong><code>"Use read..."</code></strong>처럼 도구 이름을 직접 적으세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/pi/25-extension-builtin-tool-override/.pi/extensions/jailed-read.ts</div>
+  <aside class="notes"><p>내장 도구를 덮어썼더니 모델이 도구를 잘 못 쓰거나 TUI가 깨지는 원인의 대부분이 promptSnippet/promptGuidelines 누락과 details 형식 불일치입니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="extension" data-title="PI-26 context 프루닝 &amp; 커스텀 요약기">
+  <h2><span class="tag extension">PI-26</span><code>context</code> 비파괴 프루닝 &amp; <code>session_before_compact</code> 요약기</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/context-compactor.ts" data-mark="4-8,10-16">
+    import { convertToLlm, serializeConversation }
+      from "@earendil-works/pi-coding-agent";
+
+    pi.on("context", async (event) => {
+      // 최신 toolResult 보존, 이전 대용량(>600자)만 비파괴 압축
+      if (!changed) return; // 미변경 시 undefined -> 캐시 유지!
+      return { messages: prunedMessages };
+    });
+
+    pi.on("session_before_compact", async ({ preparation: p, customInstructions }) => {
+      const digest = serializeConversation(convertToLlm(p.messagesToSummarize));
+      return { compaction: {
+        summary: `[CUSTOM-COMPACT]\n${customInstructions}\n${digest.slice(0, 400)}`,
+        firstKeptEntryId: p.firstKeptEntryId, tokensBefore: p.tokensBefore,
+        details: { summarizer: "seminar-custom-compactor" },
+      } };
+    });
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong>비파괴 프루닝(<code>context</code>)</strong>: LLM 요청 직전 복사본만 압축 — 세션 <code>.jsonl</code> 원문은 그대로 보존</li>
+        <li><strong>캐시 보호</strong>: 프루닝 대상이 없는 턴엔 <code>undefined</code> 반환으로 프롬프트 캐시 히트 유지</li>
+        <li><strong>커스텀 압축(<code>session_before_compact</code>)</strong>: <code>convertToLlm</code> + <code>serializeConversation</code>으로 읽은/수정한 파일 목록·불변 규칙을 결정적으로 요약</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/26-extension-compaction-and-context-hook</div>
+  <aside class="notes"><p>긴 코딩 세션에서 대용량 덤프를 읽고 난 뒤 매 턴 토큰이 눈덩이처럼 불어나는 문제를 context 훅으로 비파괴 해결하고, /compact 시 핵심 사실이 날아가지 않게 커스텀 요약기로 고정합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="PI-26 appendEntry + getBranch() 상태 복원">
+  <h2><span class="tag extension">PI-26</span><code>appendEntry</code> + <code>getBranch()</code>로 <code>--continue</code> 상태 복원</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/context-compactor.ts (복원 로직)" data-mark="3-7,10-12">
+    const reconstructFromBranch = (ctx: ExtensionContext) => {
+      resetState();
+      // getEntries() 대신 getBranch() -> 현재 활성 브랜치만 순회!
+      for (const entry of ctx.sessionManager.getBranch()) {
+        if (entry.type === "custom" && entry.customType === "custom-state") {
+          restore(entry.data as PersistedState);
+        }
+      }
+    };
+
+    pi.on("session_start", (_ev, ctx) => reconstructFromBranch(ctx));
+    pi.on("session_tree",  (_ev, ctx) => reconstructFromBranch(ctx));
+    pi.on("session_compact", (ev) => {
+      compactionCount += 1;
+      pi.appendEntry("custom-state", snapshot());
+    });
+    </script>
+    <div>
+      <ul class="small">
+        <li><code>pi.appendEntry()</code>는 LLM에 안 보이는 <code>custom</code> 엔트리를 세션 트리에 저장</li>
+        <li><code>--session &lt;file&gt;</code>·<code>--continue</code> 재개 및 <code>/tree</code> 분기 이동 시 정확히 복원</li>
+        <li><strong><code>getEntries()</code> 금지</strong>: 버려진 브랜치 상태가 섞이므로 반드시 <code>getBranch()</code> 사용</li>
+      </ul>
+      <div class="callout warn small"><p><strong><code>keepRecentTokens</code> 함정:</strong> 기본값이 <code>20000</code>이라 짧은 세션에서는 <code>/compact</code> 요약 구간이 안 생깁니다. 테스트 시 <code>.pi/settings.json</code>의 <code>compaction.keepRecentTokens</code>를 낮추세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/pi/26-extension-compaction-and-context-hook</div>
+  <aside class="notes"><p>PI-26의 check.py는 1차 RPC 세션에서 프루닝과 압축을 기록한 뒤, 2차 --session과 3차 --continue 프로세스를 새로 띄워 상태가 완벽히 복원되는지까지 검증합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="PI-27 보호 브랜치 가드 &amp; 자동 문법 검증">
+  <h2><span class="tag extension">PI-27</span><code>pi.exec("git")</code> 보호 브랜치 가드 &amp; 저장 직후 문법 검증</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/01-branch-and-format.ts" data-mark="2-8,11-15">
+    pi.on("tool_call", async (ev, ctx) => {
+      if (!isToolCallEventType("write", ev) && !isToolCallEventType("edit", ev)) return;
+      const git = await pi.exec("git", ["rev-parse", "--abbrev-ref", "HEAD"],
+                                { cwd: ctx.cwd });
+      const branch = git.stdout.trim();
+      if (PROTECTED.has(branch)) {
+        pi.events.emit("guard:event", { kind: "branch_blocked", branch });
+        return { block: true, reason: `[vcs-guard] '${branch}' 수정 금지` };
+      }
+    });
+
+    pi.on("tool_result", async (ev, ctx) => {
+      if (!["write", "edit"].includes(ev.toolName) || ev.isError) return;
+      const fb = await validatePyOrJson(ev.input.path, ctx); // ast.parse/JSON
+      return { content: [...ev.content, { type: "text", text: fb }] };
+    });
+    </script>
+    <div>
+      <ul class="small">
+        <li><code>main</code>/<code>master</code>에서 <code>read</code>는 허용, <code>write</code>/<code>edit</code>만 즉시 차단</li>
+        <li><code>feature/*</code>에 저장된 <code>.py</code>는 <code>python3 -c "ast.parse(...)"</code>(<code>__pycache__</code> 미생성), <code>.json</code>은 <code>JSON.parse</code>로 즉시 검증</li>
+        <li><code>[FORMAT-GUARD:ERROR]</code> 피드백을 도구 결과 뒤에 붙여 <strong>모델이 다음 턴에 자가 수정</strong></li>
+        <li><code>pi.exec(..., { timeout: 5000, signal: ctx.signal })</code>로 타임아웃·Esc 취소 지원</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/27-extension-vcs-branch-and-format-guard</div>
+  <aside class="notes"><p>pi.exec는 Node child_process를 직접 다루는 대신 타임아웃과 ctx.signal 취소를 깔끔하게 지원하는 Pi 내장 프로세스 실행 도우미입니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="PI-27 pi.events 확장 간 이벤트 버스">
+  <h2><span class="tag extension">PI-27</span><code>pi.events</code> 확장 간 이벤트 버스 — 정책과 감사의 느슨한 결합</h2>
+  <div class="flow sm" style="margin:0 0 22px">
+    <div class="node extension fill"><b><code>01-branch-and-format.ts</code></b>브랜치 가드 · 문법 검증<br><code>pi.events.emit("guard:event", ...)</code></div>
+    <div class="arrow">›</div>
+    <div class="node"><b><code>pi.events</code> 버스</b>프로세스 내 공유 Pub/Sub<br><span class="tiny muted">직접 import 의존성 0</span></div>
+    <div class="arrow">›</div>
+    <div class="node extension fill"><b><code>02-audit-listener.ts</code></b><code>pi.events.on("guard:event")</code><br>순번(<code>seq</code>) JSONL 감사 기록</div>
+  </div>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/02-audit-listener.ts" data-mark="3-9">
+    export default function (pi: ExtensionAPI) {
+      let seq = 0;
+      pi.events.on("guard:event", (payload: unknown) => {
+        seq += 1;
+        const record = {
+          seq, listener: "02-audit-listener",
+          receivedAt: new Date().toISOString(), ...(payload as object),
+        };
+        appendFileSync(logPath, `${JSON.stringify(record)}\n`, "utf8");
+      });
+    }
+    </script>
+    <div>
+      <ul class="small">
+        <li>정책 집행(<code>01-</code>)과 감사·Slack 알림·메트릭 수집(<code>02-</code>)을 파일 단위로 완전 분리</li>
+        <li>확장은 파일명 알파벳 순 로드 — 리스너를 별도 Pi 패키지로 교체해도 정책 코드는 무수정</li>
+        <li>PI-27에서 12건 이벤트(차단 2 · 허용 5 · 오류 2 · 정상 3) 누락 없이 수신 검증</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/27-extension-vcs-branch-and-format-guard</div>
+  <aside class="notes"><p>한 확장 파일에 보안 차단과 사내 로깅·알림을 다 넣으면 재사용이 어렵습니다. pi.events로 경계를 나누면 감사 백엔드만 팀별로 갈아 끼울 수 있습니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="extension" data-title="데모: PI-07, PI-12 &amp; PI-27">
+  <div class="demo-mark">데모</div>
+  <h2>가드(<code>PI-07</code>) · 마스킹(<code>PI-12</code>) · 브랜치/포맷 버스(<code>PI-27</code>)</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" class="sm" data-title="Terminal">
+    $ python3 tools/run_checks.py \
+        07-extension-tool-guard 12-extension-output-redaction \
+        27-extension-vcs-branch-and-format-guard
+    ### examples/pi/07-extension-tool-guard
+    [PASS] read .env & bash cat .env 차단([pi-guard]), .env.example 허용
+    ### examples/pi/12-extension-output-redaction
+    [PASS] sk-live-* API 키·Bearer JWT 원문 모델 요청 본문 0건 노출
+    ### examples/pi/27-extension-vcs-branch-and-format-guard
+    [PASS] main 브랜치 write/edit 차단([vcs-guard]), read 허용
+    [PASS] feature/demo: bad.py/bad.json -> [FORMAT-GUARD:ERROR] 주입
+    [PASS] 02-audit-listener가 pi.events 12건 JSONL 기록 확인
+    </script>
+    <ol class="steps small">
+      <li><code>.env</code> 차단 + <code>tool_result</code> 감사 로그</li>
+      <li>로그 속 API 키·JWT 자동 마스킹 검증</li>
+      <li>임시 Git 저장소에서 <code>main</code> 차단 + <code>ast.parse</code> 피드백 + <code>pi.events</code> 12건 수신</li>
+    </ol>
+  </div>
+  <div class="ref">examples/pi/07 · 12 · 27</div>
+  <aside class="notes"><p>세 예제를 한 번에 실행해 사전 차단(tool_call), 사후 마스킹 및 린트 피드백(tool_result), 확장 간 이벤트 버스(pi.events) 세 축이 실제 pi 1.11.0에서 어떻게 맞물리는지 확인합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="PI-28 9대 위험 명령 규칙 표 엔진">
+  <h2><span class="tag extension">PI-28</span>9대 위험 명령 규칙 표 엔진 — 따옴표·치환 우회까지 구분</h2>
+  <div class="cols c64">
+    <table class="compact" style="font-size:20px">
+      <tr><th class="extension">규칙 ID</th><th class="extension">차단 대상 예시</th></tr>
+      <tr><td><code>rm-recursive-root</code></td><td><code>rm -rf /</code> · <code>/*</code> · <code>~</code> · <code>$HOME</code> · <code>.</code></td></tr>
+      <tr><td><code>git-push-force</code></td><td><code>git push -f</code> / <code>--force</code> / <code>+branch</code> (<code>--force-with-lease</code> 허용)</td></tr>
+      <tr><td><code>git-reset-hard</code></td><td><code>git reset --hard</code></td></tr>
+      <tr><td><code>pipe-to-shell</code></td><td><code>curl ... | sh</code> · <code>wget ... | sudo bash</code></td></tr>
+      <tr><td><code>chmod-recursive-777</code></td><td><code>chmod -R 777</code> · <code>a+rwx</code> · <code>chmod 777 /...</code></td></tr>
+      <tr><td><code>sql-drop</code> · <code>disk-wipe</code></td><td><code>DROP TABLE/DATABASE</code> · <code>mkfs.*</code> · <code>dd of=/dev/sd*</code></td></tr>
+      <tr><td><code>docker-prune</code> · <code>exfil</code></td><td><code>docker system prune -af</code> · 포크폭탄 · <code>env | curl</code></td></tr>
+    </table>
+    <div>
+      <h3>오탐 방지 vs 우회 차단</h3>
+      <ul class="small">
+        <li><strong style="color:#2f6b45">안전 허용</strong>: <code>echo "rm -rf /"</code>, <code>grep "git reset --hard"</code>, <code>rm -rf ./dist</code>, <code>--force-with-lease</code></li>
+        <li><strong style="color:var(--warn)">우회 차단</strong>: <code>echo "$(rm -rf /)"</code> (명령 치환), <code>echo "rm -rf /" | sh</code> (파이프)</li>
+      </ul>
+      <div class="callout small"><p><strong>디렉터리 확장 구조:</strong> <code>.pi/extensions/danger-guard/index.ts</code> + <code>rules.mjs</code>로 두어야 <code>rules.mjs</code>가 별도 확장으로 오인 로드되지 않습니다.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/pi/28-extension-danger-rules-and-testing</div>
+  <aside class="notes"><p>단순 정규식으로 "rm -rf"만 막으면 echo나 grep 같은 문서 작업까지 오탐으로 막힙니다. 순수 규칙 모듈(rules.mjs)에서 따옴표와 명령 치환 구문을 분리해 정확도를 높였습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="PI-28 node --test 65케이스 &amp; --guard-mode">
+  <h2><span class="tag extension">PI-28</span><code>node --test</code> 65케이스 단위 테스트 &amp; <code>--guard-mode</code></h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/danger-guard/index.ts" data-mark="2-6,9-11,14-16">
+    export default function (pi: ExtensionAPI) {
+      pi.registerFlag("guard-mode", {
+        description: "Danger guard: 'enforce' (block) or 'audit' (log only)",
+        type: "string", default: "enforce",
+      });
+      // 주의: 팩토리 본문이 아니라 session_start / 핸들러 안에서 getFlag() 호출!
+      pi.on("tool_call", async (event) => {
+        if (!isToolCallEventType("bash", event)) return;
+        const mode = pi.getFlag("guard-mode");
+        const hit = evaluateCommand(event.input.command, rules);
+        if (!hit) return;
+        if (mode === "audit") { writeAudit({ event: "audit_hit", ...hit }); return; }
+        writeAudit({ event: "blocked", ...hit });
+        return { block: true, reason: `[danger-guard:${hit.id}] ${hit.message}` };
+      });
+    }
+    </script>
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="모델 없이 90ms 단위 테스트">
+      $ node --test tests/rules.test.mjs
+      ✔ 위험 명령 39건(9개 카테고리) 차단
+      ✔ 안전 명령 26건 오탐 없이 허용
+      ✔ 파이프 우회 · 옵션 3종 검증
+      ℹ pass 6, fail 0 (89.7ms)
+      </script>
+      <p class="small"><strong>점진 도입:</strong> 1주차 <code>--guard-mode audit</code>로 로그 수집 → 오탐 규칙 조정 → 2주차 <code>enforce</code> 강제 전환.</p>
+    </div>
+  </div>
+  <div class="ref">examples/pi/28-extension-danger-rules-and-testing</div>
+  <aside class="notes"><p>순수 로직을 rules.mjs로 떼어내면 LLM 호출 없이 node --test로 65개 엣지 케이스를 0.1초 만에 CI에서 회귀 테스트할 수 있습니다. registerFlag로 등록한 플래그는 pi --help에도 자동 노출됩니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="extension" data-title="PI-29 TUI 커스터마이징 — 테마 · 단축키 · ctx.ui">
+  <h2><span class="tag extension">PI-29</span>TUI 커스터마이징 — 58토큰 테마 · <code>keybindings.json</code> · <code>ctx.ui</code></h2>
+  <div class="cols">
+    <div>
+      <script type="text/x-code" data-lang="json" class="sm" data-title="~/.pi/agent/keybindings.json" data-mark="3-5,8">
+      {
+        "$schema": "https://pi.dev/schemas/keybindings.schema.json",
+        "app.session.new": "ctrl+shift+n",
+        "app.session.tree": ["ctrl+shift+t", "alt+shift+t"],
+        "app.tools.expand": "ctrl+o",
+        "tui.altScreen.halfPageUp": "alt+u",
+        "tui.altScreen.halfPageDown": "alt+d",
+        "tui.altScreen.pageUp": []  // 빈 배열 = 기본 단축키 비활성화
+      }
+      </script>
+      <p class="small"><strong>58토큰 OKHSL 커스텀 테마</strong>(<code>.pi/themes/*.json</code>)와 단축키로 팀 전용 터미널 UX 구성.</p>
+    </div>
+    <div>
+      <table class="compact" style="font-size:21px">
+        <tr><th class="extension">모드 (<code>ctx.mode</code>)</th><th class="extension"><code>hasUI</code></th><th class="extension"><code>ctx.ui</code> 지원 범위</th></tr>
+        <tr><td>대화형 (<code>"tui"</code>)</td><td class="yes"><code>true</code></td><td>전체 (<code>confirm</code>/<code>select</code>/<code>setWidget</code>/<code>custom()</code>)</td></tr>
+        <tr><td>RPC (<code>"rpc"</code>)</td><td class="yes"><code>true</code></td><td>다이얼로그·알림 JSONL 왕복 (<code>custom()</code> 미지원)</td></tr>
+        <tr><td><code>"json"</code> · <code>"print"</code></td><td class="no"><code>false</code></td><td>모든 UI 호출 no-op (사전 분기 필수)</td></tr>
+      </table>
+      <p class="small" style="margin-top:14px"><code>ctx.ui.setStatus()</code>·<code>setWidget()</code>·<code>notify()</code>는 즉시 반환, <code>confirm()</code>·<code>select()</code>는 사용자 응답까지 <code>await</code> 대기.</p>
+    </div>
+  </div>
+  <div class="ref">examples/pi/29-tui-themes-keybindings-and-rpc-ui</div>
+  <aside class="notes"><p>같은 ctx.ui 코드가 대화형 TUI에서는 터미널 위젯으로, RPC 모드에서는 외부 IDE/웹 UI 프로토콜로 자동 브리지됩니다. 단, -p나 --mode json에서는 ctx.hasUI가 false이므로 반드시 분기해야 합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="PI-29 58토큰 테마 스키마 &amp; CLI 플래그">
+  <h2><span class="tag extension">PI-29</span>커스텀 테마 JSON 스키마(58토큰) &amp; <code>--theme</code> vs <code>--use-theme</code></h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="json" class="sm" data-title=".pi/themes/seminar-paper.json (일부)" data-mark="2-5,11-14">
+    {
+      "$schema": "https://pi.dev/schemas/theme.schema.json",
+      "name": "seminar-paper",
+      "appearance": "light",
+      "vars": {
+        "ink": "okhsl(215 12% 22%)",
+        "terracotta": "okhsl(26 68% 46%)",
+        "paperBg": "okhsl(44 34% 92%)"
+      },
+      "colors": {
+        "accent": "terracotta", "text": "ink",
+        "userMessageBg": "paperBg", "toolSuccessBg": "okhsl(154 24% 91%)",
+        "...": "내장 light.json과 동일한 58개 필수 토큰 전부 선언"
+      }
+    }
+    </script>
+    <div>
+      <table class="compact" style="font-size:21px">
+        <tr><th class="extension">플래그</th><th class="extension">역할</th></tr>
+        <tr><td><code>--theme &lt;path&gt;</code></td><td>테마 파일·디렉터리 <strong>로드</strong> (복수 가능)</td></tr>
+        <tr><td><code>--use-theme &lt;name&gt;</code></td><td>시작 시 활성화할 테마 이름 <strong>선택</strong></td></tr>
+      </table>
+      <div class="callout warn small" style="margin-top:16px"><p><strong>엄격 스키마 주의:</strong> 58개 토큰 중 누락이 있거나 스키마에 없는 키(예: <code>unknownToken</code>)를 넣으면 대화형 PTY 부팅 시 <code>must not have additional properties</code> 오류와 함께 <code>system</code> 테마로 폴백됩니다.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/pi/29-tui-themes-keybindings-and-rpc-ui</div>
+  <aside class="notes"><p>--theme만 주고 왜 테마가 안 바뀌는지 헷갈리는 경우가 많습니다. --theme은 탐색 경로에 추가(로드)하는 플래그이고, 실제로 적용하려면 --use-theme 이름이나 settings.json의 theme 필드를 지정해야 합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="PI-29 RPC 모드 ctx.ui 다이얼로그 협상">
+  <h2><span class="tag extension">PI-29</span><code>--mode rpc</code>에서 <code>ctx.ui</code> 다이얼로그 협상 프로토콜</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="json" class="term sm" data-title="stdout (extension_ui_request) ↔ stdin (extension_ui_response)" data-mark="2-4,7-9,12">
+    # 1. tool_call 내부: await ctx.ui.confirm("Approve release?")
+    << {"type":"extension_ui_request","id":"ui-1","method":"confirm",
+        "title":"Approve release?","message":"Allow billing@2.1.0?"}
+    >> {"type":"extension_ui_response","id":"ui-1","confirmed":true}
+
+    # 2. tool execute 내부: await ctx.ui.select("Select env", [...])
+    << {"type":"extension_ui_request","id":"ui-2","method":"select",
+        "options":["staging","canary","production"]}
+    >> {"type":"extension_ui_response","id":"ui-2","value":"canary"}
+
+    # 3. Fire-and-forget UI 갱신 (응답 불필요)
+    << {"type":"extension_ui_request","method":"setWidget","widgetKey":"gate"}
+    </script>
+    <div>
+      <ul class="small">
+        <li>IDE·웹 UI 백엔드가 <code>pi --mode rpc</code>의 <code>extension_ui_request</code>를 가로채 모달·토스트로 렌더링</li>
+        <li>사용자가 <code>confirmed: false</code>를 돌려주면 <code>tool_call</code>에서 즉시 <code>{ block: true }</code> 차단</li>
+        <li><code>extension_ui_response</code>는 일반 <code>response</code>를 만들지 않고 확장 <code>await</code>를 직접 재개</li>
+        <li>RPC에서 <code>ctx.ui.custom()</code>은 <code>undefined</code>, <code>getTheme()</code>/<code>setTheme()</code>은 no-op</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/29-tui-themes-keybindings-and-rpc-ui/.pi/extensions/rpc-ui-gate.ts</div>
+  <aside class="notes"><p>확장 작성자는 터미널과 IDE UI를 따로 코딩할 필요가 없습니다. ctx.ui.confirm과 select만 써 두면 TUI에서는 키보드 다이얼로그로, RPC에서는 JSONL 협상 프레임으로 자동 변환됩니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="확장 설계 안티패턴 5가지">
+  <h2>Pi Extension 설계 안티패턴 5가지 (<code>pi 1.11.0</code> 실증)</h2>
+  <table class="compact">
+    <tr><th class="extension">#</th><th class="extension">안티패턴 (실수)</th><th class="extension">결과 / 증상</th><th class="extension">올바른 패턴</th></tr>
+    <tr><td><strong>1</strong></td><td>팩토리 본문에서 <code>pi.getFlag()</code> 호출</td><td>CLI 파싱 전이라 항상 기본값만 반환</td><td><code>session_start</code>·이벤트 핸들러 내부에서 조회</td></tr>
+    <tr><td><strong>2</strong></td><td><code>tool_result</code>에서 <code>throw</code> / <code>structuredContent</code> 생략</td><td>오류 로그·<code>codemode</code> 구조화 데이터 드롭</td><td><code>try/catch</code> + <code>structuredContent</code> 동반 반환</td></tr>
+    <tr><td><strong>3</strong></td><td>장시간 동기 <code>execSync</code> / <code>readFileSync</code> 남발</td><td>TUI 프리즈·Esc 취소(<code>AbortSignal</code>) 무력화</td><td><code>await pi.exec(..., { timeout, signal: ctx.signal })</code></td></tr>
+    <tr><td><strong>4</strong></td><td><code>@sinclair/typebox</code> 오타 · <code>dependencies</code> 번들</td><td>구버전 별칭 의존 · 호스트 중복 인스턴스 경고</td><td><code>import { Type } from "typebox"</code> · <code>peerDependencies: "*"</code></td></tr>
+    <tr><td><strong>5</strong></td><td><code>ctx.hasUI</code> 미확인 · <code>getEntries()</code>로 복원</td><td><code>-p</code> 모드 오작동 · <code>/tree</code> 버려진 브랜치 오염</td><td><code>if (!ctx.hasUI)</code> 분기 · <code>ctx.sessionManager.getBranch()</code></td></tr>
+  </table>
+  <div class="ref">examples/pi/25 · 26 · 28 · 29 · 34</div>
+  <aside class="notes"><p>다섯 가지 모두 실제 34개 예제를 pi 1.11.0에서 구현·검증하면서 맞닥뜨린 실전 함정입니다. 코드 리뷰 체크리스트로 그대로 쓰실 수 있습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="extension" data-title="Extension 핫리로드(/reload)와 오류 격리">
+  <h2>Extension 핫리로드(<code>/reload</code>)와 오류 격리 전략</h2>
+  <div class="cols">
+    <div>
+      <h3><code>/reload</code> 라이프사이클</h3>
+      <div class="flow sm" style="flex-direction:column;gap:12px">
+        <div class="node extension fill"><b>1. <code>session_shutdown</code></b><code>reason: "reload"</code> — 타이머·소켓·핸들 멱등 정리</div>
+        <div class="node"><b>2. <code>resources_discover</code></b><code>.pi/extensions/</code>·<code>~/.pi/agent/extensions/</code> 재탐색</div>
+        <div class="node extension fill"><b>3. <code>session_start</code></b><code>reason: "reload"</code> — <code>getBranch()</code>로 상태 복원</div>
+      </div>
+      <p class="tiny muted" style="margin-top:12px">대화 세션을 끊지 않고 확장·스킬·프롬프트·테마 즉시 갱신 (<code>-e</code>보다 자동 탐지 폴더 권장).</p>
+    </div>
+    <div>
+      <h3>핸들러별 오류 격리 규칙</h3>
+      <table class="compact" style="font-size:21px">
+        <tr><th class="extension">위치</th><th class="extension">예외 발생 시 동작</th></tr>
+        <tr><td><code>tool_call</code></td><td class="no"><strong>도구 차단 (fail-safe)</strong></td></tr>
+        <tr><td><code>user_bash</code></td><td class="no"><strong>명령 차단 (로컬 실행 안 함)</strong></td></tr>
+        <tr><td>도구 <code>execute()</code></td><td>예외 포착 → <code>isError: true</code>로 모델 전달</td></tr>
+        <tr><td>기타 이벤트 훅</td><td>오류 로깅 후 에이전트 세션 계속 진행</td></tr>
+      </table>
+      <div class="callout small" style="margin-top:14px"><p>백그라운드 워처·타이머는 팩토리 본문이 아니라 <code>session_start</code>에서 시작하고 <code>session_shutdown</code>에서 반드시 해제하세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">docs/pi/guide/04-extensions-and-packages.md · /docs/extensions.md</div>
+  <aside class="notes"><p>보안 관점에서 아주 중요한 점은 tool_call과 user_bash가 fail-safe로 설계되어 있다는 것입니다. 가드 코드가 예기치 않게 예외를 내도 위험한 도구가 통과하지 않고 차단됩니다.</p></aside>
 </section>

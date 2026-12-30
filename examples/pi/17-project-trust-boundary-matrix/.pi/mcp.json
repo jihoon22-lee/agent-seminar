@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "proj": {
+      "command": "python3",
+      "args": ["project_mcp.py"],
+      "exposure": "direct"
+    }
+  }
+}

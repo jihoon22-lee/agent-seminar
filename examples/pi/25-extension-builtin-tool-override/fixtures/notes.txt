@@ -1,0 +1,5 @@
+# Seminar Architecture Notes
+service: billing-api
+owner: platform-core
+region: ap-northeast-2
+status: healthy

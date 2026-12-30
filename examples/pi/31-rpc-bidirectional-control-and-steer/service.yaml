@@ -1,0 +1,5 @@
+service: billing-api
+tier: critical
+owner: platform-payments
+replicas: 4
+healthcheck: /v1/healthz

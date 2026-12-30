@@ -1,0 +1,17 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "logs": {
+      "command": "python3",
+      "args": ["mcp_servers/logs_mcp.py"],
+      "exposure": "codemode",
+      "description": "Production error log search and distributed trace lookup."
+    },
+    "metrics": {
+      "command": "python3",
+      "args": ["mcp_servers/metrics_mcp.py"],
+      "exposure": "codemode",
+      "description": "Service error rate and latency percentiles telemetry."
+    }
+  }
+}

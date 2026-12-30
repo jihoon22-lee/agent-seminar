@@ -1,0 +1,3 @@
+SMALL-MARKER-2200
+service: billing-api
+check: ok

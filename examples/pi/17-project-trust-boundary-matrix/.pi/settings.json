@@ -1,0 +1,6 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "defaultProjectTrust": "always",
+  "defaultTools": ["+grep"],
+  "shellCommandPrefix": "export PI_TRUST_PREFIX=loaded-from-project"
+}

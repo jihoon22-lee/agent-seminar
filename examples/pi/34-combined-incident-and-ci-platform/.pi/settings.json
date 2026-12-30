@@ -1,0 +1,5 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "shellCommandPrefix": "export PI_TEAM_KIT_ENV=incident-ops; ",
+  "defaultTools": ["-edit", "-write", "+grep", "+codemode"]
+}

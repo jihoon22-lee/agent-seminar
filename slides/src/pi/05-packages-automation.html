@@ -1,116 +1,356 @@
-<section class="slide divider" data-chapter="package" data-title="6. Pi Packages와 RPC 자동화">
+<section class="slide divider" data-chapter="package" data-title="6. Pi Packages, RPC 자동화, DIY 서브에이전트">
   <div class="cols c46 center">
     <div>
       <div class="num">6</div>
-      <h2>패키지·자동화</h2>
-      <p class="lead">Extension·Skill·Prompt·Theme을 하나로 패키징하고 JSON/RPC로 제어하기</p>
+      <h2>패키지 · 자동화</h2>
+      <p class="lead">Pi Packages 배포, --mode rpc 양방향 제어, Minimal Core 위 DIY 워커 풀 조립까지</p>
     </div>
     <x-diagram focus="package"></x-diagram>
   </div>
-  <aside class="notes"><p>7분. 팀 전체에 확장을 깔끔하게 배포하는 Pi Package와 외부 도구 연동용 RPC 모드를 봅니다.</p></aside>
+  <aside class="notes"><p>11분. 확장·스킬·프롬프트·테마를 하나로 묶어 팀에 배포하는 Pi Packages, 외부 IDE/오케스트레이터용 RPC 프로토콜, 그리고 Pi의 Minimal Core 철학이 빛나는 DIY 병렬 서브에이전트 패턴을 봅니다.</p></aside>
 </section>
 
-<section class="slide" data-chapter="package" data-title="PI-09 Pi Package 번들링">
-  <h2><span class="tag pkg">PI-09</span>Pi Package: 4종 리소스를 한 패키지로 배포·필터링</h2>
+<section class="slide" data-chapter="package" data-title="PI-09 Pi Package 매니페스트 번들링">
+  <h2><span class="tag pkg">PI-09</span><code>package.json</code> <code>"pi"</code> 매니페스트 — 4종 리소스 1팩 번들링</h2>
   <div class="cols">
-    <script type="text/x-code" data-lang="json" class="sm" data-title="team-kit/package.json" data-mark="4-7,9-12">
+    <script type="text/x-code" data-lang="json" class="sm" data-title="team-kit/package.json" data-mark="4-7,9-14">
     {
-      "name": "@demo/team-pi-kit",
+      "name": "@demo/team-ops-kit",
+      "version": "1.2.0",
       "keywords": ["pi-package"],
       "peerDependencies": {
         "@earendil-works/pi-coding-agent": "*",
         "typebox": "*"
       },
       "pi": {
-        "extensions": ["./extensions/*.ts"],
+        "extensions": ["./extensions"],
         "skills": ["./skills"],
-        "prompts": ["./prompts/*.md"]
+        "prompts": ["./prompts"],
+        "themes": ["./themes"]
       }
     }
     </script>
     <div>
-      <script type="text/x-code" data-lang="json" class="sm" data-title=".pi/settings.json (소비 프로젝트)" data-mark="4">
+      <div class="tree small">team-kit/
+├── <b>package.json</b>    <i>"pi" 매니페스트 + peerDependencies</i>
+├── CHANGELOG.md    <i>업데이트 시 TUI 자동 공지</i>
+├── extensions/     <i>가드·커스텀 도구(.ts)</i>
+├── skills/         <i>업무 절차(SKILL.md)</i>
+├── prompts/        <i>슬래시 템플릿(.md)</i>
+└── themes/         <i>OKHSL 58토큰 테마(.json)</i></div>
+      <div class="callout warn small"><p><strong>필수 규칙:</strong> 호스트 제공 패키지(<code>@earendil-works/pi-*</code>, <code>typebox</code>)는 <code>dependencies</code>가 아니라 반드시 <strong><code>peerDependencies: "*"</code></strong>에 두세요(중복 모듈 인스턴스 충돌 방지).</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/pi/09-pi-package-bundle · examples/pi/30-package-install-lifecycle-and-filtering</div>
+  <aside class="notes"><p>표준 디렉터리 이름(extensions, skills, prompts, themes)을 그대로 쓰면 "pi" 매니페스트를 생략해도 자동 탐색되며, 명시하면 경로 제어와 필터링이 깔끔해집니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="package" data-title="PI-30 패키지 CLI 라이프사이클 &amp; !pattern 필터링">
+  <h2><span class="tag pkg">PI-30</span><code>pi install / list / remove -l</code> &amp; <code>!pattern</code> 리소스 필터링</h2>
+  <div class="cols c64">
+    <div>
+      <script type="text/x-code" data-lang="bash" class="term sm" data-title="프로젝트 로컬(-l) 패키지 라이프사이클">
+      $ pi install ../team-kit -l --approve   # .pi/settings.json에 기록
+      $ pi list --approve                     # 설치 패키지·스코프 확인
+      $ pi remove ../team-kit -l --approve    # 절대경로로도 동일성 판별 제거
+      </script>
+      <script type="text/x-code" data-lang="json" class="sm" data-title=".pi/settings.json (객체 형태 필터링)" data-mark="4-6">
       {
         "packages": [{
           "source": "../team-kit",
-          "extensions": ["extensions/*.ts", "!extensions/legacy.ts"],
-          "prompts": ["prompts/standup.md"]
+          "extensions": ["extensions/*.ts", "!extensions/deprecated.ts"],
+          "skills":     ["skills/**", "!skills/legacy-ops/**"],
+          "prompts":    ["prompts/*.md", "!prompts/legacy-brief.md"]
         }]
       }
       </script>
-      <p class="small muted"><code>pi install npm:@foo/bar@1.0.0</code> · <code>git:...</code> · <code>./local -l</code>, <code>pi config</code> TUI로 리소스별 on/off 토글!</p>
     </div>
-  </div>
-  <div class="ref">examples/pi/09-pi-package-bundle</div>
-  <aside class="notes"><p>호스트 제공 패키지(@earendil-works/pi-*, typebox)를 dependencies가 아니라 peerDependencies: "*"에 두어야 중복 모듈 인스턴스 충돌이 생기지 않습니다.</p></aside>
-</section>
-
-<section class="slide" data-chapter="package" data-title="PI-10 RPC 모드 제어">
-  <h2><span class="tag pkg">PI-10</span><code>pi --mode rpc</code>: 외부 앱·에디터에서 JSONL로 제어</h2>
-  <div class="cols c64">
-    <script type="text/x-code" data-lang="json" class="term sm" data-title="stdin -> stdout JSONL 대화 (PI-10 실제 검증)">
-    >> {"id":"req-state","type":"get_state"}
-    &lt;&lt; {"id":"req-state","type":"response","command":"get_state",
-        "success":true,"data":{"model":{"id":"echo","provider":"fake"},
-        "thinkingLevel":"off","autoCompactionEnabled":true}}
-
-    >> {"id":"req-cmds","type":"get_commands"}
-    &lt;&lt; {"id":"req-cmds","type":"response","command":"get_commands",
-        "success":true,"data":{"commands":[
-          {"name":"standup",...}, {"name":"skill:kit-runbook",...}
-        ]}}
-    </script>
     <div>
       <ul class="small">
-        <li>한 번 띄운 Pi 프로세스에 JSONL 명령(<code>prompt</code>, <code>steer</code>, <code>abort</code>, <code>get_state</code>, <code>get_commands</code>)을 스트리밍으로 주고받는다</li>
-        <li>패키지로 로드된 <code>/standup</code> 프롬프트와 <code>/skill:kit-runbook</code>까지 RPC 명령 목록에 그대로 노출</li>
-        <li>OpenClaw 같은 상위 에이전트 앱의 백엔드 엔진으로 활용</li>
+        <li>생략 = 전체 로드 · <code>[]</code> = 해당 종류 끄기 · <code>!glob</code> = 제외 · <code>+path</code>/<code>-path</code> = 정확 지정</li>
+        <li><code>-l</code> 설치 패키지는 <code>.pi/settings.json</code>에 저장되므로 <code>--no-approve</code>에서는 미로드</li>
       </ul>
+      <div class="callout warn small"><p><strong>글롭 필수 함정 (<code>pi 1.11.0</code>):</strong> <code>package.json</code>은 <code>"./extensions"</code> 디렉터리 OK지만, <code>settings.json</code> 필터는 파일 경로 글롭이라 <code>"extensions"</code>만 쓰면 <strong>0건 매칭</strong>! 반드시 <code>"extensions/*.ts"</code>·<code>"extensions/**"</code>를 쓰세요.</p></div>
     </div>
   </div>
-  <div class="ref">examples/pi/10-rpc-and-combined</div>
-  <aside class="notes"><p>RPC 모드 덕분에 Pi는 CLI 도구이면서 동시에 나만의 AI 도구를 만드는 임베디드 코어 역할도 해냅니다.</p></aside>
+  <div class="ref">examples/pi/30-package-install-lifecycle-and-filtering</div>
+  <aside class="notes"><p>PI-30에서 직접 확인한 가장 흔한 실수입니다. settings.json의 객체 필터에 디렉터리 이름만 적으면 확장이 하나도 로드되지 않으니 꼭 글롭 패턴이나 제외 전용 배열(!pattern)을 쓰세요.</p></aside>
 </section>
 
-<section class="slide demo" data-chapter="package" data-title="데모: PI-09 & PI-10">
-  <div class="demo-mark">데모</div>
-  <h2>Pi Package 리소스 필터링과 RPC 제어 검증</h2>
-  <div class="cols c64">
-    <script type="text/x-code" data-lang="bash" data-title="Terminal">
-    $ python3 tools/run_checks.py 09-pi-package-bundle 10-rpc-and-combined
-    ### examples/pi/09-pi-package-bundle
-    [PASS] 허용된 확장 도구 kit_ping 로드됨
-    [PASS] !extensions/legacy.ts 필터로 kit_legacy는 제외됨
-    [PASS] 번들된 스킬(kit-runbook)과 프롬프트(/standup) 확장됨
-    ### examples/pi/10-rpc-and-combined
-    [PASS] RPC get_state 성공 및 모델(fake/echo) 확인
-    [PASS] RPC get_commands에 패키지 프롬프트(standup)와 스킬 노출됨
-    </script>
-    <ol class="steps small">
-      <li>패키지 1개로 확장+스킬+프롬프트 통합 로드</li>
-      <li><code>!legacy.ts</code> 제외 패턴 동작 확인</li>
-      <li>RPC <code>get_state</code>/<code>get_commands</code> 응답 확인</li>
-    </ol>
-  </div>
-  <div class="ref">examples/pi/09-pi-package-bundle · 10-rpc-and-combined</div>
-  <aside class="notes"><p>10개 예제를 전부 합쳐도 20초 안에 돌아갑니다.</p></aside>
-</section>
-
-<section class="slide" data-optional data-chapter="package" data-title="심화: 패키지 체인지로그 & TypeScript SDK 임베딩">
-  <h2>심화: 패키지 자동 변경 내역(<code>changelogPath</code>) &amp; TS SDK 임베딩</h2>
+<section class="slide" data-optional data-chapter="package" data-title="PI-30 패키지 소스 3종 · CHANGELOG · pi config">
+  <h2><span class="tag pkg">PI-30</span>패키지 소스 3종 · <code>CHANGELOG.md</code> · <code>pi config</code> 토글</h2>
   <div class="cols">
     <div>
-      <h3>패키지 업데이트 안내</h3>
+      <table class="compact" style="font-size:21px">
+        <tr><th class="pkg">소스</th><th class="pkg">표기 예시</th><th class="pkg">업데이트·고정</th></tr>
+        <tr><td><strong>npm</strong></td><td><code>npm:@org/pi-kit@1.2.0</code></td><td>정확한 버전 고정 (범위 지정 시 갱신)</td></tr>
+        <tr><td><strong>git / URL</strong></td><td><code>git:github.com/org/kit@v1</code></td><td>태그·커밋 고정, 브랜치 추적 가능</td></tr>
+        <tr><td><strong>로컬</strong></td><td><code>./team-kit</code></td><td>복사 없이 원위치 로드 (개발·모노레포)</td></tr>
+      </table>
+      <p class="small" style="margin-top:14px"><code>pi -e npm:@org/pi-kit</code>은 설정 수정 없이 1회성 체험(<code>~/.pi/agent/tmp/extensions/</code> 캐시).</p>
+    </div>
+    <div>
+      <h3>운영 편의 기능 3가지</h3>
       <ul class="small">
-        <li>확장이 포함된 Pi 패키지가 업데이트되면 다음 실행 시 <code>CHANGELOG.md</code>(또는 <code>pi.changelogPath</code>)의 새 버전 항목을 TUI에 자동 표시</li>
-        <li><code>pi update --extensions</code>로 팀 패키지 일괄 갱신 (정확한 버전 <code>@1.2.3</code>과 git 태그는 고정 유지)</li>
+        <li><strong><code>CHANGELOG.md</code> 자동 공지</strong>: 확장이 든 패키지의 <code>version</code>이 올라가면 다음 기동 시 새 변경 내역을 TUI에 표시(<code>pi.changelogPath</code>로 경로 변경 또는 <code>""</code> 비활성)</li>
+        <li><strong><code>pi update --extensions</code></strong>: 미고정 패키지 일괄 갱신 (기동 실패 시 경고 후 계속 실행)</li>
+        <li><strong><code>pi config [-l]</code></strong>: 리소스·내장 확장을 TUI에서 개별 on/off (<code>Tab</code>으로 전역/프로젝트 전환)</li>
       </ul>
     </div>
-    <div class="callout small">
-      <p><strong>RPC vs TypeScript SDK 선택</strong></p>
-      <p>Python·Go·Rust 등 다른 언어에서 Pi를 제어할 때는 <strong><code>pi --mode rpc</code></strong>(JSONL over stdin/stdout), Node/TypeScript 앱 안에 인프로세스로 직접 내장할 때는 <strong>Pi SDK</strong>를 사용합니다. 단, SDK 세션은 내장 확장(MCP/codemode)을 자동 로드하지 않으므로 리소스 로더에 명시적으로 추가하세요.</p>
+  </div>
+  <div class="ref">examples/pi/30-package-install-lifecycle-and-filtering · /docs/packages.md</div>
+  <aside class="notes"><p>전역과 프로젝트에 같은 패키지가 있으면 프로젝트 항목이 기본으로 덮어쓰지만, autoload: false를 주면 전역 패키지 위의 필터링 델타로 동작합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="package" data-title="PI-10 &amp; PI-31 --mode rpc 양방향 프로토콜">
+  <h2><span class="tag pkg">PI-10 · PI-31</span><code>pi --mode rpc</code>: 양방향 JSONL 제어 프로토콜</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="json" class="term sm" data-title="stdin(→) ↔ stdout(←) 양방향 스트림 (PI-31 실측)" data-mark="1-3,5-9,10-11">
+    >> {"id":"r1","type":"bash","command":"echo preflight"}
+    << {"type":"bash_execution_update","id":"r1","chunk":"preflight\n"}
+    << {"id":"r1","type":"response","command":"bash","success":true}
+
+    >> {"id":"r2","type":"prompt","message":"service.yaml 점검"}
+    << {"id":"r2","type":"response","data":{"disposition":"started"}}
+    << {"type":"tool_execution_start","toolName":"bash"}
+    >> {"id":"r3","type":"steer","message":"service.yaml만 집중 확인"}
+    << {"id":"r3","type":"response","data":{"disposition":"queued"}}
+    << {"type":"agent_end"}
+    << {"type":"agent_settled","aborted":false}
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong>4대 레코드</strong>: Command(stdin) · <code>response</code> · Session Event · Extension UI</li>
+        <li><strong><code>id</code> 상관관계</strong>: 이벤트와 응답이 인터리빙되므로 순서가 아니라 <code>id</code>로 매칭</li>
+        <li><strong>직접 <code>bash</code></strong>: LLM 없이 즉시 실행·스트리밍 후 다음 <code>prompt</code> 컨텍스트에 자동 편입</li>
+        <li><strong>완료 경계</strong>: <code>agent_end</code>가 아니라 <strong><code>agent_settled</code></strong> 대기 필수</li>
+      </ul>
     </div>
   </div>
-  <div class="ref">docs/pi/guide/04-extensions-and-packages.md</div>
-  <aside class="notes"><p>사내 웹 포털이나 슬랙 봇 백엔드로 Pi를 심을 때 아주 유용한 선택 기준입니다.</p></aside>
+  <div class="ref">examples/pi/10-rpc-and-combined · examples/pi/31-rpc-bidirectional-control-and-steer</div>
+  <aside class="notes"><p>RPC 모드 덕분에 Python·Go·Rust 앱이나 에디터가 장기 실행 Pi 프로세스 하나를 띄워 두고 실시간 스트리밍·방향 전환·UI 다이얼로그까지 완벽하게 제어할 수 있습니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="package" data-title="PI-31 RPC 전체 명령 카탈로그">
+  <h2><span class="tag pkg">PI-31</span>RPC 전체 명령 카탈로그 &amp; <code>reasoning: true</code> 주의점</h2>
+  <table class="compact">
+    <tr><th class="pkg">분류</th><th class="pkg">RPC 명령 (<code>type</code>)</th><th class="pkg">핵심 동작 / 실측 주의사항</th></tr>
+    <tr><td><strong>상태 조회</strong></td><td><code>get_state</code> · <code>get_commands</code> · <code>get_available_models</code> · <code>get_messages</code></td><td>패키지 프롬프트·스킬 목록, 누적 메시지(<code>bashExecution</code> 포함) 조회</td></tr>
+    <tr><td><strong>실행·개입</strong></td><td><code>prompt</code> · <code>steer</code> · <code>follow_up</code> · <code>abort</code> · <code>clear_queue</code></td><td>실행 중 <code>prompt</code>엔 <code>streamingBehavior: "steer"|"followUp"</code> 필수</td></tr>
+    <tr><td><strong>모델·사고</strong></td><td><code>set_model</code> · <code>set_thinking_level</code></td><td><code>models.json</code>에 <strong><code>"reasoning": true</code></strong> 없으면 <code>"off"</code>로 클램프!</td></tr>
+    <tr><td><strong>직접 셸</strong></td><td><code>bash</code> (<code>excludeFromContext?: true</code>)</td><td>동일 <code>id</code>로 <code>bash_execution_update</code> 스트리밍, 다음 <code>prompt</code>에 합류</td></tr>
+    <tr><td><strong>세션 제어</strong></td><td><code>compact</code> · <code>new_session</code> · <code>stdin EOF</code></td><td>프로세스 재시작 없이 세션 리셋(<code>messageCount: 0</code>), EOF 시 <code>exit 0</code></td></tr>
+  </table>
+  <p class="tiny muted" style="margin-top:12px">RPC 모드는 CLI <code>@file</code> 인자를 거부합니다(프롬프트는 <code>prompt</code> 명령으로 전송). TypeScript 클라이언트라면 내장 <code>RpcClient</code>를 권장합니다.</p>
+  <div class="ref">examples/pi/31-rpc-bidirectional-control-and-steer · /docs/rpc-commands.md</div>
+  <aside class="notes"><p>PI-31의 check.py가 위 명령 대부분을 Python Popen 클라이언트로 실제 왕복 검증합니다. 특히 set_thinking_level을 high로 바꿨는데 off로 돌아온다면 모델 정의의 reasoning 속성을 확인하세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="package" data-title="PI-31 실시간 개입(steer/follow_up/abort) &amp; LF 프레이밍">
+  <h2><span class="tag pkg">PI-31</span>실시간 개입(<code>steer</code>/<code>follow_up</code>/<code>abort</code>) &amp; LF-only 프레이밍</h2>
+  <div class="cols">
+    <div>
+      <h3>3가지 실행 중 개입 비교</h3>
+      <table class="compact" style="font-size:21px">
+        <tr><th class="pkg">명령</th><th class="pkg">적용 시점</th></tr>
+        <tr><td><code>steer</code></td><td>현재 턴 도구 완료 직후, <strong>다음 LLM 호출 전</strong> 방향 전환</td></tr>
+        <tr><td><code>follow_up</code></td><td>진행 중 도구·<code>steer</code>가 <strong>모두 끝난 뒤</strong> 후속 실행</td></tr>
+        <tr><td><code>abort</code></td><td>진행 작업 중단 후 유휴 대기 (큐는 유지됨!)</td></tr>
+      </table>
+      <p class="small" style="margin-top:12px">대화형 <code>Esc</code> 구현: <strong><code>clear_queue</code> → <code>abort</code></strong> 순서로 호출해 큐를 비운 뒤 중단해야 합니다.</p>
+    </div>
+    <div>
+      <h3>LF-only 프레이밍 &amp; 파이프 규칙</h3>
+      <ul class="small">
+        <li><strong><code>U+2028</code> / <code>U+2029</code> 함정</strong>: JSON 문자열 안에 유효한 Unicode 줄 구분자가 들어올 수 있어 Node <code>readline</code> 등 일반 텍스트 리더는 레코드를 쪼개 깨뜨림</li>
+        <li><strong>해법</strong>: 바이너리 파이프(<code>bufsize=0</code>, <code>stdout.readline()</code>)로 <strong><code>\n</code>(LF)만</strong> 분할해 UTF-8 디코딩</li>
+        <li><code>stdout</code>은 프로토콜 전용(지속 소비 필수), 진단은 <code>stderr</code>로 분리</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/31-rpc-bidirectional-control-and-steer · /docs/rpc.md</div>
+  <aside class="notes"><p>Node.js readline이나 Python 텍스트 모드 splitlines()는 Unicode U+2028/U+2029에서도 줄을 잘라 JSON 파싱 에러를 일으킵니다. 반드시 바이트 스트림에서 LF만 기준으로 분리하세요.</p></aside>
+</section>
+
+<section class="slide" data-chapter="package" data-title="PI-32 왜 Pi에는 내장 서브에이전트가 없나?">
+  <h2><span class="tag pkg">PI-32</span>왜 Pi에는 내장 서브에이전트가 없나? — DIY 워커 풀 조립!</h2>
+  <div class="cols c46">
+    <div>
+      <h3>Minimal Core의 의도적 선택</h3>
+      <ul class="small">
+        <li>고정된 내장 서브에이전트는 팀마다 다른 <strong>도구 격리·동시성·비용·집계 포맷</strong>과 충돌</li>
+        <li>Pi는 코어를 가볍게 유지하고 <code>registerTool</code> + <code>pi -p --mode json</code>으로 <strong>약 160줄 확장</strong>에서 직접 조립하게 설계</li>
+        <li>부모는 구조화된 최종 요약 JSON만 받아 컨텍스트 폭증을 차단</li>
+      </ul>
+    </div>
+    <div class="flow sm" style="flex-direction:column;gap:12px">
+      <div class="node pkg fill"><b>Parent Pi (<code>--approve</code>)</b><code>delegate_workers({ tasks: [security, perf] })</code></div>
+      <div class="node"><b><code>Promise.all</code> 병렬 자식 워커 (격리 2종)</b>
+        Worker 1: <code>--tools read,grep,find,ls --no-approve</code> (<code>auth.py</code>)<br>
+        Worker 2: <code>--tools read,grep,find,ls --no-approve</code> (<code>worker.py</code>)</div>
+      <div class="node pkg fill"><b>JSONL 파싱 · 병합 리포트</b><code>tool_execution_end</code> + <code>message_end</code> → 구조화 JSON 반환</div>
+    </div>
+  </div>
+  <div class="ref">examples/pi/32-diy-subagent-worker-pool</div>
+  <aside class="notes"><p>"서브에이전트가 없다"가 아니라 "코어에 강제하지 않고 160줄 TypeScript 확장으로 팀 규격에 맞게 조립한다"가 Pi의 답입니다. PI-32에서 실제 병렬 보안·성능 분석 워커 풀을 검증합니다.</p></aside>
+</section>
+
+<section class="slide" data-chapter="package" data-title="PI-32 병렬 읽기 전용 워커 &amp; Bun 자기 실행 패턴">
+  <h2><span class="tag pkg">PI-32</span>병렬 읽기 전용 워커 &amp; Bun <code>/$bunfs/root/</code> 자기 실행 패턴</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title=".pi/extensions/subagent-pool.ts (핵심)" data-mark="2-7,10-15">
+    function getPiInvocation(args: string[]) {
+      const s = process.argv[1];
+      const bunVfs = s?.startsWith("/$bunfs/root/") || /~BUN[\\/]root/.test(s ?? "");
+      if (s && !bunVfs && fs.existsSync(s))
+        return { command: process.execPath, args: [s, ...args] };
+      return { command: process.execPath, args }; // Bun 단일 바이너리 직접 실행!
+    }
+
+    const piArgs = [
+      "--agent-dir", getAgentDir(), "-p", "--mode", "json",
+      "--no-session", "--offline", "--no-approve",
+      "--tools", "read,grep,find,ls",
+      ...(modelSpec ? ["--model", modelSpec] : []), prompt,
+    ];
+    const results = await Promise.all(tasks.map((t) => runWorker(t, opts)));
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong>Bun 단일 바이너리 함정</strong>: 컴파일된 <code>pi</code>에서 <code>process.argv[1]</code>은 가상 경로 <code>/$bunfs/root/...</code> → 그대로 넘기면 실패하므로 <code>process.execPath</code>를 직접 실행</li>
+        <li><strong>설정 승계</strong>: <code>getAgentDir()</code>과 <code>ctx.model</code>을 넘겨 부모와 동일한 프로바이더·인증 사용</li>
+        <li><strong>스트림 집계</strong>: 각 자식의 JSONL stdout에서 <code>tool_execution_end</code>·<code>message_end</code>만 추출</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/32-diy-subagent-worker-pool/.pi/extensions/subagent-pool.ts</div>
+  <aside class="notes"><p>getPiInvocation()의 /$bunfs/root/ 분기는 Pi 공식 subagent 확장과 동일한 실전 패턴입니다. 이 처리가 없으면 개발 중 Node에서는 되는데 배포된 pi 단일 바이너리에서 자식 스폰이 실패합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="package" data-title="PI-32 DIY 서브에이전트 설계 체크리스트">
+  <h2><span class="tag pkg">PI-32</span>DIY 서브에이전트 설계 체크리스트 5가지</h2>
+  <table class="compact">
+    <tr><th class="pkg">설계 항목</th><th class="pkg">적용 플래그 / API</th><th class="pkg">방어하는 사고</th></tr>
+    <tr><td><strong>1. 무한 재귀 방지</strong></td><td>자식에 <code>--no-approve</code></td><td>자식이 <code>subagent-pool.ts</code>를 다시 로드해 워커가 워커를 무한 스폰하는 사고</td></tr>
+    <tr><td><strong>2. 최소 권한 화이트리스트</strong></td><td><code>--tools read,grep,find,ls</code></td><td>분석 전용 워커가 <code>bash</code>·<code>write</code>·<code>edit</code>로 파일을 덮어쓰는 사고</td></tr>
+    <tr><td><strong>3. 세션·네트워크 격리</strong></td><td><code>--no-session --offline</code></td><td>임시 워커 세션 파일 누적 및 기동 시 외부 업데이트 체크 지연</td></tr>
+    <tr><td><strong>4. 취소 전파</strong></td><td><code>signal.addEventListener("abort", () =&gt; child.kill("SIGTERM"))</code></td><td>부모가 Esc/abort로 중단됐는데 고아 워커 프로세스가 계속 도는 사고</td></tr>
+    <tr><td><strong>5. 병렬 결정적 테스트</strong></td><td><code>Promise.all</code> + <code>RoutingFakeLLM</code></td><td>동시 도착 요청 순서가 뒤섞여 CI 테스트가 간헐 실패(flaky)하는 문제</td></tr>
+  </table>
+  <div class="ref">examples/pi/32-diy-subagent-worker-pool</div>
+  <aside class="notes"><p>특히 --no-approve로 프로젝트 확장을 차단하면 delegate_workers 도구 자체가 자식 워커에 노출되지 않아, 복잡한 depth 환경변수 없이도 재귀 위임을 구조적으로 원천 봉쇄합니다.</p></aside>
+</section>
+
+<section class="slide demo" data-chapter="package" data-title="데모: PI-30, PI-31 &amp; PI-32">
+  <div class="demo-mark">데모</div>
+  <h2>패키지 라이프사이클(<code>PI-30</code>) · RPC 제어(<code>PI-31</code>) · DIY 워커(<code>PI-32</code>)</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" class="sm" data-title="Terminal">
+    $ python3 tools/run_checks.py \
+        30-package-install-lifecycle-and-filtering \
+        31-rpc-bidirectional-control-and-steer \
+        32-diy-subagent-worker-pool
+    ### examples/pi/30-package-install-lifecycle-and-filtering
+    [PASS] install -l -> list -> !pattern 제외(deprecated/legacy) -> remove
+    ### examples/pi/31-rpc-bidirectional-control-and-steer
+    [PASS] get_state -> thinking=high -> bash -> steer -> new_session -> EOF(0)
+    ### examples/pi/32-diy-subagent-worker-pool
+    [PASS] delegate_workers 2개 읽기 전용 워커 병렬 실행 (--no-approve 재귀 차단)
+    [PASS] auth.py(DEBUG_ADMIN_TOKEN) + worker.py(N+1) 집계 리포트 반환
+    </script>
+    <ol class="steps small">
+      <li>4종 리소스 패키지 설치·필터링·제거 확인</li>
+      <li>양방향 RPC 실시간 <code>steer</code>·<code>agent_settled</code>·EOF 종료</li>
+      <li>격리된 병렬 읽기 전용 워커 2개 결과 병합 확인</li>
+    </ol>
+  </div>
+  <div class="ref">examples/pi/30 · 31 · 32</div>
+  <aside class="notes"><p>패키지 배포, RPC 오케스트레이션, DIY 병렬 서브에이전트까지 세 가지 고급 자동화 패턴이 모두 가짜 모델로 몇 초 만에 결정적으로 검증됩니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="package" data-title="TypeScript SDK(createAgentSession) 임베딩">
+  <h2>TypeScript SDK(<code>createAgentSession</code>)로 앱·CI에 Pi 임베딩</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="ts" class="sm" data-title="embed-pi.ts (Node.js / Bun 인프로세스)" data-mark="2,5-9,12-16">
+    import {
+      createAgentSession, DefaultResourceLoader, SessionManager,
+      createCodemodeExtension, createMcpExtension,
+    } from "@earendil-works/pi-coding-agent";
+
+    const resourceLoader = new DefaultResourceLoader({
+      extensionFactories: [createCodemodeExtension(), createMcpExtension()],
+    });
+    const { session } = await createAgentSession({
+      cwd, sessionManager: SessionManager.inMemory(), resourceLoader,
+    });
+    await session.bindExtensions(); // MCP 서버 session_start 연결!
+    try {
+      await session.prompt("릴리스 변경점 요약해 줘");
+      console.log(session.getLastAssistantText());
+    } finally { session.dispose(); }
+    </script>
+    <div>
+      <table class="compact" style="font-size:21px">
+        <tr><th class="pkg">기준</th><th class="pkg"><code>--mode rpc</code></th><th class="pkg">TS SDK</th></tr>
+        <tr><td>프로세스</td><td>독립 자식 프로세스</td><td>호스트 인프로세스</td></tr>
+        <tr><td>언어</td><td>Python·Go·Rust 무관</td><td>Node.js / Bun TS</td></tr>
+        <tr><td>적합</td><td>IDE·격리 워커·봇</td><td>웹 백엔드·맞춤 CLI</td></tr>
+      </table>
+      <div class="callout warn small" style="margin-top:14px"><p><strong>SDK 주의:</strong> SDK는 CLI와 달리 <code>codemode</code>·<code>tool_search</code>·MCP 내장 확장을 자동 로드하지 않습니다. <code>extensionFactories</code>에 명시 추가 후 <code>bindExtensions()</code>를 호출하세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">docs/pi/guide/05-automation-and-troubleshooting.md · /docs/sdk.md</div>
+  <aside class="notes"><p>사내 슬랙 봇이나 CI 러너를 TypeScript로 만든다면 createAgentSession으로 프로세스 스폰 없이 직접 임베딩할 수 있습니다. 작업 완료 후 session.dispose() 호출을 잊지 마세요.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="package" data-title="CI/CD 헤드리스 파이프라인 베스트 프랙티스">
+  <h2>CI/CD 헤드리스 파이프라인 베스트 프랙티스</h2>
+  <div class="cols c64">
+    <script type="text/x-code" data-lang="bash" class="term sm" data-title="신뢰 저장소 vs 외부 PR CI 실행 패턴" data-mark="2-4,7-9">
+    # 1) 사내 신뢰 저장소: 자동 분석 + JSONL 스트림 + HTML 리포트
+    $ PI_OFFLINE=1 pi --offline --approve --mode json \
+        --session-dir "$CI_ARTIFACTS/sessions" --tools read,grep,find,ls \
+        -p "/postmortem $INC_ID $SERVICE" > "$CI_ARTIFACTS/events.jsonl"
+    $ pi --export "$CI_ARTIFACTS"/sessions/*.jsonl "$CI_ARTIFACTS/report.html"
+
+    # 2) 외부 Fork PR(미신뢰): 프로젝트 설정·확장·AGENTS.md 전면 차단!
+    $ pi --offline --no-session --no-approve --no-context-files \
+        --tools read,grep,find,ls -p "변경된 diff의 보안 취약점을 요약해 줘"
+    </script>
+    <div>
+      <ul class="small">
+        <li><strong><code>--offline</code> (<code>PI_OFFLINE=1</code>)</strong>: 기동 시 버전·레지스트리 네트워크 요청 차단으로 CI 결정성 확보</li>
+        <li><strong><code>--no-session</code></strong>: 단발 잡에서 디스크 세션 누적 방지 (리포트 필요 시만 <code>--session-dir</code>)</li>
+        <li><strong>신뢰 경계 분리</strong>: 사내 잡은 <code>--approve</code>, 외부 PR은 <code>--no-approve --no-context-files</code></li>
+        <li><strong><code>--mode json</code></strong>: 도구 호출·토큰·응답을 JSONL 아티팩트로 수집해 후처리·감사</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref">examples/pi/17-project-trust-boundary-matrix · examples/pi/34-combined-incident-and-ci-platform</div>
+  <aside class="notes"><p>외부 기여자 PR을 CI에서 자동 리뷰할 때 --no-approve만 주면 AGENTS.md의 프롬프트 인젝션이 그대로 들어옵니다. 반드시 --no-context-files를 함께 걸어야 안전합니다.</p></aside>
+</section>
+
+<section class="slide" data-optional data-chapter="package" data-title="컨테이너 격리 &amp; 팀 배포 아키텍처">
+  <h2>컨테이너 격리 &amp; 2계층 팀 배포 아키텍처</h2>
+  <div class="cols c64">
+    <div>
+      <table class="compact" style="font-size:20px">
+        <tr><th class="pkg">격리 방식</th><th class="pkg">격리 범위</th><th class="pkg">자격 증명 처리</th></tr>
+        <tr><td><strong>Plain Docker</strong></td><td>Pi·도구·확장 전체</td><td>환경변수 주입 (호스트 <code>~/.pi/agent</code> 마운트 금지)</td></tr>
+        <tr><td><strong>Docker Sandboxes</strong></td><td>관리형 샌드박스 전체</td><td><strong>호스트 프록시가 실키 치환</strong> (컨테이너엔 플레이스홀더)</td></tr>
+        <tr><td><strong>OpenShell</strong></td><td>로컬·원격 정책 샌드박스</td><td>파일·네트워크·자격 증명 정책 중앙 통제</td></tr>
+        <tr><td><strong>Gondolin 확장</strong></td><td>내장 도구·<code>!</code> 명령만</td><td>호스트 Pi 유지, 도구만 로컬 micro-VM 실행</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>팀 2계층 배포 전략</h3>
+      <ul class="small">
+        <li><strong>전역 계층 (<code>~/.pi/agent/extensions/</code>)</strong>: 시크릿 차단·위험 명령·감사 로그 — <code>--no-approve</code>에서도 최후 방어선 유지</li>
+        <li><strong>프로젝트 계층 (<code>.pi/settings.json</code>)</strong>: 팀 업무 패키지(<code>npm:@acme/pi-kit@1.2.0</code> 또는 <code>git:...@v1</code>)를 <code>-l</code>로 버전 고정 배포</li>
+      </ul>
+      <div class="callout small"><p>Project Trust는 <strong>OS 샌드박스가 아닙니다</strong>. 강한 격리가 필요하면 컨테이너·샌드박스와 결합하세요.</p></div>
+    </div>
+  </div>
+  <div class="ref">examples/pi/17-project-trust-boundary-matrix · /docs/containerization.md</div>
+  <aside class="notes"><p>Project Trust는 악성 .pi/ 확장의 자동 실행을 막는 1차 문지기일 뿐, 허용된 bash 도구는 OS 사용자 권한 그대로 동작합니다. 신뢰할 수 없는 코드를 실행할 때는 Docker Sandboxes나 OpenShell 같은 OS 격리가 필수입니다.</p></aside>
 </section>
