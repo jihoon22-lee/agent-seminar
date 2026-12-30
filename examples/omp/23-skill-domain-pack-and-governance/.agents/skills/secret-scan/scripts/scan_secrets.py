@@ -14,19 +14,17 @@ SAFE_PLACEHOLDERS = {"changeme", "placeholder", "example", "your_password_here",
 VENDOR_PREFIXES = (
     "gh" + "p_[A-Za-z0-9]{20,}",
     "AK" + "IA[0-9A-Z]{16}",
-    "sk-" + "[A-Za-z0-9]{20,}",
+    "sk-" + "[A-Za-z0-9_-]{20,}",
     r"FAKE_TOK_[A-Za-z0-9_]{8,}",
     r"DEMO_KEY_[A-Za-z0-9_]{8,}",
 )
 
+CREDENTIAL_KEY = r"""\b[A-Za-z0-9_]*(?:password|passwd|api_?key|secret|token)\b["']?\s*[:=]\s*"""
+
 RULES: list[tuple[str, re.Pattern[str]]] = [
     ("known-token-prefix", re.compile("(" + "|".join(VENDOR_PREFIXES) + ")")),
-    (
-        "hardcoded-credential",
-        re.compile(
-            r"""(?i)\b[A-Za-z0-9_]*(?:password|passwd|api_?key|secret|token)\b\s*[:=]\s*["']([^"'\s]{6,})["']"""
-        ),
-    ),
+    # KEY = "value" 와 JSON의 "key": "value"
+    ("hardcoded-credential", re.compile("(?i)" + CREDENTIAL_KEY + r"""["']([^"'\s]{6,})["']""")),
     (
         "url-credentials",
         re.compile(r"""(?i)\b(?:postgres(?:ql)?|mysql|redis|amqp|mongodb)://[^/\s:@]+:([^/\s@]+)@"""),
@@ -36,6 +34,14 @@ RULES: list[tuple[str, re.Pattern[str]]] = [
         re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----)"),
     ),
 ]
+
+
+# 설정 파일에서는 따옴표 없는 값도 찾는다. 코드 파일에 적용하면 token = load_token() 같은 줄이 걸린다.
+CONFIG_SUFFIXES = {".yml", ".yaml", ".ini", ".cfg", ".conf", ".toml", ".properties"}
+UNQUOTED_CREDENTIAL = (
+    "hardcoded-credential",
+    re.compile(r"(?i)^\s*(?:export\s+|-\s+)?" + CREDENTIAL_KEY + r"""([^\s"'#$<>(){}\[\]*&|]{6,})\s*(?:#.*)?$"""),
+)
 
 
 def mask_value(raw: str) -> str:
@@ -58,20 +64,24 @@ def iter_files(target: Path) -> list[Path]:
 
 def scan_path(target: Path) -> dict:
     findings: list[dict] = []
+    errors: list[dict] = []
     files = iter_files(target)
     for fp in files:
         rel = fp.name if target.is_file() else fp.relative_to(target).as_posix()
-        if fp.name == ".env" or fp.name.startswith(".env."):
+        is_env = fp.name == ".env" or fp.name.startswith(".env.")
+        rules = [*RULES, UNQUOTED_CREDENTIAL] if is_env or fp.suffix in CONFIG_SUFFIXES else RULES
+        if is_env:
             findings.append({"file": rel, "line": 0, "rule": "env-file", "masked": ".en***(env)"})
         try:
             text = fp.read_text(encoding="utf-8", errors="replace")
-        except OSError:
+        except OSError as exc:
+            errors.append({"file": rel, "error": exc.strerror or type(exc).__name__})
             continue
         for lineno, line in enumerate(text.splitlines(), start=1):
             if IGNORE_MARKER in line:
                 continue
             matched_values: set[str] = set()
-            for rule_name, regex in RULES:
+            for rule_name, regex in rules:
                 for m in regex.finditer(line):
                     val = m.group(1) if m.lastindex else m.group(0)
                     if val.lower() in SAFE_PLACEHOLDERS:
@@ -89,9 +99,10 @@ def scan_path(target: Path) -> dict:
                     )
     return {
         "target": str(target),
-        "scanned_files": len(files),
+        "scanned_files": len(files) - len(errors),
         "finding_count": len(findings),
         "findings": findings,
+        "errors": errors,
     }
 
 
@@ -113,6 +124,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Scanned {report['scanned_files']} file(s), {report['finding_count']} finding(s).")
         for f in report["findings"]:
             print(f"  {f['file']}:{f['line']} [{f['rule']}] {f['masked']}")
+    for e in report["errors"]:
+        print(f"Not scanned: {e['file']} ({e['error']})", file=sys.stderr)
+    # 읽지 못한 파일이 있으면 "깨끗함"도 "이게 전부"도 아니므로 탐지 여부와 관계없이 2로 끝낸다.
+    if report["errors"]:
+        return 2
     return 1 if report["finding_count"] > 0 else 0
 
 

@@ -1533,7 +1533,7 @@ sample-src/ts/clean.ts
         <tr><th class="skill">종료 코드</th><th class="skill">뜻</th></tr>
         <tr><td><code>0</code></td><td>발견 없음</td></tr>
         <tr><td><code>1</code></td><td>비밀값 발견. 스캔은 <strong>정상</strong></td></tr>
-        <tr><td><code>2</code></td><td>경로 오류 등 실행 실패</td></tr>
+        <tr><td><code>2</code></td><td>경로 오류, 읽지 못한 파일</td></tr>
       </table>
       <p class="small" style="margin-top:14px">종료 코드의 뜻을 <code>SKILL.md</code>에 적어 두어야 모델이 1을 고장으로 오해하지 않습니다.</p>
     </div>
@@ -2216,7 +2216,7 @@ pi.registerTool({
         <li><code>rules.mjs</code>: 명령을 판정하는 순수 함수</li>
         <li><code>index.ts</code>: 판정 결과를 <code>block</code>으로 돌려주는 연결 코드</li>
       </ul>
-      <figure class="code term sm" data-lang="bash"><figcaption>모델 없이 규칙만 시험 (81건)</figcaption><pre><code><span class="t-prompt">$</span> node <span class="t-flag">--test</span> tests/rules.test.mjs</code></pre></figure>
+      <figure class="code term sm" data-lang="bash"><figcaption>모델 없이 규칙만 시험 (115건)</figcaption><pre><code><span class="t-prompt">$</span> node <span class="t-flag">--test</span> tests/rules.test.mjs</code></pre></figure>
       <div class="callout small"><p>기본 모드 <code>yolo</code>에서는 <code>rm -rf /</code> 같은 치명적 명령도 확인 창이 뜨지 않습니다(<code>omp://tools/bash.md</code> 기준). 이런 가드가 필요한 이유입니다.</p></div>
     </div>
   </div>
@@ -2234,7 +2234,8 @@ pi.registerTool({
         <tr><td><code>echo '$(rm -rf /)'</code></td><td class="yes">통과</td></tr>
         <tr><td><code>echo "$(rm -rf /)"</code></td><td class="no">차단</td></tr>
         <tr><td><code>echo "rm -rf /" | sh</code></td><td class="no">차단</td></tr>
-        <tr><td><code>git status &amp;&amp; git push --force</code></td><td class="no">차단</td></tr>
+        <tr><td><code>echo x &amp; rm -rf /</code></td><td class="no">차단</td></tr>
+        <tr><td><code>git -C repo reset --hard</code></td><td class="no">차단</td></tr>
       </table>
       <p class="small" style="margin-top:14px">글자를 출력만 하면 통과하고, 셸이 실제로 실행하는 자리에 있으면 막습니다. 큰따옴표 안의 <code>$( )</code>는 실행됩니다.</p>
     </div>

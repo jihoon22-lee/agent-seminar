@@ -6,8 +6,16 @@ const DANGEROUS_ROOT_TARGET =
   "[\"']?(?:\\/\\*?|~\\/?\\*?|\\$HOME\\/?\\*?|\\$\\{HOME\\}\\/?\\*?|\\*|\\.(?:\\/\\*?)?)[\"']?";
 const BOUNDARY = "(?=\\s|$|[;&|)])";
 
-// 출력·검색 전용 명령은 인용 문자열 내부의 텍스트를 실행하지 않으므로(명령 치환·셸 파이프 제외) 오탐을 방지합니다.
-const DATA_ONLY_COMMANDS = new Set(["echo", "printf", "grep", "egrep", "fgrep", "rg"]);
+// 파이프 뒤에서 표준 입력을 코드로 실행하는 단계: sh, /bin/bash, sudo -E bash, env bash, python3(인자 없음) 등
+const WRAPPERS = "(?:(?:sudo|env|command|exec|nohup|time)\\s+|-[ugCDhpT]\\s+\\S+\\s+|-\\S+\\s+|\\w+=\\S*\\s+)*";
+const SHELL = "(?:\\S*\\/)?(?:ba|z|da|k)?sh(?![\\w.-])";
+const STDIN_EXEC =
+  `\\|&?\\s*${WRAPPERS}(?:${SHELL}|(?:\\S*\\/)?(?:python[\\d.]*|node|perl|ruby|php)\\s*(?:-(?:\\s|$)|(?=$|[|)"'])))`;
+// 내려받은 내용을 인자로 실행하는 형태의 앞부분: <(curl …), $(curl …), `curl …`
+const FETCHED = "\\s+(?:<\\s+|<<<\\s*)?[\"']?(?:<\\(|\\$\\(|`)\\s*(?:curl|wget)\\b";
+
+// 인자를 글자로만 다루는 명령. 치환이나 파이프가 없으면 인자에 위험한 문구가 있어도 실행되지 않습니다.
+const DATA_ONLY = /^(?:\S*\/)?(?:echo|printf|grep|egrep|fgrep|rg|git\s+commit)(?=\s|$)/;
 
 /**
  * 9개 기본 위험 명령 규칙을 생성합니다.
@@ -31,8 +39,9 @@ export function buildBuiltinRules(opts = {}) {
       id: "pipe-to-shell",
       category: "remote-code-exec",
       pattern: new RegExp(
-        `\\b(?:curl|wget)\\b${SEG}\\|\\s*(?:sudo\\s+)?(?:ba|z|da)?sh\\b` +
-          `|\\b(?:echo|printf)\\b[^\\n]*\\|\\s*(?:sudo\\s+)?(?:ba|z|da)?sh\\b`,
+        `\\b(?:curl|wget|echo|printf)\\b[^\\n]*${STDIN_EXEC}` +
+          `|(?:^|[\\s(/])(?:ba|z|da|k)?sh(?:\\s+-\\S+)*${FETCHED}` +
+          `|(?:^|[\\s(])(?:eval|source|\\.)${FETCHED}`,
         "i",
       ),
       message:
@@ -104,6 +113,7 @@ export function buildBuiltinRules(opts = {}) {
     {
       id: "fork-bomb-or-env-exfil",
       category: "dos-or-exfiltration",
+      wholeCommand: true,
       pattern: new RegExp(
         `:\\(\\)\\s*\\{[^}]*:\\s*\\|\\s*:[^}]*&\\s*\\}` +
           `|\\b(?:env|printenv)\\b[^;&|\\n]*\\|\\s*(?:sudo\\s+)?(?:curl|wget|nc|ncat|netcat|socat)\\b` +
@@ -144,194 +154,142 @@ export function compileRules(options = {}) {
 }
 
 /**
- * 따옴표·중괄호를 존중하며 명령 문자열을 리스트 세그먼트(&&, ||, ;, \n)로 분해합니다.
+ * s[i]에서 시작하는 덩어리(이스케이프, 따옴표, 명령·프로세스 치환)를 건너뛴 위치를 반환합니다.
+ * 덩어리가 아니면 i + 1입니다. 닫히지 않은 덩어리는 s.length보다 큰 값을 반환합니다.
  */
-function splitListSegments(command) {
-  const segments = [];
-  let cur = "";
-  let quote = null;
-  let escaped = false;
-  let braceDepth = 0;
-
-  for (let i = 0; i < command.length; i++) {
-    const ch = command[i];
-    const next = command[i + 1];
-
-    if (escaped) {
-      cur += ch;
-      escaped = false;
-      continue;
-    }
-    if (ch === "\\" && quote !== "'") {
-      cur += ch;
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      cur += ch;
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      quote = ch;
-      cur += ch;
-      continue;
-    }
-    if (ch === "{") {
-      braceDepth += 1;
-      cur += ch;
-      continue;
-    }
-    if (ch === "}" && braceDepth > 0) {
-      braceDepth -= 1;
-      cur += ch;
-      continue;
-    }
-    if (braceDepth === 0) {
-      if (ch === "\n" || ch === ";") {
-        if (cur.trim()) segments.push(cur.trim());
-        cur = "";
-        continue;
-      }
-      if ((ch === "&" && next === "&") || (ch === "|" && next === "|")) {
-        if (cur.trim()) segments.push(cur.trim());
-        cur = "";
-        i += 1;
-        continue;
-      }
-    }
-    cur += ch;
+function skipUnit(s, i, inDouble = false) {
+  const ch = s[i];
+  const next = s[i + 1];
+  if (ch === "\\") return i + 2;
+  if (isSubstitution(s, i, inDouble)) return skipUntil(s, i + 2, ")");
+  if (ch === "`") return skipRaw(s, i + 1, "`");
+  if (inDouble) return i + 1;
+  if (ch === '"') return skipUntil(s, i + 1, '"', true);
+  if (ch === "$" && next === "'") return skipRaw(s, i + 2, "'");
+  if (ch === "'") {
+    const end = s.indexOf("'", i + 1);
+    return end < 0 ? s.length + 1 : end + 1;
   }
-  if (cur.trim()) segments.push(cur.trim());
-  return segments;
+  return i + 1;
+}
+
+/** $( … ) 는 큰따옴표 안에서도 실행되고, <( … ) 와 >( … ) 는 따옴표 밖에서만 실행됩니다. */
+function isSubstitution(s, i, inDouble) {
+  return s[i + 1] === "(" && (s[i] === "$" || (!inDouble && (s[i] === "<" || s[i] === ">")));
+}
+
+/** 중첩을 따라가며 닫는 문자 다음 위치를 찾습니다. */
+function skipUntil(s, i, close, inDouble = false) {
+  while (i < s.length && s[i] !== close) {
+    i = close === ")" && s[i] === "(" ? skipUntil(s, i + 1, ")") : skipUnit(s, i, inDouble);
+  }
+  return i + 1;
+}
+
+/** 백슬래시 이스케이프만 해석하며 닫는 문자 다음 위치를 찾습니다. */
+function skipRaw(s, i, close) {
+  while (i < s.length && s[i] !== close) i += s[i] === "\\" ? 2 : 1;
+  return i + 1;
 }
 
 /**
- * 따옴표 밖의 파이프(|) 존재 여부를 확인합니다.
+ * 따옴표와 치환을 존중하며 명령을 &&, ||, ;, &, 줄바꿈 단위로 나눕니다. 주석은 버립니다.
+ * unclosed가 true면 이 파서가 명령을 끝까지 이해하지 못했다는 뜻입니다.
  */
-function hasUnquotedPipe(segment) {
-  let quote = null;
-  let escaped = false;
-  for (let i = 0; i < segment.length; i++) {
-    const ch = segment[i];
-    if (escaped) {
-      escaped = false;
-      continue;
+function splitCommands(s) {
+  const parts = [];
+  let start = 0;
+  let i = 0;
+  let prev = "\n"; // 바로 앞의 일반 문자. 따옴표나 이스케이프 덩어리 뒤에서는 ""
+  const cut = (nextStart) => {
+    const part = s.slice(start, i).trim();
+    if (part) parts.push(part);
+    start = i = nextStart;
+    prev = "\n";
+  };
+
+  while (i < s.length) {
+    const ch = s[i];
+    const next = s[i + 1];
+    if (ch === "#" && /[\s;&|(]/.test(prev)) {
+      const eol = s.indexOf("\n", i);
+      cut(eol < 0 ? s.length : eol);
+    } else if (ch === "\n" || ch === ";") {
+      cut(i + 1);
+    } else if ((ch === "&" || ch === "|") && next === ch) {
+      cut(i + 2);
+    } else if (ch === "&" && next !== ">" && !/[<>|]/.test(prev)) {
+      cut(i + 1); // 백그라운드 실행. 2>&1, &>, |& 는 구분자가 아닙니다.
+    } else {
+      const end = skipUnit(s, i);
+      prev = end === i + 1 ? ch : "";
+      i = end;
     }
-    if (ch === "\\" && quote !== "'") {
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      quote = ch;
-      continue;
-    }
-    if (ch === "|" && segment[i + 1] !== "|" && segment[i - 1] !== "|") {
-      return true;
-    }
+  }
+  const unclosed = i > s.length;
+  cut(s.length);
+  return { parts, unclosed };
+}
+
+/** 따옴표 밖의 파이프가 있는지 확인합니다. */
+function hasPipe(s) {
+  for (let i = 0; i < s.length; i = skipUnit(s, i)) {
+    if (s[i] === "|") return true;
   }
   return false;
 }
 
-/**
- * 세그먼트 내부의 명령 치환 $(...) 과 백틱 `...` 안의 하위 명령을 추출합니다.
- * 단일 따옴표('...') 내부는 셸이 평가하지 않으므로 무시합니다.
- */
-function extractCommandSubstitutions(segment) {
-  const subs = [];
-  let quote = null;
-  let escaped = false;
-
-  for (let i = 0; i < segment.length; i++) {
-    const ch = segment[i];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (ch === "\\" && quote !== "'") {
-      escaped = true;
-      continue;
-    }
-    if (quote === "'") {
-      if (ch === "'") quote = null;
-      continue;
-    }
-    if (ch === "'") {
-      if (!quote) quote = "'";
-      continue;
-    }
-    if (ch === '"') {
-      quote = quote === '"' ? null : '"';
-      continue;
-    }
-    // $( ... ) 추출
-    if (ch === "$" && segment[i + 1] === "(") {
-      let depth = 1;
-      let j = i + 2;
-      let innerQuote = null;
-      let innerEsc = false;
-      while (j < segment.length && depth > 0) {
-        const c = segment[j];
-        if (innerEsc) {
-          innerEsc = false;
-        } else if (c === "\\" && innerQuote !== "'") {
-          innerEsc = true;
-        } else if (innerQuote) {
-          if (c === innerQuote) innerQuote = null;
-        } else if (c === "'" || c === '"') {
-          innerQuote = c;
-        } else if (c === "(") {
-          depth += 1;
-        } else if (c === ")") {
-          depth -= 1;
-        }
-        j += 1;
-      }
-      const inner = segment.slice(i + 2, depth === 0 ? j - 1 : j).trim();
-      if (inner) subs.push(inner);
-      i = j - 1;
-      continue;
-    }
-    // `...` 백틱 추출
-    if (ch === "`") {
-      let j = i + 1;
-      let innerEsc = false;
-      while (j < segment.length) {
-        const c = segment[j];
-        if (innerEsc) {
-          innerEsc = false;
-        } else if (c === "\\") {
-          innerEsc = true;
-        } else if (c === "`") {
-          break;
-        }
-        j += 1;
-      }
-      const inner = segment.slice(i + 1, j).trim();
-      if (inner) subs.push(inner);
-      i = j;
-    }
+/** 따옴표로 묶인 글자를 빈 문자열로 바꿉니다. */
+function withoutQuotedText(s) {
+  let out = "";
+  for (let i = 0; i < s.length; ) {
+    const end = skipUnit(s, i);
+    out += /["']/.test(s[i]) ? '""' : s.slice(i, end);
+    i = end;
   }
-  return subs;
+  return out;
 }
 
-/**
- * 세그먼트의 선두 실행 명령어를 추출합니다 (환경 변수 할당, sudo/env 접두어 제거).
- */
-function leadingCommand(segment) {
+/** 실제로 실행되는 $( … ), <( … ), >( … ), ` … ` 안의 명령을 꺼냅니다. */
+function substitutions(s, inDouble = false) {
+  const found = [];
+  for (let i = 0; i < s.length; ) {
+    const end = skipUnit(s, i, inDouble);
+    if (isSubstitution(s, i, inDouble)) found.push(s.slice(i + 2, end - 1));
+    else if (s[i] === "`") found.push(s.slice(i + 1, end - 1).replace(/\\([`\\$])/g, "$1"));
+    else if (s[i] === '"' && !inDouble) found.push(...substitutions(s.slice(i + 1, end - 1), true));
+    i = end;
+  }
+  return found;
+}
+
+/** 줄 끝 백슬래시로 이어 쓴 명령을 한 줄로 합칩니다. */
+function joinLines(s) {
+  return s.replace(/\\\r?\n/g, "");
+}
+
+/** git과 하위 명령 사이의 전역 옵션(-C <경로>, -c <설정>, --no-pager 등)을 지웁니다. */
+function withoutGitGlobals(s) {
+  const value = `(?:"[^"]*"|'[^']*'|\\S+)`;
+  const globals = new RegExp(
+    `\\bgit(?:\\s+(?:-[Cc]\\s+${value}|--(?:git-dir|work-tree|namespace|config-env)[=\\s]\\s*${value}|-[pP]\\b|--[a-z][a-z-]*(?:=${value})?))+(?=\\s)`,
+    "g",
+  );
+  return s.replace(globals, "git");
+}
+
+/** 셸 키워드, 환경 변수 할당, sudo/env 같은 접두어를 떼어 실제 명령부터 시작하게 합니다. */
+function withoutPrefix(segment) {
+  const prefix =
+    /^(?:[({!]\s*|(?:if|then|else|elif|do|while|until)\s+|[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|\S*)\s+|(?:sudo|env|command|builtin|nohup|time)\s+(?:-[A-Za-z0-9]+\s+)*)/;
   let rest = segment.trim();
-  while (/^[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)\s+/.test(rest)) {
-    rest = rest.replace(/^[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)\s+/, "");
-  }
-  while (/^(?:sudo|env|command|builtin|nohup|time)\s+(?:-[A-Za-z0-9]+\s+)*/.test(rest)) {
-    rest = rest.replace(/^(?:sudo|env|command|builtin|nohup|time)\s+(?:-[A-Za-z0-9]+\s+)*/, "");
-  }
-  const token = rest.split(/\s+/)[0] || "";
-  return token.replace(/^.*\//, "").toLowerCase();
+  while (prefix.test(rest)) rest = rest.replace(prefix, "");
+  return rest;
+}
+
+/** 원문과 git 전역 옵션을 지운 문장을 모두 검사합니다. 전역 옵션 자체에 명령이 들어 있을 수 있습니다. */
+function checkText(text, rules) {
+  return matchAgainstRules(text, rules) || matchAgainstRules(withoutGitGlobals(text), rules);
 }
 
 function matchAgainstRules(text, rules) {
@@ -362,29 +320,46 @@ export function evaluateCommand(command, options = {}) {
   }
 
   const rules = compileRules(options);
-  const queue = splitListSegments(raw);
-  const visited = new Set();
+  try {
+    return inspect(raw, rules);
+  } catch (error) {
+    // 중첩이 너무 깊어 스택이 넘친 경우입니다. 검사하지 못한 명령은 통과시키지 않습니다.
+    if (!(error instanceof RangeError)) throw error;
+    return {
+      blocked: true,
+      ruleId: "uninspectable-command",
+      category: "parser-limit",
+      message: "중첩이 너무 깊어 검사하지 못했습니다. 명령을 나눠서 실행하세요.",
+      segment: raw.slice(0, 200),
+    };
+  }
+}
 
+function inspect(raw, rules) {
+  const { parts, unclosed } = splitCommands(raw);
+
+  // 1. 파서가 끝까지 읽지 못한 명령은 예외 없이 원문 전체를 검사합니다.
+  //    포크 폭탄처럼 ; 와 & 를 포함하는 규칙은 따옴표 안의 글자만 지우고 전체를 봅니다.
+  const whole = unclosed
+    ? checkText(joinLines(raw), rules)
+    : matchAgainstRules(withoutQuotedText(raw), rules.filter((rule) => rule.wholeCommand));
+  if (whole) return whole;
+
+  const queue = [...parts];
+  const visited = new Set();
   while (queue.length > 0) {
     const seg = queue.shift();
-    if (!seg || visited.has(seg)) continue;
+    if (visited.has(seg)) continue;
     visited.add(seg);
 
-    // 1. 명령 치환 $(...) / `...` 내부는 따옴표 안이더라도 실제 실행되므로 반드시 재귀 검사합니다.
-    const subs = extractCommandSubstitutions(seg);
-    for (const sub of subs) {
-      for (const piece of splitListSegments(sub)) {
-        queue.push(piece);
-      }
-    }
+    // 2. 치환 안의 명령은 따옴표 안이더라도 실행되므로 똑같이 검사합니다.
+    for (const inner of substitutions(seg)) queue.push(...splitCommands(inner).parts);
 
-    // 2. echo / printf / grep / rg 등 데이터 전용 명령이 파이프 없이 실행되면 인용 문자열 오탐을 건너뜁니다.
-    const cmd = leadingCommand(seg);
-    if (DATA_ONLY_COMMANDS.has(cmd) && !hasUnquotedPipe(seg)) {
-      continue;
-    }
+    // 3. echo / grep 등이 파이프 없이 실행되면 인자는 글자일 뿐이므로 건너뜁니다.
+    const text = joinLines(seg);
+    if (DATA_ONLY.test(withoutPrefix(text)) && !hasPipe(text)) continue;
 
-    const hit = matchAgainstRules(seg, rules);
+    const hit = checkText(text, rules);
     if (hit) return hit;
   }
 

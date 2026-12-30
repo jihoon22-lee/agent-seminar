@@ -14,7 +14,7 @@
 | `code-review` | `.omp/skills/code-review/` | `references/rubric.md` | 심각도(치명/주의/제안) 기준 읽기 전용 리뷰 |
 | `adr-writer` | `.omp/skills/adr-writer/` | `templates/adr.md` | 4자리 순번 ADR 신규 작성 (기존 ADR 불변) |
 | `log-analysis` | `.omp/skills/log-analysis/` | `scripts/analyze_log.py` | 시간 창별 ERROR 급증(24건) + 직전 db WARN 전조(6건) JSON 집계 |
-| `secret-scan` | `.agents/skills/secret-scan/` | `scripts/scan_secrets.py` | 마스킹 출력(`앞3글자***(N chars)`) + 종료 코드 `0`(깨끗)/`1`(탐지)/`2`(오류) 계약 |
+| `secret-scan` | `.agents/skills/secret-scan/` | `scripts/scan_secrets.py` | 마스킹 출력(`앞3글자***(N chars)`) + 종료 코드 `0`(깨끗)/`1`(탐지)/`2`(경로 오류·읽지 못한 파일) 계약 |
 
 ### 2. OMP 스킬 거버넌스 제어 수단
 

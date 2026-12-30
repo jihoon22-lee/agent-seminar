@@ -252,7 +252,7 @@ pi.events.on("guard:event", (payload: Record<string, unknown>) => { … });
 .omp/extensions/danger-guard/
 ├── index.ts      # OMP와 연결: 플래그, tool_call, 감사 로그
 └── rules.mjs     # 판정만: 문자열을 받아 { blocked, ruleId, … }를 돌려줌
-tests/rules.test.mjs   # rules.mjs를 직접 검사 (81건)
+tests/rules.test.mjs   # rules.mjs를 직접 검사 (115건)
 ```
 
 `rules.mjs`는 OMP를 모르는 순수 함수이므로 모델 없이 `node --test tests/rules.test.mjs`로 바로 검사할 수 있습니다.
@@ -267,6 +267,13 @@ tests/rules.test.mjs   # rules.mjs를 직접 검사 (81건)
 | `echo "rm -rf /" \| sh` | 차단 | 셸로 넘기면 실행됩니다 |
 | `git push --force-with-lease` | 허용 | 남의 커밋을 덮어쓰지 않도록 확인하는 방식입니다 |
 | `rm -rf ./dist` | 허용 | 대상이 구체적인 하위 폴더입니다 |
+| `echo x & rm -rf /` | 차단 | `&` 하나도 명령을 나눕니다 |
+| `git -C repo reset --hard` | 차단 | git 전역 옵션이 끼어도 같은 명령입니다 |
+| `bash <(curl …)` | 차단 | 파이프가 없어도 내려받은 코드를 실행합니다 |
+
+마지막 세 줄은 이 엔진의 첫 버전이 실제로 놓쳤던 명령입니다. 고칠 때마다 테스트에 남겨 두면 같은 구멍이 다시 생기지 않습니다. 해석하지 못할 만큼 깊게 중첩된 명령은 통과시키지 않고 막습니다.
+
+> **함정 — 명령 가드는 샌드박스가 아닙니다**: `X=rm; $X -rf /`처럼 변수에 나눠 담거나, `bash cleanup.sh`처럼 파일 안에 있거나, Python 코드로 지우는 경우는 이 엔진도 통과시킵니다(실험). 실수를 줄이는 장치로 쓰고, 믿을 수 없는 코드는 컨테이너나 가상 머신에서 실행하세요.
 
 ### 관찰 먼저, 차단은 나중에
 

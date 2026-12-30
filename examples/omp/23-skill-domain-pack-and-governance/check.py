@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -113,19 +114,42 @@ with OmpSandbox("omp-23") as sb:
     syn_pem = "-----BEGIN " + "PRIVATE KEY-----"
     (syn_dir / ".env").write_text(f"GH_TOKEN={syn_ghp}\nAWS_KEY={syn_aws}\n", encoding="utf-8")
     (syn_dir / "key.pem").write_text(f"{syn_pem}\nFAKEBODY\n", encoding="utf-8")
+    # 따옴표로 감싼 JSON 키, 따옴표 없는 YAML 값, 중간에 -가 있는 키 형식
+    syn_llm = "sk" + "-proj-" + "a1B2c3D4e5F6g7H8i9J0"
+    (syn_dir / "conf.json").write_text('{"db_password": "json-dummy-4411"}\n', encoding="utf-8")
+    (syn_dir / "conf.yml").write_text("api_key: yaml-dummy-5522\ntoken: ${CI_TOKEN}\n", encoding="utf-8")
+    (syn_dir / "client.py").write_text(f'KEY = "{syn_llm}"\n', encoding="utf-8")
     p_syn = subprocess.run(
         [sys.executable, str(SCAN_SCRIPT), "--json", str(syn_dir)],
         capture_output=True, text=True, encoding="utf-8", check=False,
     )
-    syn_rules = {f["rule"] for f in json.loads(p_syn.stdout).get("findings", [])}
+    syn_findings = json.loads(p_syn.stdout).get("findings", [])
+    syn_rules = {f["rule"] for f in syn_findings}
+    syn_files = [f["file"] for f in syn_findings]
+
+    # 읽지 못한 파일이 있으면 "깨끗함(0)"이 아니라 2로 끝나야 한다. (root는 권한과 무관하게 읽으므로 제외)
+    locked = sb.root / "locked"
+    locked.mkdir()
+    (locked / "secret.py").write_text('PASSWORD = "locked-dummy-6633"\n', encoding="utf-8")
+    (locked / "secret.py").chmod(0)
+    p_locked = subprocess.run(
+        [sys.executable, str(SCAN_SCRIPT), "--json", str(locked)],
+        capture_output=True, text=True, encoding="utf-8", check=False,
+    )
+    unreadable_ok = os.access(locked / "secret.py", os.R_OK) or (
+        p_locked.returncode == 2 and json.loads(p_locked.stdout)["errors"][0]["file"] == "secret.py"
+    )
+    (locked / "secret.py").chmod(0o600)
     check(
-        "3) sb.root 런타임 조립 벤더 토큰(ghp_/AKIA/PEM+.env) 탐지(exit 1) 및 원문 비유출 확인",
+        "3) sb.root 런타임 조립 토큰(ghp_/AKIA/PEM/sk-proj)과 JSON·YAML 표기 탐지(exit 1), 원문 비유출, 읽지 못한 파일은 exit 2",
         p_syn.returncode == 1
         and {"env-file", "known-token-prefix", "private-key-header"} <= syn_rules
         and syn_ghp not in p_syn.stdout
         and syn_aws not in p_syn.stdout
-        and syn_pem not in p_syn.stdout,
-        p_syn.stdout[:400],
+        and syn_pem not in p_syn.stdout
+        and all(syn_files.count(name) == 1 for name in ("conf.json", "conf.yml", "client.py"))
+        and unreadable_ok,
+        f"files={syn_files} locked_rc={p_locked.returncode}\n{p_syn.stdout[:400]}",
     )
 
     # 4. 점진적 공개 + 이중 경로(.omp/skills + .agents/skills) 탐지
