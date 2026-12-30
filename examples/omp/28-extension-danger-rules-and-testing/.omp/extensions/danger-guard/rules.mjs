@@ -21,10 +21,13 @@ const RUNNER = new RegExp(
 );
 // 실행할 코드가 명령에 그대로 보이는 호출. 이 모양과 정확히 같을 때만 안전하다고 봅니다.
 const SCRIPT = "[\\w./][\\w./-]*";
+// node -e '…' 뒤에 -i가 오면 입력까지 실행하므로, 옵션이 아닌 인자와 출력 리다이렉션만 이어질 때 인정합니다.
+const NODE_ARG = `(?!["']?-)(?:${PLAIN}|"?\\$\\w+"?|[\\w./:=,@%+-]+)|[12]?>>?[ \\t]*(?:&[12]|${SCRIPT})`;
+const NODE_ARGS = `(?=(?:[ \\t]+(?:${NODE_ARG})){0,12}[ \\t]*(?:$|[;&|)\\n]))`;
 const OWN_CODE = new RegExp(
   "(?<![\\w.-])(?:" +
     `python[\\d.]*(?:[ \\t]+-[bBdEIOPqsSuv]+)*[ \\t]+(?:-[bBdEIOPqsSuv]*c[ \\t]+(?:${PLAIN})|-m[ \\t]+json\\.tool|${SCRIPT}\\.py)` +
-    `|node(?![^]*\\s["']?--?i(?:nteractive)?(?![\\w-]))[ \\t]+(?:(?:-e|-p|-pe|--eval|--print)[ \\t]+(?:${PLAIN})|${SCRIPT}\\.(?:[cm]?js|ts))` +
+    `|node[ \\t]+(?:(?:-e|-p|-pe|--eval|--print)[ \\t]+(?:${PLAIN})${NODE_ARGS}|${SCRIPT}\\.(?:[cm]?js|ts))` +
     `|(?:perl|ruby)[ \\t]+(?:-[lnap]*e[ \\t]+(?:${PLAIN})|${SCRIPT}\\.(?:pl|rb))` +
     `|php[ \\t]+(?:-r[ \\t]+(?:${PLAIN})|${SCRIPT}\\.php)` +
     ")(?=[ \\t]|$|[;&|)\\n])",
@@ -37,6 +40,9 @@ const FILTER = /^(?:jq|grep|egrep|fgrep|cat|tee)(?=\s|$)/;
 const BLOCK = /\b(?:while|until|for|if|case|select)\b|[({]/;
 const SIMPLE_WORDS = "[\\w \\t./:=,@%+-]*";
 const SIMPLE_LIST = new RegExp(`^(?:${SIMPLE_WORDS}(?:;|&&|\\n))*${SIMPLE_WORDS}$`);
+// 리다이렉션 앞에 이런 명령이 있으면 뒤에 오는 글자는 그 명령의 인자입니다.
+const READER =
+  /^\s*(?:(?:while|until|if|!|IFS=\S*)\s+)*(?:read|mapfile|readarray|done|cat|tee|jq|grep|sed|awk|sort|uniq|head|tail|wc|cut|tr|diff|column|tar|gzip|gunzip|base64|md5sum|shasum|sha\d+sum|psql|mysql|sqlite3|python[\d.]*|node|perl|ruby|php)(?=\s|$)/;
 
 /** 한 단계가 받은 글자를 실행할 수 있는지 봅니다. 안전하다고 확인된 호출을 지우고 남은 이름을 찾습니다. */
 function runsInput(stage) {
@@ -54,19 +60,29 @@ function runsPipedText(text) {
   const simpleHead = new RegExp(`^${SIMPLE_WORDS}(?=;|&&|\\n)`);
   const after = (stage) => (!hasBlock && simpleHead.exec(stage.trimStart())?.[0]) || stage;
   const before = (part) => (!BLOCK.test(part) && SIMPLE_LIST.test(part) ? part.split(/;|&&|\n/).pop() : part);
+  // 마지막 리다이렉션의 앞부분에는 그 전의 리다이렉션과 명령이 모두 들어 있으므로 한 번만 검사하면 됩니다.
+  // <<< "$(curl …)" bash 처럼 명령이 뒤에 올 수 있으면 전체를 봅니다.
+  const redirected = () => {
+    const last = Array.from(text.matchAll(/<\s*<\(|<<</g)).pop();
+    if (!last) return [];
+    const head = text.slice(0, last.index);
+    const command = head.replace(PLAIN_QUOTED, "_").split(/[;&|\n(){}]/).pop();
+    return [READER.test(command) ? before(head) : text];
+  };
 
   const receivers = [
     ...text.slice(source.index).split(/(?<!\|)\|(?!\|)&?/).slice(1).map(after),
     ...text.split(">(").slice(1),
-    ...Array.from(text.matchAll(/<\s*<\(|<<</g), (input) => before(text.slice(0, input.index))),
+    ...redirected(),
   ];
   return receivers.some(runsInput);
 }
 
 // 내려받은 내용을 바로 실행하는 형태: bash <(curl …), python3 -c "$(curl …)", source <(curl …)
-// jq . 의 점은 source가 아니라 필터이므로 제외합니다.
+// 같은 줄의 jq 인자로 쓰인 점(jq -r . <(curl …))은 source가 아니라 필터이므로 제외합니다.
+const JQ_DOT = "(?:^|[\\s;&|(])jq(?:[ \\t]+[\\w=:,/@%+-]{1,64}){0,8}[ \\t]+\\.";
 const RUNS_FETCHED = new RegExp(
-  `(?:^|[\\s(/])(?:${RUNNER_NAMES}|source|(?<!\\bjq\\s+(?:-\\S+\\s+)*)\\.)(?:\\s+-\\S+)*\\s+(?:<\\s+|<<<\\s*)?["']?(?:<\\(|\\$\\(|\`)\\s*(?:curl|wget)\\b`,
+  `(?:^|[\\s(/])(?:${RUNNER_NAMES}|source|\\.(?<!${JQ_DOT}))(?:\\s+-\\S+)*\\s+(?:<\\s+|<<<\\s*)?["']?(?:<\\(|\\$\\(|\`)\\s*(?:curl|wget)\\b`,
 );
 
 /**

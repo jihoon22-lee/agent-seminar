@@ -104,7 +104,7 @@ python3 examples/omp/22-bash-and-tool-interceptors/check.py
 | **OMP-25** | [25-extension-custom-tool-and-schemas](25-extension-custom-tool-and-schemas/) | `pi.typebox`/`pi.zod` 커스텀 도구, 플래그·슬래시 명령, 단계별 도구 전환과 세션 복원 | ★★★ |
 | **OMP-26** | [26-extension-ctx-skills-and-context-api](26-extension-ctx-skills-and-context-api/) | omp 전용 `ctx` API: 스킬 숨기기, `invokeTool` 위임, 토큰 분석, 원본을 지우지 않는 컨텍스트 축약 | ★★★ |
 | **OMP-27** | [27-extension-branch-format-and-events](27-extension-branch-format-and-events/) | 보호 브랜치 가드, Python·JSON 문법 검사, `pi.events`로 분리한 감사 로그 | ★★☆ |
-| **OMP-28** | [28-extension-danger-rules-and-testing](28-extension-danger-rules-and-testing/) | 위험 명령 9종 규칙 엔진과 단위 테스트 195건, `--guard-mode audit\|enforce`, 확장 로딩 경계 | ★★☆ |
+| **OMP-28** | [28-extension-danger-rules-and-testing](28-extension-danger-rules-and-testing/) | 위험 명령 9종 규칙 엔진과 단위 테스트 204건, `--guard-mode audit\|enforce`, 확장 로딩 경계 | ★★☆ |
 | **OMP-30** | [30-subagents-task-parallel-and-custom](30-subagents-task-parallel-and-custom/) | `task` 도구로 서브에이전트 두 개를 병렬 실행하고 에이전트별 모델 지정 | ★★★ |
 | **OMP-31** | [31-worktree-isolation-and-git-guard](31-worktree-isolation-and-git-guard/) | `omp worktree` 수명주기와 `bash.gitGuard`의 메인 체크아웃·워크트리별 동작 | ★★☆ |
 | **OMP-32** | [32-plugin-dir-and-marketplace-layout](32-plugin-dir-and-marketplace-layout/) | `--plugin-dir` 로컬 플러그인 구조와 `--trusted-extension` 허용 목록 | ★★☆ |
